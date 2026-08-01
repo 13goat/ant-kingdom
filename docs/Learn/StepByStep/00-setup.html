@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1.0 — ตั้งค่าสภาพแวดล้อม | Environment Setup</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / M1.0</div>
+  <h1>M1.0 — ตั้งค่าสภาพแวดล้อมการพัฒนา <span class="en">Development environment setup</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">ติดตั้ง uv, Python 3.12, สร้าง virtual environment, ติดตั้ง dependency ของ Phase 1 และเปิด git repository — โดยไม่แตะ Python 3.9 เดิมของเครื่อง</p></div>
+    <div class="en"><p class="lead">Install uv and Python 3.12, create a virtual environment, install the Phase 1 dependencies, and open a git repository — without touching the machine's existing Python 3.9.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 1</span>
+    <span class="pill">~20–30 min</span>
+    <span class="pill">ยังไม่เขียนโค้ด Python · no Python code yet</span>
+    <span class="pill">Windows 11 / PowerShell</span>
+  </div>
+</header>
+
+<h2>สิ่งที่จะได้จากบทนี้ <span class="en">What you get from this chapter</span></h2>
+<div class="bi">
+  <div class="th">
+    <ul>
+      <li>เข้าใจว่าทำไมโปรเจกต์วิจัย/ทดลอง ต้อง <em>ล็อกเวอร์ชัน</em> ทั้ง Python และไลบรารี ไม่ใช่แค่ล็อก random seed</li>
+      <li>ใช้ <code>uv</code> เป็น: จัดการ Python version, venv, dependency และ lockfile ด้วยเครื่องมือเดียว</li>
+      <li>รู้ความต่างระหว่าง <code>uv add</code> กับ <code>uv add --dev</code> และทำไม <code>uv run</code> ดีกว่าการ activate venv</li>
+      <li>มีโครงโปรเจกต์ที่ <code>import antkingdom</code> ได้จริง พร้อมสำหรับ M1.1</li>
+    </ul>
+  </div>
+  <div class="en">
+    <ul>
+      <li>Understand why an experimental project must <em>pin versions</em> of Python and every library — not just the random seed.</li>
+      <li>Use <code>uv</code> for all four jobs at once: Python versions, venv, dependencies, lockfile.</li>
+      <li>Know the difference between <code>uv add</code> and <code>uv add --dev</code>, and why <code>uv run</code> beats activating a venv.</li>
+      <li>End with a project skeleton where <code>import antkingdom</code> actually works, ready for M1.1.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="box why">
+  <span class="tag">ทำไมต้องเรื่องมากขนาดนี้ตั้งแต่ต้น <span class="en">Why be this strict on day one</span></span>
+  <div class="bi">
+    <div class="th"><p>งาน simulation + ML ต่างจากงานเว็บตรงที่ <strong>ผลลัพธ์คือข้อมูลการทดลอง</strong> ถ้าวันนี้รัน seed=42 ได้อาหาร 812 หน่วย แล้วอีก 3 เดือนรันใหม่ได้ 790 เพราะ NumPy อัปเดตเวอร์ชัน แปลว่าการทดลองทั้งหมดที่ผ่านมาเชื่อไม่ได้เลย — <code>uv.lock</code> คือสิ่งที่กันปัญหานี้ และมันฟรีถ้าทำตั้งแต่วันแรก</p></div>
+    <div class="en"><p>In simulation and ML work the output <em>is</em> experimental data. If seed=42 yields 812 food today and 790 in three months because NumPy shipped a new release, every result you recorded in between becomes unciteable. <code>uv.lock</code> prevents exactly that, and it costs nothing if you set it up on day one.</p></div>
+  </div>
+</div>
+
+<h2>ก่อนเริ่ม: เช็คสถานะเครื่อง <span class="en">Before you start: check the machine</span></h2>
+
+<div class="cmd">
+  <div class="label">PowerShell — in d:\Korrakang\KK_Work\AntKingdom</div>
+<pre><code>python --version
+git --version
+uv --version</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ผลที่คาดไว้ตอนนี้ (ก่อนทำอะไร):</p></div>
+  <div class="en"><p>Expected output at this point (before doing anything):</p></div>
+</div>
+<div class="cmd">
+  <div class="label">expected output</div>
+<pre class="out"><code>Python 3.9.0
+git version 2.46.2.windows.1
+uv : The term 'uv' is not recognized ...   &lt;-- normal, we install it next</code></pre>
+</div>
+
+<div class="box warn">
+  <span class="tag">หมายเหตุเรื่อง Python 3.9 <span class="en">A note on the existing Python 3.9</span></span>
+  <div class="bi">
+    <div class="th"><p>เราจะ <strong>ไม่ถอน ไม่อัปเกรด</strong> Python 3.9 ของเครื่อง เพราะอาจมีเครื่องมืออื่นใช้อยู่ <code>uv</code> จะติดตั้ง Python 3.12 แยกไว้ในโฟลเดอร์ของตัวเอง แล้วผูกกับโปรเจกต์นี้เท่านั้น — นี่คือเหตุผลหลักที่เลือก uv แทน pip/venv ธรรมดา</p></div>
+    <div class="en"><p>We will <strong>not remove or upgrade</strong> the system Python 3.9 — other tools may depend on it. <code>uv</code> installs Python 3.12 into its own directory and binds it to this project only. That isolation is the main reason we chose uv over plain pip/venv.</p></div>
+  </div>
+</div>
+
+<h2>ขั้นตอน <span class="en">Steps</span></h2>
+
+<!-- ============ STEP 1 ============ -->
+<div class="step">
+  <h3><span class="num">1</span> ติดตั้ง uv <span class="en">&nbsp;· Install uv</span></h3>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <tr><th>ส่วนของคำสั่ง <span class="en">Fragment</span></th><th>ความหมาย <span class="en">Meaning</span></th></tr>
+    <tr><td><code>-ExecutionPolicy ByPass</code></td><td>Windows ปิดการรันสคริปต์ .ps1 ไว้เป็นค่าเริ่มต้น แฟล็กนี้ยกเว้นเฉพาะ <em>โพรเซสนี้ครั้งเดียว</em> ไม่ได้เปลี่ยนค่าถาวรของเครื่อง (ปลอดภัยกว่า <code>Set-ExecutionPolicy</code>)<span class="en">Windows blocks .ps1 scripts by default. This exempts <em>this process only</em>; it does not change the machine-wide policy — safer than <code>Set-ExecutionPolicy</code>.</span></td></tr>
+    <tr><td><code>irm</code></td><td>ย่อของ <code>Invoke-RestMethod</code> — ดาวน์โหลดสคริปต์ติดตั้งมาเป็นข้อความ<span class="en">Short for <code>Invoke-RestMethod</code> — downloads the installer as text.</span></td></tr>
+    <tr><td><code>| iex</code></td><td><code>Invoke-Expression</code> — เอาข้อความนั้นมารันเป็นคำสั่ง<span class="en"><code>Invoke-Expression</code> — executes that text as a command.</span></td></tr>
+  </table>
+  </div>
+
+  <div class="box warn">
+    <span class="tag">นิสัยที่ควรติดตัว <span class="en">A habit worth forming</span></span>
+    <div class="bi">
+      <div class="th"><p>รูปแบบ <code>irm ... | iex</code> คือ "ดาวน์โหลดโค้ดจากเน็ตมารันทันที" ครั้งนี้เรายอมเพราะ astral.sh เป็นผู้พัฒนา uv โดยตรง แต่กับโดเมนที่ไม่รู้จัก ให้ดาวน์โหลดมาเปิดอ่านก่อนเสมอ: <code>irm &lt;url&gt; -OutFile install.ps1</code></p></div>
+      <div class="en"><p><code>irm ... | iex</code> means "download code from the internet and run it immediately". It is acceptable here because astral.sh is uv's own vendor. For any domain you don't already trust, download and read it first: <code>irm &lt;url&gt; -OutFile install.ps1</code>.</p></div>
+    </div>
+  </div>
+
+  <div class="bi">
+    <div class="th"><p><strong>ปิด terminal แล้วเปิดใหม่</strong> — จำเป็น เพราะตัวติดตั้งเพิ่ม PATH ให้ แต่ terminal ที่เปิดค้างอยู่ยังไม่เห็น จากนั้น:</p></div>
+    <div class="en"><p><strong>Close the terminal and open a new one</strong> — required, because the installer edits PATH and an already-running shell never sees it. Then:</p></div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">PowerShell (new window)</div>
+<pre><code>uv --version</code></pre>
+  </div>
+  <div class="cmd">
+    <div class="label">expected output (version numbers will differ)</div>
+<pre class="out"><code>uv 0.9.x (xxxxxxx 2026-xx-xx)</code></pre>
+  </div>
+</div>
+
+<!-- ============ STEP 2 ============ -->
+<div class="step">
+  <h3><span class="num">2</span> ติดตั้งและปักหมุด Python 3.12 <span class="en">&nbsp;· Install and pin Python 3.12</span></h3>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>cd d:\Korrakang\KK_Work\AntKingdom
+uv python install 3.12
+uv python pin 3.12</code></pre>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <tr><th>คำสั่ง <span class="en">Command</span></th><th>ทำอะไร <span class="en">What it does</span></th></tr>
+    <tr><td><code>uv python install 3.12</code></td><td>ดาวน์โหลด Python 3.12 ไปเก็บใน <code>%APPDATA%\uv\python\</code> — ไม่ยุ่งกับ Python 3.9 และไม่แตะ PATH ของระบบ<span class="en">Downloads Python 3.12 into <code>%APPDATA%\uv\python\</code>. It never touches Python 3.9 or the system PATH.</span></td></tr>
+    <tr><td><code>uv python pin 3.12</code></td><td>สร้างไฟล์ <code>.python-version</code> ในโปรเจกต์ ทุกคำสั่ง uv ในโฟลเดอร์นี้จะใช้ 3.12 เสมอ <em>รวมถึงบนเครื่องคนอื่นที่ clone ไป</em><span class="en">Writes <code>.python-version</code>. Every uv command in this folder now uses 3.12 — including on anyone else's machine after they clone.</span></td></tr>
+  </table>
+  </div>
+
+  <div class="cmd">
+    <div class="label">verify · ตรวจสอบ</div>
+<pre><code>uv python list --only-installed
+Get-Content .python-version</code></pre>
+  </div>
+  <div class="cmd">
+    <div class="label">expected output</div>
+<pre class="out"><code>cpython-3.12.x-windows-x86_64-none    C:\Users\...\AppData\Roaming\uv\python\...
+3.12</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม 3.12 ไม่ใช่รุ่นล่าสุด <span class="en">Why 3.12 and not the newest release</span></span>
+    <div class="bi">
+      <div class="th"><p>ecosystem ของ ML (PyTorch, Stable-Baselines3, Gymnasium) มักตามหลัง Python รุ่นล่าสุด 1–2 รุ่นเสมอ 3.12 คือจุดที่ "ใหม่พอจะได้ฟีเจอร์ดี ๆ เช่น <code>tomllib</code> ในตัว" และ "เก่าพอที่ทุกไลบรารีมี wheel พร้อมใช้" — เลือกเวอร์ชันที่ <em>ไลบรารีที่จะใช้ในอนาคต</em> รองรับ ไม่ใช่เวอร์ชันที่ใหม่ที่สุด</p></div>
+      <div class="en"><p>The ML ecosystem (PyTorch, Stable-Baselines3, Gymnasium) typically trails the newest Python by one or two releases. 3.12 is new enough to give us built-in <code>tomllib</code> and old enough that every library ships wheels. Choose the version <em>your future dependencies</em> support, not the newest one.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STEP 3 ============ -->
+<div class="step">
+  <h3><span class="num">3</span> สร้างโครงโปรเจกต์และ venv <span class="en">&nbsp;· Create the project skeleton and venv</span></h3>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>uv init --package --name antkingdom --python 3.12
+uv venv</code></pre>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <tr><th>แฟล็ก <span class="en">Flag</span></th><th>ความหมาย <span class="en">Meaning</span></th></tr>
+    <tr><td><code>--package</code></td><td>สร้างแบบ <em>src layout</em> (<code>src/antkingdom/__init__.py</code>) แทน script เดี่ยว — จำเป็นเพราะเราจะมีสิบกว่าโมดูล และต้องให้ pytest import แบบเดียวกับผู้ใช้จริง<span class="en">Creates a <em>src layout</em> instead of a single script. Necessary: we will have a dozen modules and pytest must import them the way a real user would.</span></td></tr>
+    <tr><td><code>--name antkingdom</code></td><td>ระบุชื่อ package เอง ไม่ให้ uv เดาจากชื่อโฟลเดอร์ <code>AntKingdom</code> (ชื่อ package Python ควรเป็นตัวพิมพ์เล็กล้วน)<span class="en">Names the package explicitly rather than letting uv derive it from the folder <code>AntKingdom</code>. Python package names should be lowercase.</span></td></tr>
+    <tr><td><code>uv venv</code></td><td>สร้าง <code>.venv\</code> (จริง ๆ <code>uv add</code> สร้างให้อัตโนมัติ แต่เราสั่งเองเพื่อให้เห็นชัดว่ามันเกิดตอนไหน)<span class="en">Creates <code>.venv\</code>. <code>uv add</code> would do it implicitly; we do it explicitly so you can see exactly when it appears.</span></td></tr>
+  </table>
+  </div>
+
+  <div class="bi">
+    <div class="th"><p>หลังรันเสร็จ โครงจะเป็นแบบนี้:</p></div>
+    <div class="en"><p>Afterwards the tree looks like this:</p></div>
+  </div>
+  <div class="cmd">
+    <div class="label">structure</div>
+<pre class="out"><code>AntKingdom/
+├─ .python-version        &lt;- from step 2
+├─ .venv/                 &lt;- virtual environment (never commit)
+├─ pyproject.toml         &lt;- project metadata + dependencies + tool config
+├─ README.md
+├─ docs/Learn/            &lt;- this course
+└─ src/antkingdom/
+   └─ __init__.py</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">src layout สำคัญยังไง <span class="en">Why the src layout matters</span></span>
+    <div class="bi">
+      <div class="th"><p>ถ้าโค้ดอยู่ที่ root เวลารัน pytest มันจะ import จากไฟล์ในโฟลเดอร์ปัจจุบันได้เลย ซึ่ง <em>ซ่อน</em> บั๊กประเภท "ลืมใส่ไฟล์ลง package" ไว้ พอเอาไปติดตั้งเครื่องอื่นถึงพัง การใช้ <code>src/</code> บังคับให้ test วิ่งผ่าน package ที่ติดตั้งจริงเท่านั้น</p></div>
+      <div class="en"><p>With code at the repo root, pytest can import straight from the working directory — which <em>hides</em> packaging bugs like "forgot to include this file", until it fails on someone else's machine. <code>src/</code> forces tests to go through the installed package only.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STEP 4 ============ -->
+<div class="step">
+  <h3><span class="num">4</span> ติดตั้ง dependency ของ Phase 1 <span class="en">&nbsp;· Install Phase 1 dependencies</span></h3>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>uv add pydantic numpy pygame-ce
+uv add --dev pytest ruff</code></pre>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <tr><th>Package</th><th>กลุ่ม <span class="en">Group</span></th><th>ทำไมต้องมีตอนนี้ <span class="en">Why it is needed now</span></th></tr>
+    <tr><td><code>pydantic</code></td><td>runtime</td><td>config เป็น typed model — พิมพ์ค่าผิดใน toml จะ error ทันทีพร้อมชื่อฟิลด์ ไม่ใช่พังกลางการทดลอง<span class="en">Typed config models: a typo in the toml fails immediately with the field name, instead of blowing up mid-experiment.</span></td></tr>
+    <tr><td><code>numpy</code></td><td>runtime</td><td>grid 2D และคำนวณเวกเตอร์ทั้งฝูงในครั้งเดียว รากฐาน performance ของทั้งโปรเจกต์<span class="en">The 2D grid and whole-colony vector maths. The performance foundation of the project.</span></td></tr>
+    <tr><td><code>pygame-ce</code></td><td>runtime</td><td>หน้าต่าง 2D ที่เราคุม loop เองได้ (สำคัญมาก เพราะต้องแยก FPS ออกจาก TPS)<span class="en">A 2D window where we own the loop — essential, because FPS must be decoupled from TPS.</span></td></tr>
+    <tr><td><code>pytest</code></td><td>dev</td><td>ทดสอบกฎ simulation โดยเฉพาะ "seed เดิม → ผลเดิม"<span class="en">Tests simulation rules, above all "same seed → same result".</span></td></tr>
+    <tr><td><code>ruff</code></td><td>dev</td><td>lint + format ในตัวเดียว แทน black + flake8 + isort<span class="en">Linter and formatter in one, replacing black + flake8 + isort.</span></td></tr>
+  </table>
+  </div>
+
+  <div class="box why">
+    <span class="tag">runtime vs dev ต่างกันยังไง <span class="en">runtime vs dev dependencies</span></span>
+    <div class="bi">
+      <div class="th"><p><code>--dev</code> คือของที่ <em>คนพัฒนา</em> ต้องมี แต่ <em>คนที่เอาไปใช้</em> ไม่ต้องมี ตอนนี้ยังไม่เห็นผลชัด แต่พอถึง Phase 4 ที่ต้องรัน training บนเครื่องอื่นหรือใน WSL2 การไม่ต้องลง pytest/ruff จะประหยัดเวลาและพื้นที่ — แยกให้ถูกตั้งแต่วันแรกไม่มีต้นทุน แต่มาแยกทีหลังคือการรื้อ</p></div>
+      <div class="en"><p><code>--dev</code> marks things <em>developers</em> need but <em>users</em> don't. The payoff isn't obvious today, but in Phase 4 — running training on another machine or in WSL2 — not shipping pytest and ruff saves time and space. Splitting correctly on day one is free; retrofitting it later is a refactor.</p></div>
+    </div>
+  </div>
+
+  <div class="bi">
+    <div class="th"><p><strong>สิ่งที่จงใจยังไม่ติดตั้ง</strong> — <code>torch</code>, <code>gymnasium</code>, <code>stable-baselines3</code> (Phase 4), <code>pettingzoo</code> (Phase 5), <code>pandas</code>, <code>matplotlib</code> (ตอนเริ่มเปรียบเทียบการทดลองหลายรอบ) ตามหลักการข้อ 7: ทุกแพ็กเกจที่ลงคือสิ่งที่ต้องดูแลต่อ</p></div>
+    <div class="en"><p><strong>Deliberately not installed yet</strong> — <code>torch</code>, <code>gymnasium</code>, <code>stable-baselines3</code> (Phase 4), <code>pettingzoo</code> (Phase 5), <code>pandas</code>, <code>matplotlib</code> (once we start comparing runs). Principle 7: every package you install is one more thing to maintain.</p></div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">inspect the result · ดูผล</div>
+<pre><code>Get-Content pyproject.toml</code></pre>
+  </div>
+  <div class="cmd">
+    <div class="label">expected output (versions will differ)</div>
+<pre class="out"><code>[project]
+name = "antkingdom"
+version = "0.1.0"
+requires-python = "&gt;=3.12"
+dependencies = [
+    "numpy&gt;=2.x",
+    "pydantic&gt;=2.x",
+    "pygame-ce&gt;=2.5.x",
+]
+
+[dependency-groups]
+dev = [
+    "pytest&gt;=8.x",
+    "ruff&gt;=0.x",
+]</code></pre>
+  </div>
+
+  <div class="box check">
+    <span class="tag">สังเกตให้เห็น <span class="en">Notice this</span></span>
+    <div class="bi">
+      <div class="th"><p>มีไฟล์ <code>uv.lock</code> โผล่มาด้วย — บันทึกเวอร์ชัน <em>เป๊ะ ๆ</em> ของทุกแพ็กเกจ รวมถึง dependency ซ้อนของมัน ไฟล์นี้ <strong>ต้อง commit ลง git</strong> (ต่างจาก <code>.venv/</code> ที่ห้าม) เพราะมันคือสิ่งที่ทำให้การทดลองซ้ำได้จริง</p></div>
+      <div class="en"><p>A <code>uv.lock</code> file appeared. It records the <em>exact</em> version of every package including transitive ones. This file <strong>must be committed</strong> (unlike <code>.venv/</code>, which must not) — it is what makes experiments reproducible.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STEP 5 ============ -->
+<div class="step">
+  <h3><span class="num">5</span> ทดสอบว่าใช้งานได้จริง <span class="en">&nbsp;· Verify everything works</span></h3>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>uv run python -c "import numpy, pydantic, pygame; print('numpy', numpy.__version__); print('pydantic', pydantic.__version__); print('pygame', pygame.version.ver)"
+uv run python -c "import antkingdom; print('package import OK')"
+uv run pytest --version
+uv run ruff --version</code></pre>
+  </div>
+  <div class="cmd">
+    <div class="label">expected output</div>
+<pre class="out"><code>numpy 2.x.x
+pydantic 2.x.x
+pygame-ce 2.5.x   (a "Hello from the pygame community" line may appear — normal)
+package import OK
+pytest 8.x.x
+ruff 0.x.x</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไมใช้ uv run แทนการ activate venv <span class="en">Why uv run instead of activating the venv</span></span>
+    <div class="bi">
+      <div class="th"><p><code>uv run &lt;cmd&gt;</code> จะ (1) เช็คว่า venv ตรงกับ <code>uv.lock</code> ไหม ถ้าไม่ตรงจะ sync ให้ก่อน แล้ว (2) รันคำสั่งใน venv นั้น — แปลว่า <strong>เป็นไปไม่ได้เลยที่จะเผลอรันด้วย Python ผิดตัว</strong> ซึ่งเป็นสาเหตุอันดับหนึ่งของ "เครื่องผมรันได้ เครื่องคุณรันไม่ได้" ส่วน <code>.\.venv\Scripts\Activate.ps1</code> ยังใช้ได้ปกติถ้าชอบ แต่คู่มือชุดนี้จะใช้ <code>uv run</code> ตลอด</p></div>
+      <div class="en"><p><code>uv run &lt;cmd&gt;</code> first checks the venv against <code>uv.lock</code> and syncs if they diverge, then runs the command inside it. That makes it <strong>impossible to accidentally use the wrong interpreter</strong> — the number one cause of "works on my machine". Activating with <code>.\.venv\Scripts\Activate.ps1</code> still works if you prefer it, but this course uses <code>uv run</code> throughout.</p></div>
+    </div>
+  </div>
+
+  <div class="bi">
+    <div class="th"><p>เปิด <code>pygame</code> ให้เห็นหน้าต่างจริงสักครั้ง (กัน error เรื่อง driver/SDL ไปโผล่ตอน M1.7):</p></div>
+    <div class="en"><p>Open a real pygame window once now, so driver/SDL problems don't surprise you in M1.7:</p></div>
+  </div>
+  <div class="cmd">
+    <div class="label">a black window opens for 2 seconds, then closes</div>
+<pre><code>uv run python -c "import pygame; pygame.init(); s=pygame.display.set_mode((320,240)); pygame.display.set_caption('ok'); s.fill((30,90,60)); pygame.display.flip(); pygame.time.wait(2000); pygame.quit(); print('display OK')"</code></pre>
+  </div>
+</div>
+
+<!-- ============ STEP 6 ============ -->
+<div class="step">
+  <h3><span class="num">6</span> เปิด git repository <span class="en">&nbsp;· Open the git repository</span></h3>
+
+  <div class="bi">
+    <div class="th"><p>สร้างไฟล์ <code>.gitignore</code> ที่ root ด้วยเนื้อหานี้:</p></div>
+    <div class="en"><p>Create <code>.gitignore</code> at the repo root with this content:</p></div>
+  </div>
+  <div class="cmd">
+    <div class="label">.gitignore</div>
+<pre><code># --- Python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# --- environment (never commit — uv.lock is what we commit instead) ---
+.venv/
+
+# --- experiment output: large and always regenerable ---
+data/
+runs/
+*.sqlite
+*.db
+*.png
+!docs/**/*.png
+
+# --- editor / OS ---
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">PowerShell</div>
+<pre><code>git init
+git add -A
+git status --short
+git commit -m "chore: bootstrap antkingdom project skeleton"</code></pre>
+  </div>
+
+  <div class="box check">
+    <span class="tag">ตรวจก่อน commit <span class="en">Check before committing</span></span>
+    <div class="bi">
+      <div class="th"><p>ใน <code>git status --short</code> <strong>ต้องไม่มี</strong> <code>.venv/</code> และ <strong>ต้องมี</strong> <code>uv.lock</code>, <code>.python-version</code>, <code>pyproject.toml</code> ถ้าเห็น <code>.venv/</code> แปลว่า <code>.gitignore</code> ยังไม่ถูกอ่าน (เซฟผิดที่ หรือชื่อไฟล์กลายเป็น <code>.gitignore.txt</code>)</p></div>
+      <div class="en"><p><code>git status --short</code> <strong>must not</strong> list <code>.venv/</code>, and <strong>must</strong> list <code>uv.lock</code>, <code>.python-version</code> and <code>pyproject.toml</code>. If <code>.venv/</code> shows up, your <code>.gitignore</code> isn't being read — wrong directory, or Windows saved it as <code>.gitignore.txt</code>.</p></div>
+    </div>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม commit ตอนนี้ ทั้งที่ยังไม่มีโค้ด <span class="en">Why commit now, with no code yet</span></span>
+    <div class="bi">
+      <div class="th"><p>เพราะเราอยากได้ <em>จุดตั้งต้นที่รู้ว่าใช้ได้</em> ไว้ก่อน ตั้งแต่ M1.1 เป็นต้นไป ทุกครั้งที่เจอบั๊กแปลก ๆ คุณจะ <code>git diff</code> เทียบกับสภาพที่เคยดีได้ นิสัยนี้สำคัญเป็นพิเศษกับงาน simulation เพราะบั๊กมักไม่ crash แต่ทำให้ "ตัวเลขเพี้ยนนิดหน่อย" ซึ่งหายากกว่ามาก</p></div>
+      <div class="en"><p>Because you want a <em>known-good starting point</em>. From M1.1 onward, every strange bug can be diffed against a state you know worked. This habit matters more in simulation work than anywhere else: the bugs rarely crash, they just shift the numbers slightly — and those are far harder to find.</p></div>
+    </div>
+  </div>
+</div>
+
+<h2>Checkpoint — เกณฑ์ผ่านของ M1.0 <span class="en">M1.0 pass criteria</span></h2>
+<ul class="checklist">
+  <li data-id="c1"><input type="checkbox"><span><code>uv --version</code> ทำงานใน terminal ใหม่<span class="en">works in a fresh terminal</span></span></li>
+  <li data-id="c2"><input type="checkbox"><span><code>Get-Content .python-version</code> แสดง <code>3.12</code><span class="en">prints <code>3.12</code></span></span></li>
+  <li data-id="c3"><input type="checkbox"><span><code>uv run python --version</code> แสดง <code>Python 3.12.x</code> ไม่ใช่ 3.9<span class="en">prints <code>Python 3.12.x</code>, not 3.9</span></span></li>
+  <li data-id="c4"><input type="checkbox"><span><code>uv run python -c "import antkingdom"</code> ไม่ error<span class="en">no error</span></span></li>
+  <li data-id="c5"><input type="checkbox"><span>import <code>numpy</code>, <code>pydantic</code>, <code>pygame</code> ได้ครบ และหน้าต่าง pygame เปิดได้จริง<span class="en">all three import, and a real pygame window opens</span></span></li>
+  <li data-id="c6"><input type="checkbox"><span><code>uv run pytest --version</code> และ <code>uv run ruff --version</code> ทำงาน<span class="en">both run</span></span></li>
+  <li data-id="c7"><input type="checkbox"><span>มี <code>uv.lock</code> อยู่ใน git และ <code>.venv/</code> ไม่อยู่<span class="en"><code>uv.lock</code> is tracked, <code>.venv/</code> is not</span></span></li>
+  <li data-id="c8"><input type="checkbox"><span>commit แรกสำเร็จ (<code>git log --oneline</code> เห็น 1 บรรทัด)<span class="en">first commit exists — <code>git log --oneline</code> shows one line</span></span></li>
+</ul>
+
+<h2>Error Case ที่เจอบ่อย <span class="en">Common error cases</span></h2>
+
+<div class="box err">
+  <span class="tag">E · uv : The term 'uv' is not recognized</span>
+  <div class="bi">
+    <div class="th">
+      <p>ตัวติดตั้งใส่ uv ไว้ที่ <code>%USERPROFILE%\.local\bin</code> แต่ terminal เดิมยังไม่เห็น PATH ใหม่</p>
+      <p><strong>แก้:</strong> ปิด terminal ทุกหน้าต่าง (รวมถึง terminal ใน VS Code / Cursor — ต้องปิดทั้งแอป) แล้วเปิดใหม่ ถ้ายังไม่หาย ตรวจว่ามีไฟล์จริงไหม: <code>Test-Path "$env:USERPROFILE\.local\bin\uv.exe"</code> ถ้ามีแต่ PATH ไม่มา ให้ใช้ path เต็มไปก่อน</p>
+    </div>
+    <div class="en">
+      <p>The installer places uv in <code>%USERPROFILE%\.local\bin</code>, but an already-open shell can't see the new PATH.</p>
+      <p><strong>Fix:</strong> close every terminal — including the integrated terminal in VS Code / Cursor, which means quitting the app — and reopen. If it persists, check the file exists: <code>Test-Path "$env:USERPROFILE\.local\bin\uv.exe"</code>. If it does but PATH is stale, use the full path for now.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · running scripts is disabled on this system</span>
+  <div class="bi">
+    <div class="th">
+      <p>ExecutionPolicy ของเครื่องบล็อกสคริปต์</p>
+      <p><strong>แก้:</strong> ใช้คำสั่งใน step 1 ตามที่ให้ไว้เป๊ะ ๆ (มี <code>-ExecutionPolicy ByPass</code> อยู่แล้ว) ถ้ายังโดนบล็อกโดย policy ระดับองค์กร ให้ใช้ <code>winget install --id astral-sh.uv</code> แทน</p>
+    </div>
+    <div class="en">
+      <p>The machine's ExecutionPolicy is blocking scripts.</p>
+      <p><strong>Fix:</strong> use the step 1 command exactly as written — it already includes <code>-ExecutionPolicy ByPass</code>. If an organisational policy still blocks it, install via <code>winget install --id astral-sh.uv</code> instead.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · uv init says pyproject.toml already exists</span>
+  <div class="bi">
+    <div class="th">
+      <p>เคยรัน <code>uv init</code> ไปแล้ว หรือมีไฟล์ค้างอยู่</p>
+      <p><strong>แก้:</strong> ถ้าเนื้อหาถูกต้องอยู่แล้ว ข้าม step นี้ไปเลย ถ้าอยากเริ่มใหม่ ให้เปิดดูก่อนแล้วค่อยลบ: <code>Get-Content pyproject.toml</code> แล้ว <code>Remove-Item pyproject.toml</code> — <em>อย่าลบมั่วโดยไม่เปิดดู</em></p>
+    </div>
+    <div class="en">
+      <p>You already ran <code>uv init</code>, or a leftover file exists.</p>
+      <p><strong>Fix:</strong> if the contents are already correct, just skip this step. To start over, read before you delete: <code>Get-Content pyproject.toml</code>, then <code>Remove-Item pyproject.toml</code>. <em>Never delete a file you haven't looked at</em> — a habit that pays off as the project grows.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · import pygame gives the wrong package</span>
+  <div class="bi">
+    <div class="th">
+      <p><code>pygame</code> กับ <code>pygame-ce</code> ใช้ชื่อ import เดียวกัน ถ้ามีทั้งคู่จะตีกัน</p>
+      <p><strong>แก้:</strong> <code>uv remove pygame</code> ให้เหลือแค่ <code>pygame-ce</code> ตรวจด้วย <code>uv run python -c "import pygame; print(pygame.version.ver)"</code></p>
+    </div>
+    <div class="en">
+      <p><code>pygame</code> and <code>pygame-ce</code> share the import name <code>pygame</code>; having both installed causes conflicts.</p>
+      <p><strong>Fix:</strong> <code>uv remove pygame</code> so only <code>pygame-ce</code> remains, then confirm with <code>uv run python -c "import pygame; print(pygame.version.ver)"</code>.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · SSL / certificate error while downloading</span>
+  <div class="bi">
+    <div class="th">
+      <p>มักเกิดหลัง proxy หรือ antivirus ที่ทำ TLS inspection</p>
+      <p><strong>แก้:</strong> ให้ uv ใช้ certificate store ของ Windows: <code>$env:UV_NATIVE_TLS = "true"</code> แล้วรันคำสั่งเดิมซ้ำ ถ้าได้ผลให้ตั้งถาวรด้วย <code>[Environment]::SetEnvironmentVariable("UV_NATIVE_TLS","true","User")</code></p>
+    </div>
+    <div class="en">
+      <p>Usually a corporate proxy or antivirus doing TLS inspection.</p>
+      <p><strong>Fix:</strong> tell uv to use the Windows certificate store: <code>$env:UV_NATIVE_TLS = "true"</code>, then retry. If that works, persist it with <code>[Environment]::SetEnvironmentVariable("UV_NATIVE_TLS","true","User")</code>.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · VS Code / Cursor still points at Python 3.9</span>
+  <div class="bi">
+    <div class="th">
+      <p>editor เลือก interpreter เอง ไม่เกี่ยวกับ terminal</p>
+      <p><strong>แก้:</strong> <code>Ctrl+Shift+P</code> → <em>Python: Select Interpreter</em> → เลือก <code>.\.venv\Scripts\python.exe</code> ถ้าไม่ขึ้นในลิสต์ ให้พิมพ์ path เต็มเอง — ถ้าไม่ตั้ง IntelliSense จะขีดเส้นแดงใต้ <code>import numpy</code> ทั้งที่รันได้จริง</p>
+    </div>
+    <div class="en">
+      <p>The editor picks its own interpreter, independently of your terminal.</p>
+      <p><strong>Fix:</strong> <code>Ctrl+Shift+P</code> → <em>Python: Select Interpreter</em> → choose <code>.\.venv\Scripts\python.exe</code>. If it isn't listed, enter the full path. Without this, IntelliSense red-underlines <code>import numpy</code> even though the code runs fine.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box warn">
+  <span class="tag">เจอ error ที่ไม่มีในลิสต์นี้? <span class="en">Hit something not listed here?</span></span>
+  <div class="bi">
+    <div class="th"><p>บันทึกลง <code>docs/Learn/Knowledge/</code> ตามแบบฟอร์มใน <a href="../Knowledge/README.md">README ของ Knowledge</a> แล้วบอกผม ผมจะเพิ่มเข้าคู่มือหน้านี้ให้ด้วย — คู่มือที่ผ่านมือคนจริงมาแล้วเท่านั้นที่มีค่าพอจะส่งต่อ</p></div>
+    <div class="en"><p>Record it in <code>docs/Learn/Knowledge/</code> using the template in the <a href="../Knowledge/README.md">Knowledge README</a>, then tell me and I'll fold it into this page. Only a guide that has survived contact with a real machine is worth passing on.</p></div>
+  </div>
+</div>
+
+<h2>สิ่งที่ควรสังเกตก่อนไปต่อ <span class="en">Things to notice before moving on</span></h2>
+<div class="bi">
+  <div class="th">
+    <ul>
+      <li><strong><code>uv.lock</code> เทียบกับ <code>pyproject.toml</code></strong> — เปิดดูทั้งสองไฟล์ <code>pyproject.toml</code> บอกว่า "อยากได้ numpy อะไรก็ได้ที่ &ge; 2.x" ส่วน <code>uv.lock</code> บอกว่า "ครั้งนี้ได้ numpy 2.3.1 hash นี้เป๊ะ ๆ" — ความต่างนี้คือหัวใจของการทดลองที่ซ้ำได้</li>
+      <li><strong>ขนาดของ <code>.venv/</code></strong> — ลองรัน <code>(Get-ChildItem .venv -Recurse | Measure-Object Length -Sum).Sum / 1MB</code> จำตัวเลขนี้ไว้ แล้วดูอีกทีตอน Phase 4 หลังลง PyTorch จะเข้าใจทันทีว่าทำไมเราไม่ลง torch ตั้งแต่วันนี้</li>
+      <li>ตอนนี้ <code>src/antkingdom/__init__.py</code> ยังว่างเปล่า — M1.1 จะเริ่มใส่ของจริง: config models, RNG ที่ควบคุมได้ และ engine ที่ tick ได้</li>
+    </ul>
+  </div>
+  <div class="en">
+    <ul>
+      <li><strong><code>uv.lock</code> vs <code>pyproject.toml</code></strong> — open both. <code>pyproject.toml</code> says "any numpy &ge; 2.x will do"; <code>uv.lock</code> says "this run used numpy 2.3.1 with exactly this hash". That distinction is the heart of reproducible experiments.</li>
+      <li><strong>The size of <code>.venv/</code></strong> — run <code>(Get-ChildItem .venv -Recurse | Measure-Object Length -Sum).Sum / 1MB</code> and remember the number. Check it again in Phase 4 after PyTorch lands, and you'll see instantly why we didn't install torch today.</li>
+      <li><code>src/antkingdom/__init__.py</code> is still empty. M1.1 fills it with the real thing: config models, an owned RNG, and an engine that ticks.</li>
+    </ul>
+  </div>
+</div>
+
+<nav class="pager">
+  <a href="index.html">← สารบัญ / Contents</a>
+  <span style="color:var(--muted)">ถัดไป · Next: M1.1 — Config, RNG, Engine loop</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

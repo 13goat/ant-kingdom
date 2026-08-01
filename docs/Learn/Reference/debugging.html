@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debugging Simulations — Ant Kingdom AI Sandbox</title>
+<link rel="stylesheet" href="../StepByStep/assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="../StepByStep/index.html">Ant Kingdom</a> / Reference / Debugging</div>
+  <h1>วิธี Debug งาน Simulation <span class="en">Debugging Simulations</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">บั๊กในงานแบบนี้ส่วนใหญ่ <strong>ไม่ crash</strong> — มันแค่ทำให้ตัวเลขผิดไปเงียบ ๆ บทนี้คือชุดเครื่องมือสำหรับจับบั๊กประเภทนั้น</p></div>
+    <div class="en"><p class="lead">Most bugs here <strong>never crash</strong> — they just shift the numbers quietly. This chapter is the toolkit for catching that kind.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Reference</span>
+    <span class="pill">กลับมาอ่านทุกครั้งที่ติด · revisit whenever stuck</span>
+    <span class="pill">docs v1.2.0 · TH/EN</span>
+  </div>
+</header>
+
+<div class="box why">
+  <span class="tag">ทำไม simulation ถึง debug ยากกว่างานทั่วไป <span class="en">Why simulations are harder to debug</span></span>
+  <div class="bi">
+    <div class="th"><p>งานเว็บพังคือ 500 error — เห็นชัด แต่ simulation ที่ "ค่า energy ลดผิดไป 0.1 ต่อ tick" จะรันได้ปกติ กราฟดูสวย และคุณจะเชื่อผลการทดลองนั้นไปอีก 3 เดือนกว่าจะรู้ตัว <strong>ดังนั้นกลยุทธ์หลักไม่ใช่การไล่ debug แต่คือการทำให้บั๊กส่งเสียงดังตั้งแต่ต้น</strong></p></div>
+    <div class="en"><p>A broken web app throws a 500 — loud and obvious. A simulation that drains 0.1 too much energy per tick runs fine, plots beautifully, and you trust those results for three months. <strong>So the primary strategy isn't hunting bugs; it's making bugs announce themselves.</strong></p></div>
+  </div>
+</div>
+
+<h2>ชั้นที่ 1 — Invariant: ทำให้บั๊กส่งเสียงเอง <span class="en">Layer 1 — Invariants: make bugs announce themselves</span></h2>
+
+<div class="bi">
+  <div class="th"><p><em>Invariant</em> คือข้อความที่ต้องเป็นจริงเสมอ ไม่ว่าจะ tick ที่เท่าไหร่ ให้ตรวจทุก tick ตอน debug และตรวจใน test เสมอ</p></div>
+  <div class="en"><p>An <em>invariant</em> is a statement that must hold at every tick. Check them every tick while debugging, and always in tests.</p></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Invariant</th><th>จับบั๊กประเภทไหน <span class="en">Catches</span></th></tr>
+  <tr><td><strong>กฎอนุรักษ์อาหาร:</strong> อาหารในโลก + ที่มดแบก + ในคลัง = ค่าคงที่<span class="en"><strong>Food conservation:</strong> world + carried + stored = constant (while nothing eats or spawns)</span></td><td>อาหารหายไป/งอกเอง — บั๊กที่พบบ่อยที่สุดอันดับ 1<span class="en">Food vanishing or appearing — the single most common bug</span></td></tr>
+  <tr><td>ไม่มีมดยืนอยู่บนช่อง obstacle<span class="en">No ant ever stands on an obstacle</span></td><td>ระบบการชน / off-by-one ของขอบโลก<span class="en">Collision handling and edge-of-world off-by-ones</span></td></tr>
+  <tr><td><code>0 &lt;= x &lt; width</code> สำหรับทุกตัว<span class="en">for every ant</span></td><td>ลืม clamp ขอบ<span class="en">Missing bounds clamp</span></td></tr>
+  <tr><td><code>0 &lt;= energy &lt;= energy_max</code></td><td>สูตรพลังงานติดลบ/ล้น<span class="en">Energy formula underflow or overflow</span></td></tr>
+  <tr><td>ไม่มี ant_id ซ้ำ และมดที่ตายแล้วไม่อยู่ใน list ที่ยังทำงาน<span class="en">No duplicate ids; dead ants are not in the live list</span></td><td>วงจรชีวิต / การลบระหว่างวนลูป<span class="en">Lifecycle bugs and mutation during iteration</span></td></tr>
+  <tr><td>มดที่ <code>carrying &gt; 0</code> ต้องอยู่ในสถานะ RETURNING หรือ DEPOSITING<span class="en">A carrying ant must be RETURNING or DEPOSITING</span></td><td>state machine เปลี่ยนสถานะผิดทาง<span class="en">Illegal state transitions</span></td></tr>
+</table>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch — toggled by config so headless stays fast</div>
+<pre><code>def check_invariants(self) -> None:
+    """Run every tick when cfg.debug.check_invariants is on.
+    Disabled for headless benchmark runs."""
+    total = self.world.food_total() + self.colony.carried_total() + self.colony.stored
+    assert total == self._food_at_start, (
+        f"tick {self.tick}: food corrupted — expected {self._food_at_start}, got {total}"
+    )</code></pre>
+</div>
+
+<div class="box check">
+  <span class="tag">ข้อความ assert ที่ดี <span class="en">What a good assertion message contains</span></span>
+  <div class="bi">
+    <div class="th"><p>ต้องบอก <strong>tick, ค่าที่คาด, ค่าที่ได้</strong> เสมอ — <code>assert total == expected</code> เฉย ๆ บอกแค่ว่าพัง แต่ <code>"tick 3471: expected 500, got 499"</code> บอกว่าพังตอนไหนและหายไปเท่าไหร่ ซึ่งมักชี้ตัวการได้ทันที (หายทีละ 1 = บั๊กตอนหยิบ, หายทีละกอง = บั๊กตอนวาง)</p></div>
+    <div class="en"><p>Always include <strong>the tick, the expected value, and the actual value</strong>. A bare <code>assert total == expected</code> tells you only that something broke; <code>"tick 3471: expected 500, got 499"</code> tells you when and by how much — which usually names the culprit (off by one = pickup bug; off by a pile = deposit bug).</p></div>
+  </div>
+</div>
+
+<h2>ชั้นที่ 2 — Determinism Bisect <span class="en">Layer 2 — Determinism bisect: find the first bad tick</span></h2>
+
+<div class="bi">
+  <div class="th">
+    <p>เทคนิคที่ทรงพลังที่สุดในบทนี้ ใช้เมื่อ "รันสองครั้งได้ผลไม่เหมือนกัน" หรือ "แก้โค้ดแล้วผลเปลี่ยนทั้งที่ไม่ควรเปลี่ยน"</p>
+    <ol>
+      <li>ทำ <code>state_hash()</code> ที่ย่อสถานะทั้งหมดเป็น string เดียว</li>
+      <li>รัน 2 ครั้งด้วย seed เดียวกัน เก็บ hash ทุก tick ลงไฟล์</li>
+      <li>เทียบสองไฟล์ หา <strong>tick แรกที่ต่างกัน</strong></li>
+      <li>รันใหม่ให้หยุดที่ tick นั้น <code>- 1</code> แล้วส่องทีละ decision</li>
+    </ol>
+  </div>
+  <div class="en">
+    <p>The most powerful technique in this chapter. Use it when two runs disagree, or when a change altered results that shouldn't have moved.</p>
+    <ol>
+      <li>Implement <code>state_hash()</code> reducing all state to one string.</li>
+      <li>Run twice with the same seed, logging the hash every tick.</li>
+      <li>Diff the two logs and find <strong>the first differing tick</strong>.</li>
+      <li>Re-run, stopping at that tick <code>- 1</code>, and inspect decisions one by one.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch</div>
+<pre><code>import hashlib
+
+def state_hash(self) -> str:
+    """Reduce the whole world to one digest. Ordering must be stable."""
+    h = hashlib.blake2b(digest_size=8)
+    h.update(self.world.terrain.tobytes())                      # NumPy gives bytes directly
+    for ant in sorted(self.colony.ants, key=lambda a: a.id):    # sorted() is essential
+        h.update(f"{ant.id}:{ant.x},{ant.y},{ant.energy:.6f},{ant.task}".encode())
+    h.update(f"{self.colony.stored}".encode())
+    return h.hexdigest()</code></pre>
+</div>
+
+<div class="cmd">
+  <div class="label">PowerShell — compare two runs</div>
+<pre><code>uv run python -m antkingdom.cli bench --seed 42 --ticks 2000 --hash-log run_a.txt
+uv run python -m antkingdom.cli bench --seed 42 --ticks 2000 --hash-log run_b.txt
+Compare-Object (Get-Content run_a.txt) (Get-Content run_b.txt) | Select-Object -First 5</code></pre>
+</div>
+
+<div class="box warn">
+  <span class="tag">ต้องสงสัยอะไรเมื่อเจอ tick ที่เพี้ยน <span class="en">Prime suspects at the divergent tick</span></span>
+  <div class="bi">
+    <div class="th">
+      <p>เรียงตามความน่าจะเป็นจริง: (1) วนลูปบน <code>set</code> หรือ dict ที่สร้างจาก set (2) มีใครเรียก RNG นอกลำดับ เช่นเรียกเฉพาะตอน <code>if</code> เป็นจริง ทำให้ลำดับสุ่มของตัวถัดไปเลื่อน (3) <code>sorted()</code> ที่ key ซ้ำแล้วลำดับไม่นิ่ง (4) float สะสม</p>
+      <p><strong>ข้อ (2) เจ้าเล่ห์เป็นพิเศษ</strong> — RNG เป็น stream เดียว ถ้ามดตัวที่ 5 เรียกเพิ่ม 1 ครั้ง มดตัวที่ 6 เป็นต้นไปจะได้เลขคนละชุดทั้งหมด อาการคือ "แก้ logic ของมดตัวเดียว แต่ทั้งอาณานิคมเปลี่ยน"</p>
+    </div>
+    <div class="en">
+      <p>In order of real-world likelihood: (1) iterating a <code>set</code>, or a dict built from one; (2) an RNG call made conditionally, shifting the stream for everyone after it; (3) <code>sorted()</code> with tied keys and no stable tiebreak; (4) float accumulation.</p>
+      <p><strong>(2) is especially sneaky.</strong> The RNG is one stream: if ant #5 draws one extra number, ants #6 onward receive entirely different values. The symptom is "I changed one ant's logic and the whole colony changed".</p>
+    </div>
+  </div>
+</div>
+
+<h2>ชั้นที่ 3 — Reproduce ให้เล็กที่สุด <span class="en">Layer 3 — Shrink the repro</span></h2>
+
+<div class="bi">
+  <div class="th"><p>บั๊กที่โผล่ที่ tick 8,000 ในโลก 100×100 กับมด 200 ตัว debug ไม่ไหว ให้ย่อลงเรื่อย ๆ:</p></div>
+  <div class="en"><p>A bug that appears at tick 8,000 in a 100×100 world with 200 ants is not debuggable. Shrink it:</p></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>ลดอะไร <span class="en">Reduce</span></th><th>จาก <span class="en">From</span></th><th>เหลือ <span class="en">To</span></th></tr>
+  <tr><td>จำนวนมด <span class="en">Ant count</span></td><td>200</td><td>1</td></tr>
+  <tr><td>ขนาดโลก <span class="en">World size</span></td><td>100×100</td><td>10×10 with hand-placed obstacles</td></tr>
+  <tr><td>จำนวน tick <span class="en">Ticks</span></td><td>8,000</td><td>load the snapshot at 7,999 and step once</td></tr>
+  <tr><td>ความสุ่ม <span class="en">Randomness</span></td><td>seeded world generation</td><td>a hand-written world inside the test</td></tr>
+</table>
+</div>
+
+<div class="box check">
+  <span class="tag">save/load คือเครื่องมือ debug ไม่ใช่แค่ฟีเจอร์ <span class="en">Save/load is a debugging tool, not just a feature</span></span>
+  <div class="bi">
+    <div class="th"><p>ความสามารถ "เซฟที่ tick N แล้วโหลดมารันต่อ" ที่เราสร้างใน M1.6 ทำให้คุณ <em>กระโดดไปที่จุดเกิดเหตุ</em> ได้ทันทีแทนที่จะรอ 8,000 tick ทุกรอบ — และถ้า "โหลดแล้วรันต่อ" ให้ผลไม่ตรงกับ "รันรวดเดียว" แปลว่ามีสถานะบางอย่างที่ลืมเซฟ (เช่นสถานะของ RNG) ซึ่งตัวมันเองก็เป็นบั๊กที่ต้องแก้</p></div>
+    <div class="en"><p>The "save at tick N, load, continue" capability built in M1.6 lets you <em>jump straight to the crime scene</em> instead of replaying 8,000 ticks each attempt. And if resuming from a snapshot diverges from a straight run, some state wasn't saved — the RNG's, typically — which is itself a bug worth fixing.</p></div>
+  </div>
+</div>
+
+<h2>เครื่องมือ: pdb <span class="en">Tool: pdb</span></h2>
+
+<div class="cmd">
+  <div class="label">drop this at the suspicious point</div>
+<pre><code>if self.tick == 3471 and ant.id == 145:
+    breakpoint()          # Python 3.7+, no import needed</code></pre>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>คำสั่ง <span class="en">Command</span></th><th>ความหมาย <span class="en">Meaning</span></th></tr>
+  <tr><td><code>n</code></td><td>next — บรรทัดถัดไป ไม่เข้าไปในฟังก์ชัน<span class="en">next line, stepping over calls</span></td></tr>
+  <tr><td><code>s</code></td><td>step — เข้าไปข้างในฟังก์ชัน<span class="en">step into the call</span></td></tr>
+  <tr><td><code>c</code></td><td>continue — รันต่อจนเจอ breakpoint ถัดไป<span class="en">run until the next breakpoint</span></td></tr>
+  <tr><td><code>p ant.energy</code> / <code>pp obs</code></td><td>พิมพ์ค่า / พิมพ์แบบสวย<span class="en">print / pretty-print a value</span></td></tr>
+  <tr><td><code>l</code></td><td>list — ดูโค้ดรอบ ๆ ตำแหน่งปัจจุบัน<span class="en">show surrounding source</span></td></tr>
+  <tr><td><code>w</code></td><td>where — call stack ตอนนี้<span class="en">current call stack</span></td></tr>
+  <tr><td><code>u</code> / <code>d</code></td><td>ขึ้น/ลง frame — ดูตัวแปรของฟังก์ชันที่เรียกเรามา<span class="en">move up/down frames to inspect the caller's variables</span></td></tr>
+  <tr><td><code>q</code></td><td>quit</td></tr>
+</table>
+</div>
+
+<div class="cmd">
+  <div class="label">with pytest</div>
+<pre><code>uv run pytest -x                      # stop at the first failure
+uv run pytest -x --pdb                # open pdb right where it failed  &lt;- most used
+uv run pytest -k "pathfind"           # only tests whose name matches
+uv run pytest -s                      # let print() through (pytest captures it by default)
+uv run pytest --lf                    # only the tests that failed last time
+uv run pytest -q --durations=10       # the 10 slowest tests</code></pre>
+</div>
+
+<h2>เครื่องมือ: Profiling <span class="en">Tool: profiling — measure before optimising</span></h2>
+
+<div class="box warn">
+  <span class="tag">กฎเหล็ก <span class="en">Hard rule</span></span>
+  <div class="bi">
+    <div class="th"><p><strong>ห้าม optimize อะไรก็ตามก่อนเห็นตัวเลขจาก profiler</strong> สัญชาตญาณเรื่อง "ตรงไหนช้า" ผิดบ่อยมาก ในโปรเจกต์แบบนี้ตัวการมักไม่ใช่ A* อย่างที่ทุกคนเดา แต่เป็นการสร้าง object เล็ก ๆ หลายแสนครั้ง หรือ list comprehension ที่ซ้อนอยู่ในลูปชั้นใน</p></div>
+    <div class="en"><p><strong>Never optimise anything before the profiler shows you a number.</strong> Human intuition about hotspots is wrong remarkably often. In projects like this the culprit usually isn't A* — it's hundreds of thousands of small object allocations, or a list comprehension nested inside the inner loop.</p></div>
+  </div>
+</div>
+
+<div class="cmd">
+  <div class="label">PowerShell — cProfile ships with Python</div>
+<pre><code>uv run python -m cProfile -o profile.out -m antkingdom.cli bench --ticks 2000
+uv run python -c "import pstats; pstats.Stats('profile.out').sort_stats('cumtime').print_stats(20)"</code></pre>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>คอลัมน์ <span class="en">Column</span></th><th>อ่านยังไง <span class="en">How to read it</span></th></tr>
+  <tr><td><code>ncalls</code></td><td>ถูกเรียกกี่ครั้ง — ตัวเลขที่สูงผิดปกติคือเบาะแสว่ามีการเรียกซ้ำที่ควร cache<span class="en">Call count. A surprisingly large number hints at repeated work that should be cached.</span></td></tr>
+  <tr><td><code>tottime</code></td><td>เวลาในฟังก์ชันนั้นเอง ไม่รวมที่มันเรียกต่อ → หา "ฟังก์ชันที่ช้าเอง"<span class="en">Time in the function itself. Finds functions that are slow on their own.</span></td></tr>
+  <tr><td><code>cumtime</code></td><td>รวมทุกอย่างที่มันเรียกต่อ → หา "สาขาไหนของโปรแกรมกินเวลา"<span class="en">Time including callees. Finds which branch of the program is expensive.</span></td></tr>
+</table>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ตัวชี้วัดหลักของเราคือ <strong>TPS (ticks per second)</strong> ให้พิมพ์ทุกครั้งที่รัน bench และจดไว้ในตาราง เมื่อไหร่ที่ TPS ตกฮวบหลังเพิ่มฟีเจอร์ คุณจะรู้ทันทีว่าเกิดจากอะไร — ถ้าไม่จด คุณจะรู้ตัวอีกทีตอนมันช้าจนใช้งานไม่ได้แล้ว</p></div>
+  <div class="en"><p>Our headline number is <strong>TPS (ticks per second)</strong>. Print it on every benchmark run and keep a table of it. When TPS drops after a feature lands, you know exactly what caused it. Without the table, you notice only once it's already unusable.</p></div>
+</div>
+
+<h2>กับดักเฉพาะของ NumPy <span class="en">NumPy-specific traps</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>กับดัก <span class="en">Trap</span></th><th>อาการ <span class="en">Symptom</span></th><th>วิธีเลี่ยง <span class="en">Avoidance</span></th></tr>
+  <tr><td>view vs copy</td><td>แก้ array หนึ่งแล้วอีกตัวเปลี่ยนตาม<span class="en">Editing one array changes another</span></td><td><code>a[1:5]</code> คือ view ที่ใช้หน่วยความจำร่วมกัน ถ้าต้องการสำเนาให้ <code>.copy()</code> ชัดเจน<span class="en"><code>a[1:5]</code> is a view sharing memory; call <code>.copy()</code> explicitly when you need a copy.</span></td></tr>
+  <tr><td>dtype ล้น <span class="en">overflow</span></td><td>ค่า 130 กลายเป็น -126<span class="en">130 becomes -126</span></td><td><code>int8</code> เก็บได้ -128..127 — เหมาะกับ TileType แต่ห้ามใช้กับพลังงานหรือ counter<span class="en"><code>int8</code> holds -128..127: fine for TileType, never for energy or counters.</span></td></tr>
+  <tr><td>broadcasting ที่ไม่ตั้งใจ<span class="en">Accidental broadcasting</span></td><td>ผลลัพธ์กลายเป็น matrix ทั้งที่คาดว่าเป็น vector<span class="en">You expected a vector and got a matrix</span></td><td><code>assert arr.shape == (n, 2)</code> ในจุดสำคัญ<span class="en">Assert shapes at key boundaries.</span></td></tr>
+  <tr><td>index ซ้ำใน fancy indexing<span class="en">Duplicate fancy indices</span></td><td><code>a[idx] += 1</code> เมื่อ idx มีค่าซ้ำ จะบวกแค่ครั้งเดียว<span class="en">Duplicates are added only once</span></td><td>ใช้ <code>np.add.at(a, idx, 1)</code> — จะเจอตอนทำ pheromone ใน Phase 2 แน่นอน<span class="en">Use <code>np.add.at</code>. You will meet this when pheromones arrive in Phase 2.</span></td></tr>
+  <tr><td>สลับแกน x/y <span class="en">Axis order confusion</span></td><td>ภาพกลับด้าน มดเดินทะลุกำแพง<span class="en">Mirrored rendering; ants walk through walls</span></td><td>ตัดสินใจครั้งเดียวว่า <code>grid[y][x]</code> หรือ <code>grid[x][y]</code> เขียนลง ADR แล้วยึดตลอดทั้งโปรเจกต์<span class="en">Decide once between <code>grid[y][x]</code> and <code>grid[x][y]</code>, record it in an ADR, and never deviate.</span></td></tr>
+</table>
+</div>
+
+<h2>กับดักเฉพาะของ pygame <span class="en">pygame-specific traps</span></h2>
+
+<div class="bi">
+  <div class="th">
+    <ul>
+      <li><strong>หน้าต่างค้าง / Windows บอก "Not Responding"</strong> — ลืมเรียก <code>pygame.event.get()</code> ทุกเฟรม OS ต้องเห็นว่าเรารับ event อยู่</li>
+      <li><strong>FPS ตกฮวบ</strong> — วาดทีละช่องด้วย <code>draw.rect</code> 10,000 ครั้ง ให้วาดพื้นหลังลง surface เดียวครั้งเดียวแล้ว blit หรือใช้ <code>pygame.surfarray</code> เขียนจาก NumPy ตรง ๆ</li>
+      <li><strong>simulation ช้าตามเฟรม</strong> — เอา <code>engine.step()</code> ไปไว้ในลูปวาดภาพ ให้ใช้ accumulator แยก TPS ออกจาก FPS</li>
+      <li><strong>เปิดหน้าต่างตอน test</strong> — test ห้าม import renderer ถ้าจำเป็นจริง ๆ ใช้ <code>SDL_VIDEODRIVER=dummy</code></li>
+    </ul>
+  </div>
+  <div class="en">
+    <ul>
+      <li><strong>Frozen window / "Not Responding"</strong> — you forgot <code>pygame.event.get()</code> each frame; the OS needs to see you pumping events.</li>
+      <li><strong>FPS collapse</strong> — 10,000 individual <code>draw.rect</code> calls. Render the static background once onto a surface and blit it, or write pixels from NumPy via <code>pygame.surfarray</code>.</li>
+      <li><strong>Simulation speed tied to frame rate</strong> — <code>engine.step()</code> ended up inside the draw loop. Use an accumulator so TPS and FPS stay independent.</li>
+      <li><strong>A window opening during tests</strong> — tests must not import the renderer. If unavoidable, set <code>SDL_VIDEODRIVER=dummy</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Checklist: เมื่อผลดูผิดแต่โปรแกรมไม่ crash <span class="en">When results look wrong but nothing crashes</span></h2>
+
+<ul class="checklist">
+  <li data-id="d1"><input type="checkbox"><span>เปิด invariant check แล้วรันใหม่ — มันดักได้ไหม<span class="en">Turn on invariant checks and re-run — does one fire?</span></span></li>
+  <li data-id="d2"><input type="checkbox"><span>รัน seed เดิม 2 ครั้ง ได้ hash เท่ากันไหม (ถ้าไม่เท่า แก้ determinism ก่อนทุกอย่าง)<span class="en">Same seed twice — identical hashes? If not, fix determinism before anything else.</span></span></li>
+  <li data-id="d3"><input type="checkbox"><span>ลดเหลือมด 1 ตัวในโลก 10×10 — ยังเกิดอยู่ไหม<span class="en">Shrink to one ant in a 10×10 world — does it still happen?</span></span></li>
+  <li data-id="d4"><input type="checkbox"><span>เปิด decision log ของมดที่มีปัญหา อ่าน reason ทีละ tick<span class="en">Enable the decision log for the affected ant and read the reasons tick by tick.</span></span></li>
+  <li data-id="d5"><input type="checkbox"><span>เช็ค state machine: มีสถานะไหนที่เข้าไปแล้วออกไม่ได้ไหม<span class="en">Check the state machine for a state with no exit — a deadlock.</span></span></li>
+  <li data-id="d6"><input type="checkbox"><span>ค่าใน config ตรงกับที่คิดจริงไหม (<code>print(cfg)</code> ตอนเริ่ม)<span class="en">Are the config values what you think? <code>print(cfg)</code> at startup — people miss this more often than you'd expect.</span></span></li>
+  <li data-id="d7"><input type="checkbox"><span>เพิ่งแก้อะไร — <code>git stash</code> แล้วลองรันของเดิม ยังเกิดไหม<span class="en">Recently changed something? <code>git stash</code> and re-run the old code.</span></span></li>
+  <li data-id="d8"><input type="checkbox"><span>เขียน test ที่ reproduce บั๊กนี้ได้ <strong>ก่อน</strong> แก้<span class="en">Write a test that reproduces the bug <strong>before</strong> fixing it.</span></span></li>
+</ul>
+
+<div class="box why">
+  <span class="tag">นิสัย: แก้บั๊กเสร็จ = ได้ test เพิ่ม 1 ตัว <span class="en">Habit: every fixed bug leaves behind a test</span></span>
+  <div class="bi">
+    <div class="th">
+      <p>ทุกบั๊กที่เจอคือหลักฐานว่า test ชุดปัจจุบันมีช่องโหว่ ถ้าแก้แล้วไม่เพิ่ม test เท่ากับเปิดช่องนั้นทิ้งไว้ให้บั๊กเดิมกลับมาได้อีก — และในงาน simulation บั๊กเดิม<em>กลับมาจริง ๆ</em> เพราะโค้ดส่วนนี้จะถูกรื้อซ้ำหลายรอบตลอด 10 เฟส</p>
+      <p>อย่าลืมบันทึกเคสที่เสียเวลาเกิน 10 นาทีลง <a href="../Knowledge/README.md">Knowledge base</a></p>
+    </div>
+    <div class="en">
+      <p>Every bug is evidence that your test suite has a hole. Fixing without adding a test leaves the hole open — and in simulation work old bugs really do come back, because this code gets rewritten repeatedly across ten phases.</p>
+      <p>Anything that cost you more than ten minutes belongs in the <a href="../Knowledge/README.md">Knowledge base</a>.</p>
+    </div>
+  </div>
+</div>
+
+<nav class="pager">
+  <a href="patterns.html">← Design Patterns</a>
+  <a href="../StepByStep/index.html">สารบัญ / Contents →</a>
+</nav>
+
+</div>
+<script src="../StepByStep/assets/doc.js"></script>
+</body>
+</html>

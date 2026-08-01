@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Patterns — Ant Kingdom AI Sandbox</title>
+<link rel="stylesheet" href="../StepByStep/assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="../StepByStep/index.html">Ant Kingdom</a> / Reference / Patterns</div>
+  <h1>Design Pattern ที่ใช้จริงในโปรเจกต์นี้ <span class="en">Patterns We Actually Use</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">ไม่ใช่รายการ pattern ทั้ง 23 อันจากตำรา — เฉพาะอันที่เราจะใช้จริง พร้อมบอกว่าใช้ตรงไหน และจะเจ็บยังไงถ้าไม่ใช้</p></div>
+    <div class="en"><p class="lead">Not the textbook list of 23 — only the ones this project actually needs, where each one lands, and what it costs you to skip it.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Reference</span>
+    <span class="pill">อ่านคู่กับ Architecture · pairs with Architecture</span>
+    <span class="pill">docs v1.2.0 · TH/EN</span>
+  </div>
+</header>
+
+<div class="box why">
+  <span class="tag">วิธีเรียน pattern ที่ได้ผล <span class="en">How to actually learn patterns</span></span>
+  <div class="bi">
+    <div class="th">
+      <p><strong>ไม่ได้ผล:</strong> ท่องชื่อ pattern แล้วหาที่ใส่ → ได้โค้ดที่มี AbstractFactoryStrategyBuilder 5 ชั้นเพื่อบวกเลข</p>
+      <p><strong>ได้ผล:</strong> เจอปัญหาก่อน แล้วรู้ว่ามีคนตั้งชื่อวิธีแก้ไว้แล้ว → ตารางข้างล่างเรียงตาม "ปัญหาที่คุณจะเจอ" ไม่ใช่ตามชื่อ pattern</p>
+    </div>
+    <div class="en">
+      <p><strong>Doesn't work:</strong> memorise names, then hunt for places to apply them → five layers of AbstractFactoryStrategyBuilder to add two numbers.</p>
+      <p><strong>Works:</strong> hit the problem first, then learn that someone already named the fix. The table below is ordered by the problem you will hit, not by pattern name.</p>
+    </div>
+  </div>
+</div>
+
+<h2>สรุปรวม: ปัญหา → pattern → ใช้ตรงไหน <span class="en">Problem → pattern → where it lands</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>ปัญหาที่จะเจอ <span class="en">Problem you will hit</span></th><th>Pattern</th><th>ใช้ที่ไหน <span class="en">Where</span></th><th>เจอตอน <span class="en">When</span></th></tr>
+  <tr><td>อยากสลับ "สมองของมด" จาก rule-based เป็น neural net<span class="en">Swap the ant's brain from rules to a network</span></td><td>Strategy</td><td><code>Policy</code> protocol</td><td>M1.4 → P4</td></tr>
+  <tr><td>ไม่อยากให้ engine รู้จัก pygame<span class="en">Keep pygame out of the engine</span></td><td>Ports &amp; Adapters + DI</td><td><code>Renderer</code>, <code>MetricSink</code></td><td>M1.1</td></tr>
+  <tr><td>headless ต้องไม่มี <code>if renderer:</code> เกลื่อน<span class="en">No <code>if renderer:</code> scattered everywhere</span></td><td>Null Object</td><td><code>NullRenderer</code></td><td>M1.1</td></tr>
+  <tr><td>มดต้องจำได้ว่ากำลังทำอะไรอยู่ข้าม tick<span class="en">Ants must remember what they're doing across ticks</span></td><td>State Machine</td><td><code>AntTask</code> enum + transition table</td><td>M1.5</td></tr>
+  <tr><td>ตัดสินใจกับลงมือต้องแยกกัน<span class="en">Deciding must be separate from acting</span></td><td>Command</td><td><code>Decision</code> objects applied by the engine</td><td>M1.3</td></tr>
+  <tr><td>อยากรู้ว่าเกิดอะไรขึ้นโดยไม่ยัด print ทั่วโค้ด<span class="en">Observe what happens without print() everywhere</span></td><td>Observer / Pub-Sub</td><td><code>EventSink</code></td><td>M1.6</td></tr>
+  <tr><td>save/load ต้องเปลี่ยนจาก JSON เป็น SQLite ได้<span class="en">Move persistence from JSON to SQLite later</span></td><td>Repository</td><td><code>persistence/</code></td><td>M1.6</td></tr>
+  <tr><td>สร้างโลกจาก config + seed หลายแบบ<span class="en">Build worlds from config and seed</span></td><td>Factory</td><td><code>world/generator.py</code></td><td>M1.2</td></tr>
+  <tr><td>A* ทุกตัวทุก tick แล้วเครื่องจะไหม้<span class="en">A* for every ant every tick melts the CPU</span></td><td>Memoization / Cache</td><td>path cache keyed by (start, goal)</td><td>M1.4</td></tr>
+  <tr><td>ค้นหา "มีอะไรรอบตัวรัศมี 5" ของ 200 ตัวทุก tick<span class="en">"What is within radius 5" for 200 ants every tick</span></td><td>Spatial Partitioning</td><td><code>world/spatial.py</code></td><td>M1.3</td></tr>
+  <tr><td>ทุกตัวต้องเห็นโลกเวอร์ชันเดียวกัน<span class="en">Everyone must see the same world version</span></td><td>Double Buffer</td><td>SENSE / DECIDE / ACT pipeline</td><td>M1.3</td></tr>
+  <tr><td>มดตายแล้วเกิดใหม่ตลอด สร้าง object ใหม่ทุกครั้งเปลือง<span class="en">Constant birth/death churns objects</span></td><td>Object Pool</td><td><code>Colony</code></td><td>P3</td></tr>
+</table>
+</div>
+
+<hr style="border:none;border-top:1px solid var(--border);margin:2.5rem 0">
+
+<h2>1. Strategy — สมองที่ถอดเปลี่ยนได้ <span class="en">A swappable brain</span></h2>
+
+<div class="bi">
+  <div class="th"><p><strong>ปัญหา:</strong> Phase 1 มดคิดด้วย <code>if</code> Phase 4 มดคิดด้วย neural network ถ้า logic การคิดฝังอยู่ในคลาส <code>Ant</code> คุณจะต้องรื้อ <code>Ant</code> ตอน Phase 4</p></div>
+  <div class="en"><p><strong>Problem:</strong> in Phase 1 ants think with <code>if</code> statements; in Phase 4 they think with a network. If that logic lives inside <code>Ant</code>, Phase 4 starts by gutting <code>Ant</code>.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch</div>
+<pre><code>class Policy(Protocol):
+    def decide(self, obs: Observation) -> Decision: ...
+
+class RuleBasedPolicy:      # Phase 1
+    def decide(self, obs): ...   # plain if / elif
+
+class RLPolicy:             # Phase 4 — a NEW file, no edits to the old one
+    def __init__(self, net): self.net = net
+    def decide(self, obs): ...   # forward pass
+
+# the engine neither knows nor cares which one it holds
+decision = self.policy.decide(obs)</code></pre>
+</div>
+
+<div class="box why">
+  <span class="tag">Open/Closed Principle แบบจับต้องได้ <span class="en">Open/Closed, concretely</span></span>
+  <div class="bi">
+    <div class="th"><p>"เปิดให้ขยาย ปิดไม่ให้แก้" — Phase 4 คุณ <em>เพิ่ม</em> ไฟล์ <code>rl/policy.py</code> โดยไม่ <em>แก้</em> <code>engine.py</code> ซึ่งแปลว่า test เดิมทั้งหมดยังใช้ได้ และถ้า RL ให้ผลแย่กว่า rule-based คุณสลับกลับได้ด้วยการเปลี่ยน config บรรทัดเดียว — <strong>ความสามารถในการสลับกลับคือสิ่งที่ทำให้เปรียบเทียบผลการทดลองได้</strong></p></div>
+    <div class="en"><p>"Open for extension, closed for modification": Phase 4 <em>adds</em> <code>rl/policy.py</code> and <em>edits</em> nothing in <code>engine.py</code>, so every existing test still holds. And if RL turns out worse than the rules, you switch back by changing one config line — <strong>being able to switch back is what makes the comparison an experiment</strong>.</p></div>
+  </div>
+</div>
+
+<h2>2. Command — แยก "ตัดสินใจ" ออกจาก "ลงมือ" <span class="en">Separate deciding from acting</span></h2>
+
+<div class="bi">
+  <div class="th"><p><strong>ปัญหา:</strong> ถ้า policy สั่ง <code>ant.x += 1</code> ได้เอง แปลว่า (ก) โลกเปลี่ยนกลางเฟส DECIDE ทำลาย double buffering (ข) policy ต้องรู้กฎการชน (ค) test policy ต้องสร้างโลกทั้งใบ</p>
+    <p><strong>ทางแก้:</strong> policy คืน <em>ความตั้งใจ</em> เป็นข้อมูล engine เป็นคนตัดสินว่าทำได้จริงไหม</p></div>
+  <div class="en"><p><strong>Problem:</strong> if a policy can do <code>ant.x += 1</code> itself then (a) the world mutates mid-DECIDE, destroying double buffering, (b) the policy must know the collision rules, (c) testing a policy requires building a whole world.</p>
+    <p><strong>Fix:</strong> the policy returns an <em>intent</em> as data; the engine decides whether it is possible.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch</div>
+<pre><code>@dataclass(frozen=True)
+class Decision:
+    action: Action                 # MOVE / COLLECT / DEPOSIT / REST ...
+    target: tuple[int, int] | None
+    reasons: tuple[Reason, ...]    # why this was chosen (explainability)</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ผลพลอยได้ที่คุ้มมาก: <code>Decision</code> เป็นข้อมูลล้วน → <strong>บันทึกลง event log ได้ตรง ๆ</strong> → ได้ระบบ explainability ที่ spec ต้องการ ("Ant 145 เลือก RETURN_TO_NEST เพราะ...") ฟรี ๆ และตอน Phase 4 มันจะกลายเป็น <code>action</code> ของ Gymnasium พอดี</p></div>
+  <div class="en"><p>A large free win: <code>Decision</code> is pure data, so it <strong>serialises straight into the event log</strong>. The explainability the spec asks for ("Ant 145 chose RETURN_TO_NEST because…") costs nothing extra — and in Phase 4 the same object becomes your Gymnasium <code>action</code>.</p></div>
+</div>
+
+<h2>3. State Machine — งานปัจจุบันของมด <span class="en">The ant's current task</span></h2>
+
+<div class="bi">
+  <div class="th"><p><strong>ปัญหา:</strong> ถ้าเขียนพฤติกรรมด้วย <code>if</code> ซ้อนกัน 6 ชั้น พอถึง Phase 2 ที่มี pheromone + danger + queen priority มันจะกลายเป็นสิ่งที่ไม่มีใครแก้ได้อีก</p></div>
+  <div class="en"><p><strong>Problem:</strong> six levels of nested <code>if</code> becomes unmaintainable the moment Phase 2 adds pheromones, danger, and queen priorities on top.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">Phase 1 transition table — write this BEFORE writing code</div>
+<pre class="out"><code>current state   condition                              next state
+──────────────────────────────────────────────────────────────────
+EXPLORING       food seen within perception radius     GOING_TO_FOOD
+EXPLORING       remembered food + nothing new seen     GOING_TO_FOOD
+EXPLORING       energy &lt; threshold                     RETURNING
+GOING_TO_FOOD   standing on a food cell                COLLECTING
+GOING_TO_FOOD   arrived but food is gone (taken)       EXPLORING   &lt;-- never forget this one
+COLLECTING      pickup succeeded                       RETURNING
+RETURNING       reached the nest                       DEPOSITING
+DEPOSITING      deposited + energy low                 RESTING
+DEPOSITING      deposited + energy fine                EXPLORING
+RESTING         energy full                            EXPLORING
+any state       energy &lt;= 0                            DEAD</code></pre>
+</div>
+
+<div class="box warn">
+  <span class="tag">บทเรียนสำคัญ <span class="en">The lesson here</span></span>
+  <div class="bi">
+    <div class="th"><p>ตารางข้างบนคือ <strong>ข้อมูลจำเพาะ</strong> ไม่ใช่โค้ด — เขียนให้ครบก่อนแตะคีย์บอร์ด แล้วให้แต่ละบรรทัดมีอย่างน้อย 1 test ถ้าเขียนโค้ดก่อนแล้วค่อยไล่ว่าครบไหม คุณจะลืมเคส "ไปถึงแล้วอาหารหมด" เสมอ แล้วมดจะยืนค้างตรงนั้นตลอดกาล (บั๊กนี้เกิดกับทุกคน 100%)</p></div>
+    <div class="en"><p>That table is a <strong>specification</strong>, not code. Complete it before you touch the keyboard, and give every row at least one test. Write the code first and you will forget the "arrived but the food is gone" row — and an ant will stand there forever. This bug happens to everyone, without exception.</p></div>
+  </div>
+</div>
+
+<h2>4. Observer / Event Sink — สังเกตได้โดยไม่รก <span class="en">Observability without clutter</span></h2>
+
+<div class="bi">
+  <div class="th"><p><strong>ปัญหา:</strong> อยากรู้ว่ามดตายเพราะอะไร แต่ไม่อยากมี <code>print()</code> ฝังใน logic (ทำให้ headless ช้าและ test สกปรก)</p></div>
+  <div class="en"><p><strong>Problem:</strong> you want to know why ants die, without <code>print()</code> embedded in the logic — which slows headless runs and pollutes test output.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch</div>
+<pre><code>@dataclass(frozen=True)
+class Event:
+    tick: int
+    kind: EventKind        # ANT_DIED / FOOD_FOUND / FOOD_DEPOSITED ...
+    ant_id: int | None
+    data: dict[str, float | int | str]
+
+# in the logic: just state what happened; don't care who listens
+self.events.emit(Event(tick, EventKind.ANT_DIED, ant.id, {"cause": "starvation"}))</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ใครฟังบ้างค่อยตัดสินใจข้างนอก: headless → เขียนลง JSONL, มี renderer → โชว์ใน side panel, ตอน test → เก็บใน list แล้ว assert ว่ามี event ที่คาดไว้</p></div>
+  <div class="en"><p>Who listens is decided outside: headless writes JSONL, the renderer shows a side panel, tests collect into a list and assert the expected events appeared.</p></div>
+</div>
+
+<div class="box check">
+  <span class="tag">ต้องมีตั้งแต่วันแรก: ring buffer <span class="en">Needed from day one: a ring buffer</span></span>
+  <div class="bi">
+    <div class="th"><p>รัน 100,000 ticks แล้วเก็บทุก event ในหน่วยความจำ = RAM เต็ม ให้ sink ในหน่วยความจำเก็บแค่ N ล่าสุด (เช่น 5,000) ส่วนตัวที่เขียนไฟล์ค่อยเก็บครบ — นี่คือหลักการ "เก็บ metric แบบสรุป ไม่ใช่ raw state ไม่จำกัด"</p></div>
+    <div class="en"><p>100,000 ticks with every event held in memory will exhaust RAM. Keep only the last N (say 5,000) in the in-memory sink; the file sink keeps everything. This is the "aggregate metrics, not unbounded raw state" principle in practice.</p></div>
+  </div>
+</div>
+
+<h2>5. Spatial Partitioning — เลี่ยง O(n²) <span class="en">Avoiding O(n²)</span></h2>
+
+<div class="bi">
+  <div class="th"><p><strong>ปัญหา:</strong> มด 200 ตัวถามว่า "มีอะไรรอบตัวรัศมี 5" ถ้าวนเช็คทุก entity = 200 × 200 = 40,000 ครั้งต่อ tick × 10,000 ticks = 400 ล้านครั้ง</p>
+    <p><strong>ทางแก้ในโลก grid ง่ายมาก:</strong> เก็บ <code>dict[(cell_x, cell_y), list[ant_id]]</code> โดยแบ่งโลกเป็นบล็อกขนาดเท่ารัศมีการมองเห็น แล้วค้นเฉพาะ 9 บล็อกรอบตัว</p></div>
+  <div class="en"><p><strong>Problem:</strong> 200 ants each asking "what is within radius 5" by scanning everything is 200 × 200 = 40,000 checks per tick — 400 million over 10,000 ticks.</p>
+    <p><strong>On a grid the fix is easy:</strong> keep <code>dict[(cell_x, cell_y), list[ant_id]]</code>, bucket the world into blocks the size of the perception radius, and search only the 9 blocks around each ant.</p></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>วิธี <span class="en">Approach</span></th><th>ความซับซ้อน <span class="en">Complexity</span></th><th>เหมาะกับ <span class="en">Good for</span></th></tr>
+  <tr><td>วนทุกตัว <span class="en">Scan everything</span></td><td>O(n²)</td><td>&lt; 50 entities, or as a reference implementation to test against</td></tr>
+  <tr><td>Uniform grid ← ใช้อันนี้ <span class="en">use this</span></td><td>~O(n)</td><td>grid worlds with reasonably even distribution — exactly our case</td></tr>
+  <tr><td>Quadtree / KD-tree</td><td>O(n log n)</td><td>continuous space with heavy clustering — <em>overkill here</em></td></tr>
+</table>
+</div>
+
+<div class="box check">
+  <span class="tag">เทคนิคทดสอบที่ทรงพลัง: Oracle Test <span class="en">A powerful technique: the oracle test</span></span>
+  <div class="bi">
+    <div class="th"><p>เขียนเวอร์ชันช้าแบบ O(n²) ที่รู้ว่าถูกแน่ ๆ ไว้ใน test แล้ว assert ว่าเวอร์ชันเร็วให้ผลเหมือนกันเป๊ะกับข้อมูลสุ่ม 100 ชุด — จับบั๊ก off-by-one ที่ขอบบล็อกได้หมด และใช้ได้กับทุกการ optimize ในอนาคต</p></div>
+    <div class="en"><p>Keep the slow O(n²) version — the one you know is correct — inside the test, and assert the fast version matches it exactly across 100 random inputs. This catches every off-by-one at block boundaries, and the technique generalises to every optimisation you will ever make.</p></div>
+  </div>
+</div>
+
+<h2>6. Cache — A* ที่ไม่ฆ่าเครื่อง <span class="en">A* that doesn't kill the CPU</span></h2>
+
+<div class="bi">
+  <div class="th">
+    <p>A* หนึ่งครั้งบน grid 100×100 อาจเปิดหลายพันโหนด ทำ 200 ตัว × ทุก tick = ตายแน่นอน กลยุทธ์เรียงตามความคุ้ม:</p>
+    <ol>
+      <li><strong>คำนวณครั้งเดียวแล้วเดินตามเส้นทางเดิม</strong> — คิดตอนเปลี่ยนเป้าหมายเท่านั้น (ได้ผลมากสุด ง่ายสุด)</li>
+      <li><strong>แชร์ cache ระดับอาณานิคม</strong> — <code>dict[(start, goal), path]</code> มดที่ไปที่เดียวกันใช้ร่วมกัน</li>
+      <li><strong>Invalidate ให้ถูก</strong> — Phase 1 obstacle ไม่เปลี่ยน จึง cache ได้ตลอด แต่ Phase 6 มดขุดรังได้ ต้องมี <code>world.version</code> ที่เพิ่มเมื่อ terrain เปลี่ยน แล้วทิ้ง cache</li>
+      <li><strong>จำกัดขนาด cache</strong> — <code>functools.lru_cache</code> หรือ dict + ลบเมื่อเกิน N ไม่งั้น memory รั่วช้า ๆ</li>
+    </ol>
+  </div>
+  <div class="en">
+    <p>One A* run on a 100×100 grid may expand thousands of nodes. Times 200 ants times every tick, it is fatal. Strategies, best value first:</p>
+    <ol>
+      <li><strong>Compute once, then follow the path</strong> — replan only when the goal changes. Biggest win, simplest change.</li>
+      <li><strong>Share a colony-level cache</strong> — <code>dict[(start, goal), path]</code>; ants heading to the same place reuse it.</li>
+      <li><strong>Invalidate correctly</strong> — Phase 1 obstacles never change, so caching is always safe. In Phase 6 ants dig, so add a <code>world.version</code> that increments on terrain change and drops the cache.</li>
+      <li><strong>Bound the cache</strong> — <code>functools.lru_cache</code>, or a dict with eviction past N entries, or you leak memory slowly.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="box warn">
+  <span class="tag">กับดักที่จะเจอแน่นอน <span class="en">A trap you will definitely hit</span></span>
+  <div class="bi">
+    <div class="th"><p>ถ้า cache เก็บ <code>list</code> ของ path แล้วมดตัวหนึ่ง <code>path.pop(0)</code> เพื่อเดิน มันจะ<strong>ทำลาย path ของทุกตัวที่ใช้ cache เดียวกัน</strong> เพราะเป็น object เดียวกัน — เก็บเป็น <code>tuple</code> (แก้ไม่ได้) แล้วให้แต่ละตัวเก็บ index ของตัวเองแทน นี่คือบั๊กประเภท shared mutable state ที่หายากที่สุดประเภทหนึ่ง</p></div>
+    <div class="en"><p>If the cache stores a <code>list</code> and an ant does <code>path.pop(0)</code> to walk it, it <strong>destroys the path for every ant sharing that cache entry</strong> — same object. Store a <code>tuple</code> (immutable) and let each ant hold its own index. Shared-mutable-state bugs are among the hardest to find.</p></div>
+  </div>
+</div>
+
+<h2>Anti-pattern: สิ่งที่ห้ามทำ <span class="en">What not to do in this project</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Anti-pattern</th><th>หน้าตา <span class="en">Looks like</span></th><th>ทำไมถึงพัง <span class="en">Why it hurts</span></th></tr>
+  <tr><td>God Object</td><td>คลาส <code>Simulation</code> ยาว 800 บรรทัด ทำทุกอย่าง<span class="en">An 800-line <code>Simulation</code> that does everything</span></td><td>test ไม่ได้ทีละส่วน เปลี่ยนอะไรก็กระทบหมด<span class="en">Nothing can be tested in isolation; every change ripples.</span></td></tr>
+  <tr><td>Bidirectional coupling</td><td><code>ant.world</code> ชี้กลับไปหาโลก แล้วโลกก็เก็บ list ของมด<span class="en"><code>ant.world</code> points back at the world that owns the ant</span></td><td>save/load เป็นวงวน, ทดสอบมดเดี่ยวไม่ได้, ย้ายไป SoA ไม่ได้ — <strong>ส่งข้อมูลที่มดต้องใช้เข้าไปเป็น <code>Observation</code> แทน</strong><span class="en">Cyclic save/load, no isolated tests, no path to SoA. <strong>Pass an <code>Observation</code> in instead.</strong></span></td></tr>
+  <tr><td>วาดภาพใน step()<span class="en">Drawing inside step()</span></td><td>เรียก <code>screen.blit()</code> ในเฟส ACT</td><td>headless พังทันที และ TPS ผูกกับ FPS ถาวร<span class="en">Headless breaks instantly and TPS is welded to FPS forever.</span></td></tr>
+  <tr><td>Global RNG</td><td><code>import random; random.choice(...)</code></td><td>ทำลาย reproducibility แบบเงียบ ๆ หาสาเหตุยากมาก<span class="en">Silently destroys reproducibility and is painful to trace.</span></td></tr>
+  <tr><td>Magic number</td><td><code>if ant.energy &lt; 22:</code></td><td>ทำ parameter sweep ไม่ได้ → ทดลองไม่ได้ → ทั้งโปรเจกต์ไร้ความหมาย ใส่ใน config ทุกตัว<span class="en">No parameter sweeps means no experiments, which defeats the whole project. Put every one in config.</span></td></tr>
+  <tr><td>Premature ECS / plugin system</td><td>สร้างชั้นนามธรรมรอฟีเจอร์ที่ยังไม่มี<span class="en">Abstractions built for features that don't exist</span></td><td>จ่ายต้นทุนความซับซ้อนวันนี้ เพื่อความยืดหยุ่นที่อาจไม่ได้ใช้<span class="en">Pay complexity today for flexibility you may never use.</span></td></tr>
+  <tr><td>Test ที่ยืนยันการ implement<span class="en">Tests that assert implementation</span></td><td>assert ว่า method ถูกเรียกกี่ครั้ง<span class="en">Asserting how many times a method was called</span></td><td>refactor ทีไรพังทุกที ให้ assert <em>พฤติกรรมที่สังเกตได้</em> เช่น "อาหารในคลังเพิ่ม 1"<span class="en">Breaks on every refactor. Assert <em>observable behaviour</em> — "stored food increased by 1".</span></td></tr>
+</table>
+</div>
+
+<h2>SOLID ในบริบทของเรา <span class="en">SOLID, translated into this project</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th></th><th>แปลเป็นภาษาโปรเจกต์นี้ <span class="en">In our terms</span></th></tr>
+  <tr><td><strong>S</strong>ingle responsibility</td><td><code>World</code> รู้แค่ภูมิประเทศ, <code>Colony</code> รู้แค่ประชากร, <code>Engine</code> รู้แค่ลำดับเวลา<span class="en"><code>World</code> knows terrain, <code>Colony</code> knows population, <code>Engine</code> knows the order of time.</span></td></tr>
+  <tr><td><strong>O</strong>pen/closed</td><td>เพิ่ม <code>RLPolicy</code> ได้โดยไม่แก้ engine<span class="en">Add <code>RLPolicy</code> without editing the engine.</span></td></tr>
+  <tr><td><strong>L</strong>iskov substitution</td><td><code>NullRenderer</code> ต้องใส่แทน <code>PygameRenderer</code> ได้ทุกที่โดยไม่พัง<span class="en"><code>NullRenderer</code> must drop in for <code>PygameRenderer</code> anywhere.</span></td></tr>
+  <tr><td><strong>I</strong>nterface segregation</td><td><code>Renderer</code> มีแค่ 2 method ที่ engine ใช้จริง ไม่ยัด <code>draw_debug_overlay()</code> เข้าไปในสัญญา<span class="en">Only the two methods the engine truly uses; <code>draw_debug_overlay()</code> stays out of the contract.</span></td></tr>
+  <tr><td><strong>D</strong>ependency inversion</td><td>engine ขึ้นกับ <code>Policy</code> protocol ไม่ใช่ <code>RuleBasedPolicy</code> ตัวจริง<span class="en">The engine depends on the <code>Policy</code> protocol, not on the concrete class.</span></td></tr>
+</table>
+</div>
+
+<div class="box why">
+  <span class="tag">คำเตือนที่จริงใจ <span class="en">An honest warning</span></span>
+  <div class="bi">
+    <div class="th"><p>SOLID กับ pattern ทั้งหมดนี้เป็น<strong>ยาแก้ปวด ไม่ใช่วิตามิน</strong> — กินตอนปวด ไม่ใช่กินทุกวัน ถ้ากำลังจะใส่ pattern แล้วตอบไม่ได้ว่า "มันแก้ปัญหาอะไรที่ฉันมี<em>ตอนนี้</em>" แปลว่ายังไม่ถึงเวลา ในโปรเจกต์นี้ผมระบุไว้แล้วว่าแต่ละอันจำเป็นตอน milestone ไหน — ก่อนหน้านั้นอย่าเพิ่งใส่</p></div>
+    <div class="en"><p>SOLID and these patterns are <strong>painkillers, not vitamins</strong> — take them when it hurts, not daily. If you cannot answer "which problem do I have <em>right now</em> that this solves", it isn't time yet. This course states the milestone at which each one becomes necessary; before that, leave it out.</p></div>
+  </div>
+</div>
+
+<nav class="pager">
+  <a href="architecture.html">← Architecture</a>
+  <a href="debugging.html">Debugging →</a>
+</nav>
+
+</div>
+<script src="../StepByStep/assets/doc.js"></script>
+</body>
+</html>

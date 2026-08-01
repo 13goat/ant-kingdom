@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — Ant Kingdom AI Sandbox</title>
+<link rel="stylesheet" href="../StepByStep/assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="../StepByStep/index.html">Ant Kingdom</a> / Reference / Architecture</div>
+  <h1>สถาปัตยกรรมของ Simulation <span class="en">Simulation Architecture</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">ทำไมโค้ดถึงต้องแบ่งเป็นชั้นแบบนี้ ทิศทางการพึ่งพาที่ห้ามผิด และการตัดสินใจที่จะกำหนดชะตาโปรเจกต์ไปถึง Phase 10</p></div>
+    <div class="en"><p class="lead">Why the code is layered this way, the dependency direction you must never break, and the decisions that determine what is still possible in Phase 10.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Reference</span>
+    <span class="pill">อ่านก่อน M1.1 · read before M1.1</span>
+    <span class="pill">docs v1.2.0 · TH/EN</span>
+  </div>
+</header>
+
+<div class="box why">
+  <span class="tag">อ่านบทนี้ยังไง <span class="en">How to read this</span></span>
+  <div class="bi">
+    <div class="th"><p>อย่าอ่านรวดเดียวจบแล้วจำ — อ่านรอบแรกให้พอเห็นภาพ แล้ว<strong>กลับมาอ่านซ้ำตอนทำ M1.3 และ M1.5</strong> ตอนนั้นแต่ละหัวข้อจะมีความหมายขึ้นมาทันที เพราะคุณจะเพิ่งเจอปัญหาที่มันแก้</p></div>
+    <div class="en"><p>Don't try to memorise it in one pass. Skim it now for the shape, then <strong>re-read during M1.3 and M1.5</strong>. Each section clicks the moment you've just hit the problem it solves.</p></div>
+  </div>
+</div>
+
+<h2>1. กฎข้อเดียวที่สำคัญที่สุด: ทิศทางการพึ่งพา <span class="en">The single most important rule: dependency direction</span></h2>
+
+<div class="bi">
+  <div class="th"><p>สถาปัตยกรรมไม่ใช่เรื่องว่ามีโฟลเดอร์อะไรบ้าง แต่คือเรื่อง <strong>ใครได้รับอนุญาตให้ import ใคร</strong> ในโปรเจกต์นี้ลูกศรชี้ทางเดียวเสมอ:</p></div>
+  <div class="en"><p>Architecture is not about which folders exist. It is about <strong>who is allowed to import whom</strong>. In this project the arrows only ever point one way:</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">dependency direction — an arrow means "may import"</div>
+<pre class="out"><code>        ┌──────────────────────────────────────────────┐
+        │  adapters (the outside world)                │
+        │  render/   persistence/   metrics/  cli.py   │
+        └───────────────────┬──────────────────────────┘
+                            │  may import downward
+                            ▼
+        ┌──────────────────────────────────────────────┐
+        │  core/  — engine, tick loop, protocols       │
+        └───────────────────┬──────────────────────────┘
+                            │
+                            ▼
+        ┌──────────────────────────────────────────────┐
+        │  domain — world/  entities/  behavior/       │
+        └───────────────────┬──────────────────────────┘
+                            │
+                            ▼
+        ┌──────────────────────────────────────────────┐
+        │  config/  (Pydantic models)  +  base types   │
+        └──────────────────────────────────────────────┘
+
+        FORBIDDEN:  domain  ──import──▶  render/
+        FORBIDDEN:  entities/ant.py ──import──▶ core/engine.py</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ผลที่ตามมาแบบรูปธรรม — ถ้ารักษากฎนี้ได้ Phase 4 คุณจะเอา <code>RLPolicy</code> มาเสียบแทน <code>RuleBasedPolicy</code> ได้โดย <strong>ไม่แตะไฟล์ engine เลยแม้แต่บรรทัดเดียว</strong> ถ้ารักษาไม่ได้ คุณจะต้องรื้อทั้ง engine ตอนนั้น</p></div>
+  <div class="en"><p>The concrete payoff: keep this rule and in Phase 4 you swap <code>RLPolicy</code> in for <code>RuleBasedPolicy</code> <strong>without editing a single line of the engine</strong>. Break it, and Phase 4 begins with an engine rewrite.</p></div>
+</div>
+
+<div class="box check">
+  <span class="tag">test ที่บังคับกฎนี้ (เขียนใน M1.1) <span class="en">The test that enforces it (written in M1.1)</span></span>
+  <div class="bi">
+    <div class="th"><p>ให้ test ไล่อ่านไฟล์ทุกไฟล์ใน <code>src/antkingdom/{world,entities,behavior}</code> แล้ว assert ว่าไม่มีคำว่า <code>import pygame</code> หรือ <code>from antkingdom.render</code> — <strong>กฎที่ไม่มี test คือคำแนะนำ ไม่ใช่กฎ</strong> และคำแนะนำจะถูกละเมิดในสัปดาห์ที่สามเสมอ</p></div>
+    <div class="en"><p>Have a test walk every file under <code>src/antkingdom/{world,entities,behavior}</code> and assert that <code>import pygame</code> and <code>from antkingdom.render</code> never appear. <strong>A rule without a test is a suggestion</strong> — and suggestions get violated in week three, every time.</p></div>
+  </div>
+</div>
+
+<h2>2. Ports &amp; Adapters — หัวใจของ "logic แยกจาก visualization" <span class="en">the core of "logic independent from visualization"</span></h2>
+
+<div class="bi">
+  <div class="th"><p>หลักการข้อ 4 ที่เราตั้งไว้มีชื่อทางการว่า <em>Hexagonal Architecture</em> หรือ <em>Ports &amp; Adapters</em> แนวคิดคือ:</p>
+    <ul>
+      <li><strong>Port</strong> = สัญญา (interface) ที่ core ประกาศว่า "ฉันต้องการของที่ทำแบบนี้ได้"</li>
+      <li><strong>Adapter</strong> = ของจริงที่ทำตามสัญญานั้น (pygame renderer, ไฟล์ JSON, SQLite, CSV)</li>
+      <li>core <strong>รู้จักแค่ port ไม่เคยรู้จัก adapter</strong></li>
+    </ul>
+  </div>
+  <div class="en"><p>Principle 4 has a formal name: <em>Hexagonal Architecture</em>, or <em>Ports &amp; Adapters</em>:</p>
+    <ul>
+      <li>A <strong>port</strong> is a contract the core declares: "I need something that can do this."</li>
+      <li>An <strong>adapter</strong> is a concrete thing satisfying it (pygame renderer, JSON file, SQLite, CSV).</li>
+      <li>The core <strong>knows only ports, never adapters</strong>.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cmd">
+  <div class="label">sketch — not the project's real code</div>
+<pre><code>from typing import Protocol
+
+class Renderer(Protocol):
+    """Port: the only two things the engine needs from a display."""
+    def draw(self, snapshot: WorldSnapshot, tick: int) -> None: ...
+    def should_close(self) -> bool: ...
+
+
+class NullRenderer:
+    """Adapter for headless mode — does nothing, on purpose."""
+    def draw(self, snapshot, tick): pass
+    def should_close(self): return False
+
+
+class PygameRenderer:
+    """The real adapter — the only file in the project that imports pygame."""
+    ...</code></pre>
+</div>
+
+<div class="box why">
+  <span class="tag">ทำไมต้องมี NullRenderer แทน if renderer is not None <span class="en">Why NullRenderer instead of if-checks</span></span>
+  <div class="bi">
+    <div class="th"><p>นี่คือ pattern ชื่อ <strong>Null Object</strong> ถ้าใช้ <code>if</code> คุณจะมี <code>if renderer:</code> กระจายอยู่ 8 จุดใน engine และวันหนึ่งจะลืมสักจุดจนพังตอน headless การมี object ที่ "ทำตามสัญญาแต่ไม่ทำอะไร" ทำให้ engine เขียนโค้ดทางเดียวเสมอ</p></div>
+    <div class="en"><p>This is the <strong>Null Object</strong> pattern. With <code>if</code>-checks you end up with <code>if renderer:</code> scattered across eight places in the engine, and one day you miss one and headless mode breaks. An object that satisfies the contract but does nothing lets the engine have exactly one code path.</p></div>
+  </div>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ในโปรเจกต์นี้จะมี port ทั้งหมด 4 อัน ประกาศไว้ที่ <code>core/protocols.py</code>:</p></div>
+  <div class="en"><p>The project has four ports, all declared in <code>core/protocols.py</code>:</p></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Port</th><th>สัญญา <span class="en">Contract</span></th><th>Adapter · Phase 1</th><th>ในอนาคต <span class="en">Later</span></th></tr>
+  <tr><td><code>Renderer</code></td><td><code>draw()</code>, <code>should_close()</code></td><td><code>NullRenderer</code>, <code>PygameRenderer</code></td><td>web viewer, video recorder</td></tr>
+  <tr><td><code>Policy</code></td><td><code>decide(obs) -&gt; Decision</code></td><td><code>RuleBasedPolicy</code></td><td><code>RLPolicy</code> (P4), <code>SharedNeuralPolicy</code> (P5)</td></tr>
+  <tr><td><code>MetricSink</code></td><td><code>record(tick, sample)</code></td><td>in-memory + CSV</td><td>SQLite, TensorBoard, MLflow</td></tr>
+  <tr><td><code>EventSink</code></td><td><code>emit(event)</code></td><td>ring buffer + JSONL</td><td>panel วิเคราะห์ภาษาที่มดคิดเอง<span class="en">emergent-language analysis panel (P5)</span></td></tr>
+</table>
+</div>
+
+<div class="box warn">
+  <span class="tag">ใช้ Protocol ไม่ใช่ ABC <span class="en">Use Protocol, not ABC</span></span>
+  <div class="bi">
+    <div class="th"><p><code>typing.Protocol</code> คือ <em>structural typing</em> — คลาสไหนก็ตามที่มี method ครบตามสัญญา ถือว่าใช้ได้ทันที <strong>ไม่ต้องสืบทอด</strong> ข้อดีที่สำคัญกับเราคือ ตอนเขียน test คุณสร้าง fake renderer 3 บรรทัดแล้วส่งเข้าไปได้เลย ไม่ต้อง import อะไรจาก production code ให้ผูกกันมั่ว</p></div>
+    <div class="en"><p><code>typing.Protocol</code> gives <em>structural typing</em>: any class with the right methods satisfies it, <strong>no inheritance required</strong>. The practical win is testing — a three-line fake renderer just works, with no imports from production code creating accidental coupling.</p></div>
+  </div>
+</div>
+
+<h2>3. Tick pipeline และ Double Buffering <span class="en">The tick pipeline and double buffering</span></h2>
+
+<div class="bi">
+  <div class="th"><p>หนึ่ง tick แบ่งเป็น 6 เฟสตายตัว และ<strong>ลำดับนี้ห้ามสลับ</strong>:</p></div>
+  <div class="en"><p>A tick is six fixed phases, and <strong>the order is not negotiable</strong>:</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">core/engine.py — one call to step()</div>
+<pre class="out"><code>1. SENSE    every ant reads the world, builds an Observation   (read-only)
+2. DECIDE   Policy -> Decision + reasons                        (nothing mutates)
+3. ACT      apply decisions one by one, ordered by ant.id       (the only mutation point)
+4. WORLD    energy drain, ageing, food regen, (P2: pheromone decay)
+5. COLLECT  metrics sample + flush events
+6. tick += 1</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>เหตุผลที่ต้องแยก 1–2 ออกจาก 3 เรียกว่า <strong>double buffering</strong>: ทุกตัวตัดสินใจจากภาพโลก ณ ต้น tick เดียวกัน ถ้าปนกัน มดตัวที่ 7 จะเห็นโลกหลังมดตัวที่ 1–6 ขยับไปแล้ว ผลลัพธ์จะขึ้นกับลำดับที่บังเอิญวน loop → reproduce ไม่ได้ และแย่กว่านั้นคือ <em>มดที่ id น้อยจะได้เปรียบอย่างเป็นระบบ</em> ซึ่งจะทำให้ผลการทดลอง Phase 3 (natural selection) ผิดทั้งหมดโดยที่คุณไม่รู้ตัว</p></div>
+  <div class="en"><p>Separating 1–2 from 3 is <strong>double buffering</strong>: everyone decides from the same snapshot of the world. Mix them and ant #7 sees a world where ants #1–6 have already moved, so results depend on incidental loop order — unreproducible, and worse, <em>low-id ants gain a systematic advantage</em>. That silently invalidates every Phase 3 natural-selection experiment.</p></div>
+</div>
+
+<div class="box warn">
+  <span class="tag">กับดักที่จะเจอจริงใน M1.3 <span class="en">The trap waiting in M1.3</span></span>
+  <div class="bi">
+    <div class="th"><p>เฟส ACT ต้องจัดการ <strong>ความขัดแย้ง</strong>: มด A และ B ตัดสินใจเดินเข้าช่องเดียวกันพร้อมกัน มี 3 ทางเลือก (ก) ใครมาก่อนได้ก่อนตาม id (ข) สุ่มจาก RNG กลาง (ค) ให้ทั้งคู่ยืนเฉย — เลือกอันไหนก็ได้ แต่<strong>ต้องเลือกอย่างมีสติและบันทึกลง ADR</strong> เพราะมันจะกลายเป็นกฎฟิสิกส์ของโลกคุณ (Phase 1 แนะนำ (ก))</p></div>
+    <div class="en"><p>The ACT phase must resolve <strong>conflicts</strong>: ants A and B both decide to move into the same cell. Three options — (a) lowest id wins, (b) draw from the shared RNG, (c) both stay put. Any is defensible, but <strong>choose deliberately and record it in an ADR</strong>, because it becomes a law of physics in your world. For Phase 1, (a) is recommended: simplest and most deterministic.</p></div>
+  </div>
+</div>
+
+<h2>4. Determinism เป็นข้อบังคับทางสถาปัตยกรรม <span class="en">Determinism is an architectural constraint, not a feature</span></h2>
+
+<div class="bi">
+  <div class="th"><p>"รัน seed เดิม → ได้ผลเดิมเป๊ะ" ฟังดูเหมือนของแถม แต่จริง ๆ มันคือสิ่งที่ทำให้ทั้งโปรเจกต์นี้เป็นงานวิจัยได้ ถ้าไม่มี คุณจะไม่มีทางรู้ว่า "ตัวเลขดีขึ้นเพราะ pheromone ที่เพิ่งใส่ หรือเพราะบังเอิญ" มี 4 ตัวการที่ทำลายมัน:</p></div>
+  <div class="en"><p>"Same seed → identical result" sounds like a nice-to-have. It is actually what makes this project science. Without it you can never tell whether the number improved because of the pheromones you just added, or by luck. Four things destroy it:</p></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>ตัวการ <span class="en">Cause</span></th><th>อาการ <span class="en">Symptom</span></th><th>วิธีป้องกัน <span class="en">Architectural defence</span></th></tr>
+  <tr>
+    <td>RNG หลายตัว / global<span class="en">Multiple or global RNGs</span></td>
+    <td>ผลต่างกันทุกครั้งที่รัน<span class="en">Every run differs</span></td>
+    <td>engine เป็นเจ้าของ <code>Generator(PCG64(seed))</code> <strong>ตัวเดียว</strong> แล้วส่งต่อผ่าน argument — ห้าม <code>import random</code> หรือ <code>np.random.rand()</code> ทั้งโปรเจกต์ (มี test คอย grep จับ)<span class="en">The engine owns <strong>one</strong> <code>Generator(PCG64(seed))</code> and passes it down explicitly. <code>import random</code> and <code>np.random.rand()</code> are banned project-wide, enforced by a grep test.</span></td>
+  </tr>
+  <tr>
+    <td>วนลูปบน <code>set</code><span class="en">Iterating a <code>set</code></span></td>
+    <td>ผลต่างข้ามรอบ/ข้ามเครื่อง<span class="en">Differs across runs or machines</span></td>
+    <td>ใช้ <code>set</code> ได้เฉพาะเช็คสมาชิก ถ้าต้องวนให้ <code>sorted()</code> ก่อนเสมอ<span class="en">Use sets for membership only; always <code>sorted()</code> before iterating.</span></td>
+  </tr>
+  <tr>
+    <td>float บวกคนละลำดับ<span class="en">Float addition order</span></td>
+    <td>ต่างกันหลักทศนิยมที่ 15 แล้วบานปลาย<span class="en">Diverges at the 15th decimal, then amplifies</span></td>
+    <td>เรียงลำดับการ apply ให้คงที่ (ตาม id) และเลี่ยงการสะสม float ข้าม tick ถ้าไม่จำเป็น<span class="en">Apply in a fixed order (by id) and avoid accumulating floats across ticks unless required.</span></td>
+  </tr>
+  <tr>
+    <td>เวลาจริง / <code>time.time()</code><span class="en">Wall-clock time</span></td>
+    <td>ผลขึ้นกับความเร็วเครื่อง<span class="en">Results depend on machine speed</span></td>
+    <td>logic ห้ามอ่านนาฬิกาเด็ดขาด เวลาในโลกนี้มีหน่วยเดียวคือ <em>tick</em> นาฬิกาใช้ได้เฉพาะใน renderer และตัววัด TPS<span class="en">Simulation logic never reads a clock. The only unit of time in this world is the <em>tick</em>; wall-clock belongs to the renderer and the TPS counter.</span></td>
+  </tr>
+</table>
+</div>
+
+<div class="box check">
+  <span class="tag">เครื่องมือ: state hash <span class="en">Tool: the state hash</span></span>
+  <div class="bi">
+    <div class="th"><p>ทำ method <code>state_hash() -&gt; str</code> ที่ย่อสถานะทั้งโลกเป็น hash เดียวตั้งแต่ M1.1 — มันคือเครื่องมือ debug ที่ทรงพลังที่สุดที่คุณจะมี วิธีใช้อยู่ใน <a href="debugging.html">Debugging</a></p></div>
+    <div class="en"><p>Add a <code>state_hash() -&gt; str</code> that reduces the entire world to one digest, starting in M1.1. It is the single most powerful debugging tool you will own — usage is in <a href="debugging.html">Debugging</a>.</p></div>
+  </div>
+</div>
+
+<h2>5. การจัดวางข้อมูล: AoS ตอนนี้ SoA ตอนหน้า <span class="en">Data layout: AoS now, SoA later</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th></th><th>AoS — Array of Structs</th><th>SoA — Struct of Arrays</th></tr>
+  <tr><td>หน้าตา <span class="en">Shape</span></td><td><code>ants: list[Ant]</code> · each has <code>.x .y .energy</code></td><td><code>xs</code>, <code>ys</code>, <code>energy</code> as separate <code>np.ndarray</code></td></tr>
+  <tr><td>อ่านง่าย <span class="en">Readability</span></td><td>✅ มาก <span class="en">excellent</span></td><td>❌ ต้องคิดเป็น index <span class="en">index-oriented</span></td></tr>
+  <tr><td>debug ง่าย <span class="en">Debuggability</span></td><td>✅ <code>print(ant)</code> เห็นทุกอย่าง<span class="en">shows everything</span></td><td>❌ ต้องประกอบร่างเอง<span class="en">reassemble by hand</span></td></tr>
+  <tr><td>200 ตัว <span class="en">200 ants</span></td><td>✅ พอ <span class="en">fine</span></td><td>✅ พอ <span class="en">fine, no visible gain</span></td></tr>
+  <tr><td>20,000 ตัว <span class="en">20,000 ants</span></td><td>❌ ช้ามาก <span class="en">far too slow</span></td><td>✅ เร็วกว่า 20–100× <span class="en">20–100× faster</span></td></tr>
+  <tr><td>ใช้กับ PyTorch <span class="en">PyTorch interop</span></td><td>❌ ต้องแปลงทุก tick<span class="en">convert every tick</span></td><td>✅ ป้อน batch เข้า network ได้ตรง ๆ<span class="en">feeds batches directly</span></td></tr>
+</table>
+</div>
+
+<div class="bi">
+  <div class="th"><p><strong>Phase 1 ใช้ AoS</strong> เพราะเป้าหมายคือความเข้าใจ ไม่ใช่ความเร็ว และ 200 ตัวยังไงก็ไหว แต่เราจะ<strong>ออกแบบให้ย้ายได้</strong> ด้วยกฎเดียว:</p></div>
+  <div class="en"><p><strong>Phase 1 uses AoS</strong> — the goal is comprehension, not speed, and 200 ants is easy either way. But we design so the migration stays cheap, using one rule:</p></div>
+</div>
+
+<div class="box why">
+  <span class="tag">กฎที่ทำให้ย้ายไป SoA ได้โดยไม่รื้อทั้งโปรเจกต์ <span class="en">The rule that keeps SoA one file away</span></span>
+  <div class="bi">
+    <div class="th"><p>ห้ามโค้ดนอก <code>entities/</code> แตะ field ของมดโดยตรง เช่นห้ามเขียน <code>ant.energy -= 1</code> ใน <code>behavior/</code> ให้เรียก <code>colony.drain_energy(ant_id, 1)</code> แทน — วันที่ข้างในเปลี่ยนจาก list เป็น NumPy array คุณแก้ที่เดียวคือ <code>entities/colony.py</code> ส่วนที่เหลือไม่รู้เรื่องด้วยซ้ำ นี่คือ <em>encapsulation</em> ในรูปแบบที่มีเหตุผลจับต้องได้ ไม่ใช่ท่องจำจากตำรา</p></div>
+    <div class="en"><p>No code outside <code>entities/</code> touches an ant's fields directly. Never write <code>ant.energy -= 1</code> in <code>behavior/</code>; call <code>colony.drain_energy(ant_id, 1)</code>. The day the storage becomes NumPy arrays, you change <code>entities/colony.py</code> and nothing else notices. That is <em>encapsulation</em> with a concrete payoff rather than a textbook slogan.</p></div>
+  </div>
+</div>
+
+<div class="box warn">
+  <span class="tag">อย่าเพิ่งไป ECS <span class="en">Don't reach for ECS yet</span></span>
+  <div class="bi">
+    <div class="th"><p>ECS (Entity Component System) นิยมมากในเกม/simulation และมันดีจริง แต่<strong>ไม่ใช่ตอนนี้</strong> ECS จ่ายผลตอบแทนเมื่อมี component หลายสิบชนิดที่ประกอบกันหลายแบบ ตอนนี้เรามี entity 2 ชนิด การใส่ ECS วันนี้คือการเพิ่มชั้นนามธรรมที่ต้องเถียงกับมันทุกวันโดยยังไม่ได้ประโยชน์ — กลับมาคุยกันอีกทีตอน Phase 6</p></div>
+    <div class="en"><p>ECS (Entity Component System) is popular in games and simulation, and it is genuinely good — but <strong>not now</strong>. ECS pays off when dozens of component types combine in many ways. We have two entity types. Adopting it today buys an abstraction you argue with daily for no return. We revisit it in Phase 6.</p></div>
+  </div>
+</div>
+
+<h2>6. Config เป็น object เดียว ส่งลงไปตามสาย <span class="en">One config object, passed down</span></h2>
+
+<div class="bi">
+  <div class="th">
+    <p>ห้ามมีค่าคงที่ลอย ๆ ในโค้ด และห้ามมี global config ที่ใครก็ import ได้ เหตุผล:</p>
+    <ul>
+      <li>Phase 4 ต้องรัน simulation <strong>หลายตัวพร้อมกัน</strong> ในโพรเซสเดียว (RL ใช้ vectorized env) ถ้ามี global ทุกตัวจะแย่งกันใช้ค่าเดียว</li>
+      <li>parameter sweep (ลอง <code>energy_per_move</code> 5 ค่า) กลายเป็นการ loop สร้าง config 5 ตัว ไม่ใช่แก้โค้ด 5 รอบ</li>
+      <li>Pydantic validate ตั้งแต่โหลด → พิมพ์ <code>widht</code> ผิดจะรู้ทันที ไม่ใช่พังตอน tick ที่ 3,000</li>
+    </ul>
+  </div>
+  <div class="en">
+    <p>No loose constants in the code, and no global config anyone can import. Because:</p>
+    <ul>
+      <li>Phase 4 runs <strong>many simulations concurrently</strong> in one process (vectorised RL envs). A global would make them fight over one set of values.</li>
+      <li>A parameter sweep (five values of <code>energy_per_move</code>) becomes a loop over five config objects instead of five code edits.</li>
+      <li>Pydantic validates at load time, so a typo like <code>widht</code> fails immediately rather than at tick 3,000.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cmd">
+  <div class="label">the shape we use</div>
+<pre><code>cfg = load_config("configs/default.toml")     # Pydantic validates here
+sim = Simulation(cfg)                          # injected through the constructor
+# inside: self.world = World(cfg.world, rng)  # pass down only the slice needed</code></pre>
+</div>
+
+<h2>7. ตารางสิทธิ์การ import <span class="en">Import permission table</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>โมดูล <span class="en">Module</span></th><th>import ได้ <span class="en">May import</span></th><th>ห้าม <span class="en">Must not import</span></th></tr>
+  <tr><td><code>config/</code></td><td>pydantic, stdlib</td><td>ทุกอย่างในโปรเจกต์ <span class="en">anything in the project</span></td></tr>
+  <tr><td><code>world/</code></td><td>config, numpy</td><td>entities, behavior, core, render</td></tr>
+  <tr><td><code>entities/</code></td><td>config, world</td><td>behavior, core, render</td></tr>
+  <tr><td><code>behavior/</code></td><td>config, world, entities</td><td>core, render</td></tr>
+  <tr><td><code>core/</code></td><td>ทุกอย่างข้างบน + protocols <span class="en">everything above + protocols</span></td><td>render, persistence — ผ่าน port เท่านั้น <span class="en">via ports only</span></td></tr>
+  <tr><td><code>render/</code></td><td>ทุกอย่าง + pygame <span class="en">everything + pygame</span></td><td>—</td></tr>
+  <tr><td><code>metrics/</code>, <code>eventlog/</code>, <code>persistence/</code></td><td>config + base types</td><td>core — ให้ core เรียกลงมาแทน <span class="en">core calls down to them, never the reverse</span></td></tr>
+</table>
+</div>
+
+<div class="bi">
+  <div class="th"><p>สังเกตว่า <code>world/</code> ไม่รู้จัก <code>entities/</code> — โลกไม่รู้ว่ามีมดอยู่ มันรู้แค่ว่าช่องไหนเดินได้ ช่องไหนมีอาหาร ทำให้เทส world ได้โดยไม่ต้องสร้างมดสักตัว และ Phase 8 ที่มีหลายอาณานิคมใช้โลกเดียวกันจะไม่ต้องแก้อะไรใน <code>world/</code> เลย</p></div>
+  <div class="en"><p>Note that <code>world/</code> does not know about <code>entities/</code>. The world doesn't know ants exist; it knows which cells are walkable and which hold food. That lets you test the world without creating a single ant — and in Phase 8, when several colonies share one world, <code>world/</code> needs no changes at all.</p></div>
+</div>
+
+<h2>8. จุดต่อขยายของแต่ละเฟส <span class="en">Extension points per phase</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>Phase</th><th>เสียบเข้าตรงไหน <span class="en">Where it plugs in</span></th><th>ต้องเตรียมไว้ตั้งแต่ Phase 1 <span class="en">What Phase 1 must prepare</span></th></tr>
+  <tr><td>2 · Pheromone</td><td>layer เพิ่มใน <code>world/</code> + เฟส WORLD<span class="en">extra layer in <code>world/</code> plus the WORLD phase</span></td><td>tick pipeline ที่มีเฟส WORLD แยกชัด<span class="en">a tick pipeline with a distinct WORLD phase</span></td></tr>
+  <tr><td>3 · Genetics</td><td>field <code>traits</code>, <code>genetics</code> + hook ตอนเกิด<span class="en">ant fields plus a birth hook</span></td><td>ประกาศ field ไว้เป็น <code>None</code> ตั้งแต่แรก<span class="en">declare those fields as <code>None</code> from day one</span></td></tr>
+  <tr><td>4 · RL</td><td>adapter ใหม่ที่ implement <code>Policy</code><span class="en">a new adapter implementing <code>Policy</code></span></td><td><code>Observation</code>/<code>Decision</code> เป็นชนิดข้อมูลชัดเจน ไม่ใช่ dict มั่ว ๆ<span class="en">well-typed <code>Observation</code>/<code>Decision</code>, not loose dicts</span></td></tr>
+  <tr><td>5 · MARL</td><td>policy ตัวเดียวรับทั้ง batch<span class="en">one shared policy over a batch</span></td><td>กฎ "ห้ามแตะ field ตรง ๆ" เพื่อย้ายไป SoA ได้<span class="en">the no-direct-field-access rule, so SoA stays possible</span></td></tr>
+  <tr><td>6 · Nest building</td><td>tile ชนิดใหม่ + action ชนิดใหม่<span class="en">new tile types and actions</span></td><td><code>TileType</code>/<code>Action</code> เป็น Enum ที่เพิ่มค่าได้โดยไม่กระทบเดิม<span class="en">enums that accept new members without disturbing existing ones</span></td></tr>
+</table>
+</div>
+
+<h2>9. บันทึกการตัดสินใจ (ADR) <span class="en">Architecture Decision Records</span></h2>
+
+<div class="bi">
+  <div class="th"><p>ทุกครั้งที่ตัดสินใจเรื่องที่ "เลือกทางไหนก็ได้แต่ต้องเลือก" ให้เขียนไฟล์สั้น ๆ ลง <code>docs/decisions/NNNN-หัวข้อ.md</code>:</p></div>
+  <div class="en"><p>Whenever you face a decision where several answers are defensible but you must pick one, write a short file to <code>docs/decisions/NNNN-topic.md</code>:</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">docs/decisions/0001-conflict-resolution.md</div>
+<pre><code># 0001 — Two ants step into the same cell: who wins?
+
+- Status: decided (M1.3)
+- Context: ACT applies decisions one at a time; a later ant may find the cell taken.
+- Options: (a) lowest id wins  (b) draw from the shared RNG  (c) both stay put
+- Decision: (a)
+- Rationale: most deterministic, easiest to explain, and the resulting bias is measurable.
+- Consequence: in Phase 3, watch whether low-id ants survive at a significantly higher
+  rate. If they do, revisit and switch to (b).</code></pre>
+</div>
+
+<div class="box why">
+  <span class="tag">ADR มีค่าตรงไหนสำหรับคนเรียน <span class="en">Why ADRs matter when you're learning</span></span>
+  <div class="bi">
+    <div class="th"><p>อีก 3 เดือนคุณจะเปิดโค้ดมาเจอบรรทัดแปลก ๆ แล้วคิดว่า "ทำไมเราเขียนแบบนี้" แล้วลบทิ้ง แล้วบั๊กเก่ากลับมา — ADR คือจดหมายถึงตัวคุณในอนาคต และมันคือสิ่งที่แยกคน "เขียนโค้ดเป็น" กับ "ออกแบบระบบเป็น" ออกจากกัน</p></div>
+    <div class="en"><p>Three months from now you will open a strange-looking line, think "why on earth did I do that", delete it, and resurrect an old bug. An ADR is a letter to your future self — and writing them is much of what separates "can write code" from "can design systems".</p></div>
+  </div>
+</div>
+
+<nav class="pager">
+  <a href="../StepByStep/index.html">← สารบัญ / Contents</a>
+  <a href="patterns.html">Design Patterns →</a>
+</nav>
+
+</div>
+<script src="../StepByStep/assets/doc.js"></script>
+</body>
+</html>

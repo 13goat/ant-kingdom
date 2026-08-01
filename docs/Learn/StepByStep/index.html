@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ant Kingdom AI Sandbox — Step by Step</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb">Ant Kingdom AI Sandbox</div>
+  <h1>คู่มือ Step by Step <span class="en">Step-by-Step Course</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">สร้าง 2D agent-based simulation ของอาณาจักรมด จาก rule-based agent ไปจนถึง multi-agent reinforcement learning — ทีละ milestone โดยลงมือเขียนเอง</p></div>
+    <div class="en"><p class="lead">Build a 2D agent-based ant colony simulation, from rule-based agents to multi-agent reinforcement learning — one milestone at a time, writing every line yourself.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Learning by Doing</span>
+    <span class="pill">Python 3.12 · uv · NumPy · pygame-ce</span>
+    <span class="pill">Windows 11 · RTX 4060</span>
+    <span class="pill ok">docs v1.2.0 · TH/EN</span>
+  </div>
+</header>
+
+<h2>คู่มือชุดนี้ใช้ยังไง <span class="en">How to use this course</span></h2>
+<div class="bi">
+  <div class="th">
+    <ul>
+      <li>อ่านทีละหน้า <strong>แล้วพิมพ์โค้ดเอง</strong> ไม่ copy ทั้งก้อน — คู่มือบอก <em>เหตุผล</em> และ <em>เกณฑ์ผ่าน</em> ไม่ใช่แค่คำตอบ</li>
+      <li>ทุกหน้ามี <strong>Checkpoint</strong> ท้ายบท ติ๊กครบแล้วค่อยไปหน้าถัดไป (เบราว์เซอร์จำสถานะติ๊กให้)</li>
+      <li>เจอ error ที่ไม่มีในคู่มือ → บันทึกลง <a href="../Knowledge/README.md">Knowledge base</a> แล้วเราจะย้อนกลับมาเติมในคู่มือ</li>
+      <li>แต่ละ milestone ขนาดประมาณ "หนึ่งช่วงเวลานั่งทำ" — จบแล้วต้องเห็นผลจริงทุกครั้ง</li>
+      <li>ปุ่ม <code>TH / EN</code> มุมขวาบนใช้ซ่อนภาษาได้ ถ้าอยากโฟกัสภาษาเดียว (ค่าเริ่มต้นคือแสดงคู่กัน)</li>
+    </ul>
+  </div>
+  <div class="en">
+    <ul>
+      <li>Read one page at a time and <strong>type the code yourself</strong> — the guide gives the <em>reasoning</em> and the <em>pass criteria</em>, not just the answer.</li>
+      <li>Every page ends with a <strong>Checkpoint</strong>. Tick them all before moving on (your browser remembers).</li>
+      <li>Hit an error that isn't documented? Record it in the <a href="../Knowledge/README.md">Knowledge base</a> and we fold it back into the guide.</li>
+      <li>Each milestone is about one sitting — you always end with something you can actually run.</li>
+      <li>The <code>TH / EN</code> buttons top-right hide one language if you want to focus (both are shown by default).</li>
+    </ul>
+  </div>
+</div>
+
+<h2>เอกสาร 4 ชนิดในโปรเจกต์นี้ <span class="en">The four kinds of document</span></h2>
+<div class="tablewrap">
+<table>
+  <tr>
+    <th>ชนิด <span class="en">Kind</span></th>
+    <th>คืออะไร <span class="en">What it is</span></th>
+    <th>เขียนตอนไหน <span class="en">Written when</span></th>
+  </tr>
+  <tr>
+    <td><strong>Spec</strong></td>
+    <td>นิยามของคำว่า "เสร็จ" — freeze ไว้ ห้ามแก้ตามใจระหว่างทาง<span class="en">The definition of done — frozen, not edited mid-flight.</span></td>
+    <td>ก่อนเริ่มเฟส<span class="en">Before a phase starts</span></td>
+  </tr>
+  <tr>
+    <td><strong>Reference</strong></td>
+    <td>ความรู้ที่จริงไม่ว่าคุณจะเขียนโค้ดยังไง<span class="en">Knowledge that holds regardless of how you write the code.</span></td>
+    <td>เขียนครบแล้ว<span class="en">Already complete</span></td>
+  </tr>
+  <tr>
+    <td><strong>StepByStep</strong></td>
+    <td>ลงมือทำทีละ milestone อ้างอิงโค้ดจริงที่คุณเขียน<span class="en">Hands-on, milestone by milestone, referencing the code you actually wrote.</span></td>
+    <td>ทีละ milestone<span class="en">One milestone at a time</span></td>
+  </tr>
+  <tr>
+    <td><strong>Knowledge</strong></td>
+    <td>error case ที่เจอจริง พร้อมสาเหตุที่แท้จริง<span class="en">Real errors you hit, with the actual root cause.</span></td>
+    <td>ทันทีที่เจอ<span class="en">The moment it happens</span></td>
+  </tr>
+</table>
+</div>
+
+<h3>Specification</h3>
+<div class="cards">
+  <a class="card" href="../Spec/PHASE1.md">
+    <span class="id">SPEC · v1.0 · freeze แล้ว / frozen</span>
+    <h4>Phase 1 Specification</h4>
+    <p>ขอบเขต · องค์ประกอบที่ต้องมี · ข้อกำหนดการแสดงผล · เป้าหมาย performance · เกณฑ์ตรวจรับ 11 ข้อ — <strong>อ่านก่อนเริ่ม M1.1</strong>
+      <span class="en">Scope, required components, visualization spec, performance targets, 11 acceptance criteria — read before M1.1.</span></p>
+  </a>
+</div>
+
+<h3>Reference — เขียนครบแล้ว <span class="en">complete, read anytime</span></h3>
+<div class="cards">
+  <a class="card" href="../Reference/architecture.html">
+    <span class="id">REF · 9 หัวข้อ / 9 topics</span>
+    <h4>สถาปัตยกรรมของ Simulation <span class="en">Simulation Architecture</span></h4>
+    <p>ทิศทางการพึ่งพา · Ports &amp; Adapters · tick pipeline · determinism · AoS vs SoA · ตารางสิทธิ์ import · ADR
+      <span class="en">Dependency direction, ports &amp; adapters, tick pipeline, determinism as a constraint, AoS vs SoA, import rules, ADRs.</span></p>
+  </a>
+  <a class="card" href="../Reference/patterns.html">
+    <span class="id">REF · 6 patterns + anti-patterns</span>
+    <h4>Design Pattern ที่ใช้จริง <span class="en">Patterns We Actually Use</span></h4>
+    <p>Strategy · Command · State Machine · Observer · Spatial Partitioning · Cache — เรียงตามปัญหา ไม่ใช่ตามชื่อ pattern
+      <span class="en">Organised by the problem you will hit, not by pattern name. Plus 7 anti-patterns and SOLID in context.</span></p>
+  </a>
+  <a class="card" href="../Reference/debugging.html">
+    <span class="id">REF · เครื่องมือ 3 ชั้น / 3 layers</span>
+    <h4>วิธี Debug งาน Simulation <span class="en">Debugging Simulations</span></h4>
+    <p>Invariant · determinism bisect ด้วย state hash · การย่อ repro · pdb · cProfile · กับดัก NumPy/pygame
+      <span class="en">Invariants, determinism bisect via state hash, shrinking a repro, pdb, cProfile, NumPy/pygame traps.</span></p>
+  </a>
+</div>
+
+<h2>Phase 1 — โลก มด อาหาร และการวัดผล <span class="en">World, ants, food, and measurement</span></h2>
+<div class="bi">
+  <div class="th"><p>เป้าหมายทั้งเฟส: มดหาอาหารกลับรังได้ด้วยกฎง่าย ๆ, รันซ้ำได้ผลเหมือนเดิมเป๊ะ, ดูด้วยตาได้, และได้ตัวเลข baseline ไว้เทียบกับ pheromone/ML ในเฟสถัดไป · รายละเอียดเต็มใน <a href="../Spec/PHASE1.md">Spec</a></p></div>
+  <div class="en"><p>Goal for the phase: ants forage and return food using simple rules, runs are bit-for-bit reproducible, you can watch it, and you end with baseline numbers to compare pheromones and ML against. Full detail in the <a href="../Spec/PHASE1.md">Spec</a>.</p></div>
+</div>
+
+<div class="cards">
+  <a class="card" href="00-setup.html">
+    <span class="id">M1.0 · พร้อมแล้ว / ready</span>
+    <h4>ตั้งค่าสภาพแวดล้อมการพัฒนา <span class="en">Development environment setup</span></h4>
+    <p>uv · Python 3.12 · venv · dependency ของ Phase 1 · git — พร้อม error case ที่เจอบ่อยบน Windows
+      <span class="en">uv, Python 3.12, venv, Phase 1 dependencies, git — with the Windows errors people actually hit.</span></p>
+  </a>
+  <span class="card locked">
+    <span class="id">M1.1 · รอ M1.0 / after M1.0</span>
+    <h4>Config, RNG และ Engine loop <span class="en">Config, RNG and the engine loop</span></h4>
+    <p>Pydantic config · RNG ตัวเดียวทั้งระบบ · tick/pause/resume/step · protocols · test แรก: seed เดิม → hash เดิม
+      <span class="en">Pydantic config, a single owned RNG, tick/pause/resume/step, protocols, first tests: same seed → same hash, plus a test that enforces import rules.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.2 · ล็อก / locked</span>
+    <h4>World grid และ terrain <span class="en">World grid and terrain</span></h4>
+    <p>grid ด้วย NumPy int8 · TileType · ตัวสร้างโลกที่คุมด้วย seed · spatial index + oracle test
+      <span class="en">NumPy int8 grid, TileType, seeded world generator, nest/food/obstacles, spatial index with an oracle test.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.3 · ล็อก / locked</span>
+    <h4>Entity: มดงาน ราชินี และการเคลื่อนที่ <span class="en">Entities and movement</span></h4>
+    <p>Ant/Queen dataclass · Colony · SENSE→DECIDE→ACT · การชนและการแย่งช่อง · random walk · ADR ฉบับแรก
+      <span class="en">Ant/Queen dataclasses, Colony, SENSE→DECIDE→ACT, collisions and tile contention, random walk, your first ADR.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.4 · ล็อก / locked</span>
+    <h4>Pathfinding: greedy ก่อน แล้วค่อย A* <span class="en">Greedy first, then A*</span></h4>
+    <p>เขียน greedy เป็น baseline → วัดผล → เพิ่ม A* สลับได้ผ่าน config → วัดเทียบกัน · path cache ที่ไม่ระเบิด
+      <span class="en">Ship greedy as a measurable baseline, then add A* switchable by config and compare. Path caching that doesn't explode. Heuristics and admissibility.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.5 · ล็อก / locked</span>
+    <h4>พฤติกรรม rule-based + Explainability <span class="en">Rule-based behaviour + explainability</span></h4>
+    <p>State machine เต็มวงจร · การสำรวจ · ความจำตำแหน่งอาหาร · พลังงาน การพัก การตาย · DecisionRecord
+      <span class="en">Full state machine, exploration, remembered food, energy/rest/death, and decision records that say why.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.6 · ล็อก / locked</span>
+    <h4>Metrics, Event log, Save/Load, Headless</h4>
+    <p>MetricSink + EventSink · ring buffer · snapshot ที่เซฟสถานะ RNG ด้วย · CLI headless + benchmark · TPS
+      <span class="en">MetricSink and EventSink, ring buffer, snapshots that include RNG state, headless CLI and benchmark, TPS measurement.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.7 · ล็อก / locked</span>
+    <h4>Visualization ด้วย pygame-ce <span class="en">Visualization with pygame-ce</span></h4>
+    <p>วาด grid/รัง/ราชินี/มด/อาหาร · มดที่แบกอาหารต้องดูออก · side panel 6 ค่า · คีย์ลัด 6 ปุ่ม · แยก FPS จาก TPS
+      <span class="en">Draw terrain/nest/queen/ants/food, carrying ants visually distinct, a 6-value side panel, 6 keybindings, FPS decoupled from TPS.</span></p>
+  </span>
+  <span class="card locked">
+    <span class="id">M1.8 · ล็อก / locked</span>
+    <h4>ตรวจรับ Phase 1 และบันทึก baseline <span class="en">Phase 1 acceptance and baseline</span></h4>
+    <p>ไล่เกณฑ์ตรวจรับ 11 ข้อ · profiling · เก็บ baseline 5 ตัว · เขียน ADR · ตั้งคำถามวิจัยสำหรับ Phase 2
+      <span class="en">Walk the 11 acceptance criteria, profile, record 5 baseline metrics, write ADRs, frame the research question for Phase 2.</span></p>
+  </span>
+</div>
+
+<h2>แผนระยะยาว <span class="en">Long-term roadmap</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>Phase</th><th>เนื้อหา <span class="en">Content</span></th><th>สิ่งที่จะได้เรียนรู้ <span class="en">What you learn</span></th></tr>
+  <tr><td>1</td><td>โลก 2D, มดงาน, อาหาร, รัง, A*, metrics, visualization<span class="en">2D world, workers, food, nest, A*, metrics, visualization</span></td><td>สถาปัตยกรรม simulation, determinism, การวัดผล, graph search<span class="en">Simulation architecture, determinism, measurement, graph search</span></td></tr>
+  <tr><td>2</td><td>Pheromone, memory, scout, queen priorities, danger</td><td>stigmergy — ปัญญากลุ่มที่เกิดจากกฎง่าย ๆ<span class="en">Stigmergy — collective intelligence from simple local rules</span></td></tr>
+  <tr><td>3</td><td>Persona traits, การตัดสินใจเชิงความน่าจะเป็น, เกิด-แก่-ตาย, genetics<span class="en">Persona traits, probabilistic decisions, birth/ageing/death, genetics</span></td><td>evolutionary algorithm, การคัดเลือกตามธรรมชาติ<span class="en">Evolutionary algorithms, natural selection</span></td></tr>
+  <tr><td>4</td><td>Reinforcement learning สำหรับงานเดียว (Gymnasium + SB3)<span class="en">RL on one narrow task (Gymnasium + SB3)</span></td><td>MDP, reward design, การเทียบกับ baseline<span class="en">MDPs, reward design, comparing against a baseline</span></td></tr>
+  <tr><td>5</td><td>Multi-agent coordination และภาษาที่เรียนรู้เอง<span class="en">Multi-agent coordination and learned communication</span></td><td>MARL, emergent communication และการวิเคราะห์มัน<span class="en">MARL and how to analyse emergent protocols</span></td></tr>
+  <tr><td>6</td><td>สร้างรัง, ห้อง, คลัง, ตัวอ่อน, สมดุลประชากร<span class="en">Nest building, chambers, storage, larvae, population balance</span></td><td>ระบบทรัพยากรและการวางแผนระยะยาว<span class="en">Resource systems and long-horizon planning</span></td></tr>
+  <tr><td>7</td><td>เลี้ยงเพลี้ย, ปลูกเห็ด, จัดการของเสีย, ครองอาณาเขต<span class="en">Aphid herding, fungus farming, waste, territory</span></td><td>ระบบนิเวศแบบพึ่งพากัน<span class="en">Mutualistic ecosystems</span></td></tr>
+  <tr><td>8</td><td>เศรษฐกิจ, ความเชี่ยวชาญเฉพาะทาง, การทูต, สงคราม, อพยพ<span class="en">Economy, specialisation, diplomacy, conflict, migration</span></td><td>หลายอาณานิคมแข่งขันกัน<span class="en">Competing colonies</span></td></tr>
+  <tr><td>9</td><td>วัฒนธรรม, ความรู้ที่ส่งต่อ, ประวัติศาสตร์, ชื่อเสียงรายตัว<span class="en">Culture, inherited knowledge, colony history, reputation</span></td><td>emergent culture</td></tr>
+  <tr><td>10</td><td>ให้ LLM สรุปผลและเขียนรายงานวิจัย<span class="en">LLM-written summaries and researcher reports</span></td><td>LLM ในบทบาทผู้สังเกตการณ์ ไม่ใช่ผู้ควบคุม<span class="en">LLMs as observers, never per-tick controllers</span></td></tr>
+</table>
+</div>
+
+<p style="color:var(--muted);font-size:.92rem">
+  ประวัติการแก้ไข <span class="en">Changelog</span>: <a href="../CHANGELOG.md">CHANGELOG.md</a> ·
+  ภาพรวมระบบเอกสาร <span class="en">Docs system overview</span>: <a href="../README.md">docs/Learn/README.md</a>
+</p>
+
+<nav class="pager">
+  <span style="color:var(--muted)">เริ่มที่นี่ · Start here →</span>
+  <a href="00-setup.html">M1.0 — ตั้งค่าสภาพแวดล้อม / Environment setup</a>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>
