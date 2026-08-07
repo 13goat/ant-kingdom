@@ -5,6 +5,24 @@
 
 ---
 
+## [1.3.0] — 2026-08-02
+
+### เพิ่ม / Added
+
+- **StepByStep/01-config-engine.html** — M1.1: Pydantic config models (frozen + `extra="forbid"`),
+  TOML loader, `RandomSource` ที่เป็นเจ้าของความสุ่มเพียงตัวเดียวและ save/restore stream ได้,
+  `MetricSink`/`EventSink` protocols พร้อม null objects, และ `Simulation` ที่มี tick pipeline 6 เฟส
+  รูปแบบ skeleton + `TODO` (ผู้เรียนเติม logic) แต่ **test ให้มาเต็ม 15 ตัว**
+  *M1.1 delivered as skeleton + TODO, with all 15 tests given in full as the specification.*
+  - รวม `tests/test_architecture.py` ที่บังคับกฎ 3 ข้อ: ห้าม RNG ทั่วโลก, ห้าม pygame นอก `render/`,
+    ห้ามอ่านนาฬิกาใน simulation logic
+
+### เปลี่ยน / Changed
+
+- **StepByStep/index.html** — M1.0 เป็น ✅ เสร็จแล้ว, ปลดล็อกการ์ด M1.1
+
+---
+
 ## [1.2.0] — 2026-08-01
 
 ### เปลี่ยน / Changed

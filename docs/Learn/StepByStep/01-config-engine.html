@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1.1 — Config, RNG และ Engine loop | Config, RNG and the engine loop</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / M1.1</div>
+  <h1>M1.1 — Config, RNG และ Engine loop <span class="en">Config, RNG and the engine loop</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">วางรากฐาน 3 อย่างที่ทุก milestone ต่อจากนี้จะยืนอยู่บนมัน: config ที่ validate ตัวเองได้, แหล่งสุ่มที่มีเจ้าของชัดเจน, และ engine ที่เดินเวลาได้แบบ deterministic — จบบทนี้ยังไม่มีมดสักตัว แต่มีโครงที่ถูกต้อง</p></div>
+    <div class="en"><p class="lead">Lay the three foundations everything else stands on: a self-validating config, a randomness source with exactly one owner, and an engine that advances time deterministically. No ants yet — but the skeleton will be correct.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 1 · M1.1</span>
+    <span class="pill">~90–120 min</span>
+    <span class="pill">10 ไฟล์ · 10 files</span>
+    <span class="pill">15 tests</span>
+    <span class="pill">skeleton + TODO</span>
+  </div>
+</header>
+
+<div class="box why">
+  <span class="tag">รูปแบบของบทนี้ <span class="en">How this chapter works</span></span>
+  <div class="bi">
+    <div class="th"><p>ผมให้ <strong>โครงไฟล์ + docstring + type hint + <code>TODO</code></strong> ส่วนที่เป็น logic จริงคุณเขียนเอง และผมให้ <strong>test มาเต็มทุกตัว</strong> เพราะ test คือ specification — งานของคุณคือทำให้มันเขียว ห้ามแก้ test ให้เข้ากับโค้ด ถ้าคิดว่า test ผิด ให้ทักผมก่อน</p></div>
+    <div class="en"><p>You get <strong>file skeletons with docstrings, type hints and <code>TODO</code> markers</strong>; you write the actual logic. The <strong>tests are given in full</strong> because the tests <em>are</em> the specification. Your job is to make them green. Never edit a test to match your code — if you think a test is wrong, tell me first.</p></div>
+  </div>
+</div>
+
+<h2>ไฟล์ที่จะสร้างในบทนี้ <span class="en">Files created in this milestone</span></h2>
+
+<div class="cmd">
+  <div class="label">10 files (2 edited, 8 new)</div>
+<pre class="out"><code>pyproject.toml                          &lt;- EDIT: add ruff + pytest config
+configs/default.toml                    &lt;- NEW: the baseline experiment config
+src/antkingdom/config/__init__.py       &lt;- NEW
+src/antkingdom/config/models.py         &lt;- NEW: Pydantic models      (you fill 2 validators)
+src/antkingdom/config/loader.py         &lt;- NEW: read TOML -> models  (you fill load_config)
+src/antkingdom/core/__init__.py         &lt;- NEW
+src/antkingdom/core/rng.py              &lt;- NEW: the ONE random source (you fill state save/load)
+src/antkingdom/core/protocols.py        &lt;- NEW: MetricSink / EventSink + null objects
+src/antkingdom/core/engine.py           &lt;- NEW: Simulation           (you fill step/run/hash)
+tests/test_config.py                    &lt;- NEW: given in full
+tests/test_rng.py                       &lt;- NEW: given in full
+tests/test_engine.py                    &lt;- NEW: given in full
+tests/test_architecture.py              &lt;- NEW: given in full  &lt;-- the rule enforcer</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>สังเกตว่ายังไม่มี <code>world/</code> หรือ <code>entities/</code> — ตั้งใจ เราสร้างโฟลเดอร์เมื่อมีของจะใส่จริงเท่านั้น โฟลเดอร์ว่างที่รอฟีเจอร์ในอนาคตคือหนี้ทางความคิด</p></div>
+  <div class="en"><p>Note there is no <code>world/</code> or <code>entities/</code> yet — deliberately. We create a folder when we have something real to put in it. Empty folders waiting for future features are cognitive debt.</p></div>
+</div>
+
+<h2>ขั้นตอน <span class="en">Steps</span></h2>
+
+<!-- ===================== STEP 1 ===================== -->
+<div class="step">
+  <h3><span class="num">1</span> ตั้งค่า ruff และ pytest <span class="en">&nbsp;· Configure ruff and pytest</span></h3>
+
+  <div class="bi">
+    <div class="th"><p>เติมท้ายไฟล์ <code>pyproject.toml</code> (อย่าแตะส่วนที่ uv สร้างไว้):</p></div>
+    <div class="en"><p>Append to <code>pyproject.toml</code>, leaving the uv-generated sections untouched:</p></div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">pyproject.toml — append</div>
+<pre><code>[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "NPY", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"</code></pre>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <tr><th>Rule set</th><th>จับอะไร <span class="en">What it catches</span></th></tr>
+    <tr><td><code>E</code>, <code>F</code></td><td>pycodestyle + pyflakes — ตัวแปรไม่ได้ใช้, import ที่ไม่ได้ใช้, syntax ที่น่าสงสัย<span class="en">Unused variables and imports, suspicious constructs.</span></td></tr>
+    <tr><td><code>I</code></td><td>เรียง import อัตโนมัติ (แทน isort)<span class="en">Import sorting, replacing isort.</span></td></tr>
+    <tr><td><code>UP</code></td><td>บอกว่ามีไวยากรณ์ใหม่กว่าที่ใช้ได้ เช่น <code>int | None</code> แทน <code>Optional[int]</code><span class="en">Suggests modern syntax, e.g. <code>int | None</code> over <code>Optional[int]</code>.</span></td></tr>
+    <tr><td><code>B</code></td><td>bugbear — กับดักที่รันได้แต่ผิด เช่น default argument เป็น list<span class="en">Bugbear: things that run but are wrong, like mutable default arguments.</span></td></tr>
+    <tr><td><code>SIM</code></td><td>โค้ดที่เขียนสั้นกว่านี้ได้โดยไม่เสียความชัด<span class="en">Code that simplifies without losing clarity.</span></td></tr>
+    <tr><td><code>NPY</code></td><td>กับดักเฉพาะของ NumPy — <strong>รวมถึงเตือนเมื่อใช้ <code>np.random</code> แบบ global</strong><span class="en">NumPy-specific traps — <strong>including legacy global <code>np.random</code> usage</strong>.</span></td></tr>
+  </table>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม <code>NPY</code> ถึงสำคัญกับเราเป็นพิเศษ <span class="en">Why NPY matters here more than usual</span></span>
+    <div class="bi">
+      <div class="th"><p>มันเตือนเมื่อเจอ <code>np.random.rand()</code> แบบเก่า ซึ่งเป็นตัวทำลาย determinism อันดับหนึ่ง — เท่ากับเรามีด่านตรวจ 2 ชั้น: ruff เตือนตอนเขียน และ <code>tests/test_architecture.py</code> จับตอนรัน</p></div>
+      <div class="en"><p>It flags legacy <code>np.random.rand()</code>, the number one determinism killer. That gives us two independent gates: ruff warns while you type, and <code>tests/test_architecture.py</code> fails the build.</p></div>
+    </div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">PowerShell — should pass on the current (nearly empty) code</div>
+<pre><code>uv run ruff check .
+uv run ruff format --check .</code></pre>
+  </div>
+</div>
+
+<!-- ===================== STEP 2 ===================== -->
+<div class="step">
+  <h3><span class="num">2</span> configs/default.toml <span class="en">&nbsp;· The baseline experiment config</span></h3>
+
+  <div class="bi">
+    <div class="th"><p>สร้างโฟลเดอร์ <code>configs/</code> แล้วใส่ไฟล์นี้ ตัวเลขทั้งหมดมาจาก <a href="../Spec/PHASE1.md">Spec</a> (200 มด, 100×100)</p></div>
+    <div class="en"><p>Create <code>configs/</code> with this file. Every number comes from the <a href="../Spec/PHASE1.md">Spec</a> (200 ants, 100×100).</p></div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">configs/default.toml</div>
+<pre><code># Baseline experiment configuration for Phase 1.
+# Every tunable number in the simulation lives here — never hardcoded in Python.
+
+seed = 42
+
+[world]
+width = 100
+height = 100
+obstacle_density = 0.08      # fraction of cells that are walls
+food_cluster_count = 5
+food_per_cluster = 40
+nest_position = [50, 50]
+
+[colony]
+initial_workers = 200
+max_population = 500
+energy_max = 100.0
+energy_per_move = 0.15
+energy_rest_gain = 2.0
+return_energy_ratio = 0.30   # head home below this fraction of energy_max
+carry_capacity = 1
+perception_radius = 5
+
+[engine]
+max_ticks = 10000
+target_tps = 60.0            # 0.0 means "as fast as possible" (headless)
+check_invariants = false     # expensive; turn on when debugging</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไมใช้ TOML ไม่ใช่ YAML หรือ JSON <span class="en">Why TOML rather than YAML or JSON</span></span>
+    <div class="bi">
+      <div class="th"><p>TOML อ่านได้จาก stdlib ของ Python 3.11+ (<code>tomllib</code>) แปลว่า <strong>ไม่ต้องเพิ่ม dependency เลย</strong> ต่างจาก YAML ที่ต้องลง PyYAML และมีกับดักคลาสสิก (<code>NO</code> กลายเป็น <code>False</code>) ส่วน JSON เขียน comment ไม่ได้ ซึ่งไฟล์ config ของงานทดลองต้องการ comment มาก</p></div>
+      <div class="en"><p>TOML is readable from the Python 3.11+ standard library via <code>tomllib</code>, so it adds <strong>no dependency at all</strong>. YAML needs PyYAML and has classic footguns (<code>NO</code> parsing as <code>False</code>). JSON has no comments, and an experiment config badly needs comments.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STEP 3 ===================== -->
+<div class="step">
+  <h3><span class="num">3</span> config/models.py — Pydantic models <span class="en">&nbsp;· you fill 2 validators</span></h3>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/config/__init__.py</div>
+<pre><code>"""Configuration models and loading."""
+
+from antkingdom.config.loader import load_config
+from antkingdom.config.models import (
+    ColonyConfig,
+    EngineConfig,
+    SimulationConfig,
+    WorldConfig,
+)
+
+__all__ = [
+    "ColonyConfig",
+    "EngineConfig",
+    "SimulationConfig",
+    "WorldConfig",
+    "load_config",
+]</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/config/models.py — SKELETON, fill the TODOs</div>
+<pre><code>"""Typed, validated, immutable configuration models.
+
+Every tunable number in the simulation is declared here exactly once.
+Nothing in the codebase may hardcode a value that belongs in this file.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _Base(BaseModel):
+    """Shared behaviour for every config model.
+
+    frozen=True      -- a config can never be mutated after loading, so a run
+                        cannot silently change its own parameters halfway through.
+    extra="forbid"   -- an unknown key in the TOML is an error, not a shrug.
+                        This is what turns a typo ("widht") into an immediate,
+                        named failure instead of a value that is silently ignored.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class WorldConfig(_Base):
+    """Size and contents of the grid world."""
+
+    width: int = Field(default=100, ge=8, le=4096)
+    height: int = Field(default=100, ge=8, le=4096)
+    obstacle_density: float = Field(default=0.08, ge=0.0, le=0.6)
+    food_cluster_count: int = Field(default=5, ge=1, le=1000)
+    food_per_cluster: int = Field(default=40, ge=1, le=100_000)
+    nest_position: tuple[int, int] = (50, 50)
+
+    @model_validator(mode="after")
+    def _nest_must_be_inside_the_world(self) -> WorldConfig:
+        """Reject a nest placed outside the grid.
+
+        TODO(you): raise ValueError if nest_position is not within
+        0 &lt;= x &lt; width and 0 &lt;= y &lt; height.
+        The message must name both the position and the bounds, e.g.
+            "nest_position (150, 50) is outside the 100x100 world"
+        Then return self.
+        """
+        raise NotImplementedError
+
+
+class ColonyConfig(_Base):
+    """Population limits and per-ant energy economy."""
+
+    initial_workers: int = Field(default=200, ge=1, le=100_000)
+    max_population: int = Field(default=500, ge=1, le=100_000)
+    energy_max: float = Field(default=100.0, gt=0.0)
+    energy_per_move: float = Field(default=0.15, ge=0.0)
+    energy_rest_gain: float = Field(default=2.0, gt=0.0)
+    return_energy_ratio: float = Field(default=0.30, ge=0.0, le=1.0)
+    carry_capacity: int = Field(default=1, ge=1, le=100)
+    perception_radius: int = Field(default=5, ge=1, le=64)
+
+    @model_validator(mode="after")
+    def _initial_workers_must_fit(self) -> ColonyConfig:
+        """Reject a starting population above the hard cap.
+
+        TODO(you): raise ValueError if initial_workers &gt; max_population,
+        naming both numbers in the message. Then return self.
+        """
+        raise NotImplementedError
+
+
+class EngineConfig(_Base):
+    """How time advances."""
+
+    max_ticks: int = Field(default=10_000, ge=1)
+    target_tps: float = Field(default=60.0, ge=0.0)  # 0.0 == unlimited
+    check_invariants: bool = False
+
+
+class SimulationConfig(_Base):
+    """The root object. One instance == one fully described experiment."""
+
+    seed: int = Field(default=42, ge=0)
+    world: WorldConfig = WorldConfig()
+    colony: ColonyConfig = ColonyConfig()
+    engine: EngineConfig = EngineConfig()</code></pre>
+  </div>
+
+  <div class="box warn">
+    <span class="tag">Pydantic v2 ไม่ใช่ v1 <span class="en">This is Pydantic v2, not v1</span></span>
+    <div class="bi">
+      <div class="th"><p>บทความเก่าใน Google ส่วนใหญ่เป็น v1 ซึ่งใช้ <code>@validator</code> และ <code>class Config:</code> — ของเราใช้ <code>@model_validator(mode="after")</code> และ <code>model_config = ConfigDict(...)</code> ถ้าลอกโค้ด v1 มาจะ error แบบงง ๆ</p></div>
+      <div class="en"><p>Most search results are still Pydantic v1, which uses <code>@validator</code> and a nested <code>class Config:</code>. We use <code>@model_validator(mode="after")</code> and <code>model_config = ConfigDict(...)</code>. Copying v1 code produces confusing errors.</p></div>
+    </div>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม <code>extra="forbid"</code> ถึงเป็นการตัดสินใจที่สำคัญ <span class="en">Why extra="forbid" is a real decision</span></span>
+    <div class="bi">
+      <div class="th"><p>ค่าเริ่มต้นของ Pydantic คือ "เจอ key แปลก ๆ ก็เมินไป" ลองคิดภาพ: คุณพิมพ์ <code>obstacle_denisty = 0.3</code> ผิด แล้วรันการทดลอง 40 รอบ ทุกรอบใช้ค่า default 0.08 โดยที่คุณเชื่อว่ากำลังทดสอบ 0.3 อยู่ — ข้อมูลทั้งชุดใช้ไม่ได้ และไม่มีอะไรบอกคุณเลย <code>extra="forbid"</code> เปลี่ยนหายนะนั้นเป็น error 1 บรรทัดตอนโหลด</p></div>
+      <div class="en"><p>Pydantic's default is to ignore unknown keys. Picture typing <code>obstacle_denisty = 0.3</code> and then running 40 experiments that all silently used the default 0.08 while you believed you were testing 0.3. The entire dataset is worthless and nothing warned you. <code>extra="forbid"</code> converts that disaster into a one-line error at load time.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STEP 4 ===================== -->
+<div class="step">
+  <h3><span class="num">4</span> config/loader.py <span class="en">&nbsp;· you fill load_config</span></h3>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/config/loader.py — SKELETON</div>
+<pre><code>"""Read a TOML file into a validated SimulationConfig."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+from antkingdom.config.models import SimulationConfig
+
+
+def load_config(path: str | Path) -> SimulationConfig:
+    """Load and validate a configuration file.
+
+    Args:
+        path: path to a TOML file, e.g. "configs/default.toml".
+
+    Returns:
+        A frozen, fully validated SimulationConfig.
+
+    Raises:
+        FileNotFoundError: the file does not exist. The message must include
+            the resolved absolute path — "config.toml not found" is useless
+            when you are unsure which working directory you are in.
+        ValueError: the file is not valid TOML, or fails model validation.
+
+    TODO(you):
+        1. Convert `path` to a Path and check it exists; raise FileNotFoundError
+           with the resolved path if not.
+        2. Open in BINARY mode ("rb") and parse with tomllib.load.
+           tomllib refuses text mode on purpose — see the note below.
+        3. Wrap tomllib.TOMLDecodeError into a ValueError that names the file.
+        4. Return SimulationConfig(**data) and let Pydantic validate.
+    """
+    raise NotImplementedError</code></pre>
+  </div>
+
+  <div class="box warn">
+    <span class="tag">tomllib ต้องเปิดไฟล์แบบ binary <span class="en">tomllib requires binary mode</span></span>
+    <div class="bi">
+      <div class="th"><p><code>open(path)</code> เฉย ๆ จะได้ <code>TypeError: File must be opened in binary mode</code> เหตุผลคือ TOML บังคับว่าต้องเป็น UTF-8 เสมอ ถ้าเปิดแบบ text Python จะใช้ encoding ของระบบ (บน Windows คือ cp874/cp1252) แล้วไฟล์ที่มีภาษาไทยใน comment จะพังทันที — ข้อบังคับนี้กำลังปกป้องคุณอยู่</p></div>
+      <div class="en"><p>A plain <code>open(path)</code> raises <code>TypeError: File must be opened in binary mode</code>. TOML is defined as always UTF-8; in text mode Python would use the system encoding (cp874/cp1252 on Windows) and any non-ASCII comment would break. The restriction is protecting you.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STEP 5 ===================== -->
+<div class="step">
+  <h3><span class="num">5</span> core/rng.py — แหล่งสุ่มที่มีเจ้าของเดียว <span class="en">&nbsp;· the single owned random source</span></h3>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/core/__init__.py</div>
+<pre><code>"""Simulation core: time, randomness, and the contracts with the outside world."""</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/core/rng.py — SKELETON</div>
+<pre><code>"""The one and only source of randomness in the simulation.
+
+Nothing else in `src/antkingdom/` may import `random` or call `np.random.*`.
+`tests/test_architecture.py` enforces that, and this module is the sole exemption.
+
+Why wrap numpy's Generator instead of passing it around directly?
+Because a snapshot must be able to save and restore the *exact* position in the
+random stream. Loading a save and continuing has to produce the same future as
+never having saved at all — and that is impossible unless the stream position
+travels with the snapshot.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from numpy.random import PCG64, Generator
+
+
+class RandomSource:
+    """Owns one seeded bit generator for an entire simulation run."""
+
+    def __init__(self, seed: int) -> None:
+        """Create a reproducible source from an integer seed."""
+        self._seed = int(seed)
+        self._gen = Generator(PCG64(self._seed))
+
+    @property
+    def seed(self) -> int:
+        """The seed this source was created with."""
+        return self._seed
+
+    @property
+    def gen(self) -> Generator:
+        """The underlying numpy Generator, for callers that need it."""
+        return self._gen
+
+    def get_state(self) -> dict[str, Any]:
+        """Return the exact position in the random stream.
+
+        TODO(you): return the bit generator's state dictionary.
+            Hint: `self._gen.bit_generator.state`
+            Return a copy so that a later draw cannot mutate the snapshot
+            the caller is holding. `copy.deepcopy` is the safe choice here.
+        """
+        raise NotImplementedError
+
+    def set_state(self, state: dict[str, Any]) -> None:
+        """Restore a previously captured stream position.
+
+        TODO(you): assign the state back onto `self._gen.bit_generator.state`,
+            again from a copy so the caller keeps ownership of theirs.
+        """
+        raise NotImplementedError</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม PCG64 ไม่ใช่ Mersenne Twister <span class="en">Why PCG64 and not Mersenne Twister</span></span>
+    <div class="bi">
+      <div class="th"><p>PCG64 คือค่าเริ่มต้นของ NumPy รุ่นใหม่ เร็วกว่า คุณภาพทางสถิติดีกว่า และ <em>state เล็กกว่ามาก</em> (ไม่กี่ตัวเลข เทียบกับ 624 ตัวของ MT19937) ซึ่งสำคัญกับเราตรงที่ snapshot ทุกไฟล์ต้องพก state นี้ไปด้วย</p></div>
+      <div class="en"><p>PCG64 is modern NumPy's default: faster, statistically better, and with a <em>far smaller state</em> — a handful of numbers versus MT19937's 624. That matters to us because every snapshot file has to carry this state along.</p></div>
+    </div>
+  </div>
+
+  <div class="box warn">
+    <span class="tag">กับดักที่จะกัดคุณใน M1.6 ถ้าทำผิดวันนี้ <span class="en">The trap that bites in M1.6 if you get this wrong today</span></span>
+    <div class="bi">
+      <div class="th"><p>ถ้า <code>get_state()</code> คืน dict ตัวจริง (ไม่ใช่สำเนา) แล้วโปรแกรมสุ่มต่อไปอีก 1,000 ครั้ง dict ที่คุณเก็บไว้อาจถูกแก้ตามไปด้วย พอ save เสร็จ state ที่เขียนลงไฟล์จะไม่ใช่ state ณ ตอนที่ save — และคุณจะไปเจอตอน M1.6 ว่า "โหลดแล้วรันต่อได้ผลไม่ตรงกับรันรวดเดียว" ซึ่งเป็นบั๊กที่หาสาเหตุยากมาก <strong>นี่คือ shared mutable state ตัวเดียวกับที่ <a href="../Reference/patterns.html">Patterns</a> เตือนเรื่อง path cache</strong></p></div>
+      <div class="en"><p>If <code>get_state()</code> hands back the live dict and the program then draws another thousand numbers, the dict you stored may mutate underneath you. The state written to the file is no longer the state at save time — and you discover it in M1.6 as "resuming from a snapshot diverges from a straight run", which is brutal to diagnose. <strong>This is the same shared-mutable-state hazard <a href="../Reference/patterns.html">Patterns</a> warns about for the path cache.</strong></p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STEP 6 ===================== -->
+<div class="step">
+  <h3><span class="num">6</span> core/protocols.py — port 2 อันแรก <span class="en">&nbsp;· the first two ports</span></h3>
+
+  <div class="bi">
+    <div class="th"><p>ไฟล์นี้ให้มาเต็ม ไม่มี TODO — มันเป็นแค่ "สัญญา" ไม่มี logic ให้เขียน แต่ให้อ่านให้เข้าใจ เพราะทุก milestone ต่อจากนี้จะเสียบของเข้ามาที่นี่</p></div>
+    <div class="en"><p>This file is given complete — it is pure contract, no logic to write. Read it carefully though: every later milestone plugs something into these.</p></div>
+  </div>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/core/protocols.py — complete, no TODOs</div>
+<pre><code>"""Contracts between the simulation core and the outside world.
+
+A Protocol is a *structural* interface: any class with matching methods
+satisfies it, with no inheritance required. That keeps the core unaware of
+who is listening, and makes test doubles three lines long.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Protocol, runtime_checkable
+
+
+@runtime_checkable
+class MetricSink(Protocol):
+    """Receives one aggregated sample per collection interval."""
+
+    def record(self, tick: int, sample: dict[str, float]) -> None:
+        """Store one sample. Must not raise; metrics are never critical."""
+        ...
+
+
+@runtime_checkable
+class EventSink(Protocol):
+    """Receives discrete things that happened, for the event log."""
+
+    def emit(self, tick: int, kind: str, data: dict[str, Any]) -> None:
+        """Record one event. Must not raise."""
+        ...
+
+
+class NullMetricSink:
+    """Does nothing, correctly. See the Null Object pattern.
+
+    Having this means the engine never needs `if self.metrics is not None`.
+    One code path is one thing that can be wrong, instead of eight.
+    """
+
+    def record(self, tick: int, sample: dict[str, float]) -> None:
+        return None
+
+
+class NullEventSink:
+    """Does nothing, correctly."""
+
+    def emit(self, tick: int, kind: str, data: dict[str, Any]) -> None:
+        return None
+
+
+class ListEventSink:
+    """Keeps events in memory. Used by tests and, later, the side panel.
+
+    Bounded on purpose: a 100k-tick run must not grow without limit.
+    """
+
+    def __init__(self, capacity: int = 5000) -> None:
+        self.capacity = capacity
+        self.events: list[tuple[int, str, dict[str, Any]]] = []
+
+    def emit(self, tick: int, kind: str, data: dict[str, Any]) -> None:
+        self.events.append((tick, kind, data))
+        if len(self.events) &gt; self.capacity:
+            del self.events[: len(self.events) - self.capacity]</code></pre>
+  </div>
+</div>
+
+<!-- ===================== STEP 7 ===================== -->
+<div class="step">
+  <h3><span class="num">7</span> core/engine.py — หัวใจของบทนี้ <span class="en">&nbsp;· the heart of this chapter</span></h3>
+
+  <div class="cmd">
+    <div class="label">src/antkingdom/core/engine.py — SKELETON, the main work</div>
+<pre><code>"""The simulation clock: the only thing in the project that advances time.
+
+One tick is six fixed phases and the order never changes:
+
+    1. SENSE    every agent reads the world            (read-only)
+    2. DECIDE   policies produce Decisions             (nothing mutates)
+    3. ACT      decisions are applied in id order      (the only mutation point)
+    4. WORLD    world-level updates
+    5. COLLECT  metrics and events
+    6. tick += 1
+
+Phases 1-4 are empty in M1.1 — there is nothing alive yet. They exist now so
+that later milestones add code *inside* an established structure rather than
+rearranging the structure itself.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+from antkingdom.config.models import SimulationConfig
+from antkingdom.core.protocols import (
+    EventSink,
+    MetricSink,
+    NullEventSink,
+    NullMetricSink,
+)
+from antkingdom.core.rng import RandomSource
+
+# Speed is a display concern only: it never affects simulation results.
+MIN_SPEED = 0.25
+MAX_SPEED = 64.0
+
+
+class Simulation:
+    """Owns the world state, the clock, and the one random source.
+
+    The engine never reads a wall clock. The only unit of time inside the
+    simulation is the tick; real seconds exist solely for the renderer and
+    the TPS counter.
+    """
+
+    def __init__(
+        self,
+        cfg: SimulationConfig,
+        *,
+        metrics: MetricSink | None = None,
+        events: EventSink | None = None,
+    ) -> None:
+        """Build a simulation from a validated config.
+
+        Args:
+            cfg: the experiment definition. Frozen; never mutated.
+            metrics: where samples go. Defaults to a null sink.
+            events: where events go. Defaults to a null sink.
+        """
+        self.cfg = cfg
+        self.rng = RandomSource(cfg.seed)
+        self.metrics: MetricSink = metrics or NullMetricSink()
+        self.events: EventSink = events or NullEventSink()
+
+        self._tick = 0
+        self._paused = False
+        self._speed = 1.0
+
+    # ---------------------------------------------------------------- state
+
+    @property
+    def tick(self) -> int:
+        """How many ticks have completed."""
+        return self._tick
+
+    @property
+    def paused(self) -> bool:
+        """Whether run() currently refuses to advance."""
+        return self._paused
+
+    @property
+    def speed(self) -> float:
+        """Display speed multiplier. Never affects results."""
+        return self._speed
+
+    # -------------------------------------------------------------- control
+
+    def pause(self) -> None:
+        """Stop run() from advancing. Idempotent."""
+        self._paused = True
+
+    def resume(self) -> None:
+        """Allow run() to advance again. Idempotent."""
+        self._paused = False
+
+    def toggle_pause(self) -> None:
+        """Flip the paused flag (bound to Space in M1.7)."""
+        self._paused = not self._paused
+
+    def faster(self) -> None:
+        """Double the display speed, clamped to MAX_SPEED.
+
+        TODO(you): implement, clamping with min().
+        """
+        raise NotImplementedError
+
+    def slower(self) -> None:
+        """Halve the display speed, clamped to MIN_SPEED.
+
+        TODO(you): implement, clamping with max().
+        """
+        raise NotImplementedError
+
+    # ----------------------------------------------------------------- time
+
+    def step(self) -> None:
+        """Advance exactly one tick.
+
+        Runs even while paused: single-stepping is how you debug a frozen
+        simulation, so it must ignore the pause flag by design.
+
+        TODO(you): call the six phases in order, then increment the tick.
+            The phase helpers below already exist; your job is the sequence
+            and the counter. Do NOT increment before COLLECT — a sample must
+            be labelled with the tick it describes.
+        """
+        raise NotImplementedError
+
+    def run(self, ticks: int) -> int:
+        """Advance up to `ticks` ticks, stopping early if paused.
+
+        Args:
+            ticks: maximum number of ticks to advance. Must be >= 0.
+
+        Returns:
+            How many ticks actually ran. Zero when paused.
+
+        Raises:
+            ValueError: if ticks is negative.
+
+        TODO(you): implement. Check paused *before each step*, not once at
+            the start — a keypress can pause mid-run in M1.7.
+        """
+        raise NotImplementedError
+
+    # --------------------------------------------------------------- phases
+
+    def _sense(self) -> None:
+        """Phase 1. Empty until M1.3."""
+        return None
+
+    def _decide(self) -> None:
+        """Phase 2. Empty until M1.5."""
+        return None
+
+    def _act(self) -> None:
+        """Phase 3. Empty until M1.3."""
+        return None
+
+    def _world_update(self) -> None:
+        """Phase 4. Empty until M1.4."""
+        return None
+
+    def _collect(self) -> None:
+        """Phase 5: hand one sample to the metric sink."""
+        self.metrics.record(self._tick, {"tick": float(self._tick)})
+
+    # ------------------------------------------------------------- identity
+
+    def state_hash(self) -> str:
+        """Reduce the entire simulation state to one short digest.
+
+        This is the single most valuable debugging tool in the project:
+        two runs with the same seed must produce the same sequence of hashes,
+        and the first tick where they differ is where the bug lives.
+
+        Returns:
+            A 16-character hex digest.
+
+        TODO(you): feed these into a blake2b(digest_size=8), in this exact
+            order, then return .hexdigest():
+                1. the tick, as b"tick:<n>"
+                2. the seed, as b"seed:<n>"
+                3. the RNG stream position: str(self.rng.get_state()).encode()
+            Ordering matters: hashing is not commutative, so a fixed order is
+            what makes the digest comparable across runs.
+            World and colony state join this list in M1.2 and M1.3.
+        """
+        raise NotImplementedError</code></pre>
+  </div>
+
+  <div class="box why">
+    <span class="tag">ทำไม <code>step()</code> ต้องทำงานแม้ตอน paused <span class="en">Why step() must work while paused</span></span>
+    <div class="bi">
+      <div class="th"><p>เพราะ "หยุดแล้วเดินทีละ tick" คือท่าหลักในการ debug — ถ้า <code>step()</code> เคารพ pause คุณจะกดปุ่ม <code>→</code> ใน M1.7 แล้วไม่มีอะไรเกิดขึ้น การแยกให้ชัดว่า <code>run()</code> เคารพ pause แต่ <code>step()</code> ไม่เคารพ คือสัญญาที่ต้องจงใจตั้งแต่ตอนนี้ (test บังคับข้อนี้อยู่)</p></div>
+      <div class="en"><p>Because "freeze it and advance one tick at a time" is the core debugging move. If <code>step()</code> honoured the pause flag, pressing <code>→</code> in M1.7 would do nothing. Making <code>run()</code> pause-aware while <code>step()</code> is not is a deliberate contract, and the tests enforce it.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== STEP 8 ===================== -->
+<div class="step">
+  <h3><span class="num">8</span> Tests — ให้มาเต็ม ห้ามแก้ <span class="en">&nbsp;· given in full, do not edit</span></h3>
+
+  <div class="cmd">
+    <div class="label">tests/test_config.py</div>
+<pre><code>"""Config models must reject impossible experiments at load time."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from antkingdom.config import SimulationConfig, WorldConfig, load_config
+
+
+def test_default_config_file_loads() -> None:
+    cfg = load_config("configs/default.toml")
+    assert cfg.seed == 42
+    assert cfg.world.width == 100
+    assert cfg.colony.initial_workers == 200
+
+
+def test_config_is_frozen() -> None:
+    cfg = SimulationConfig()
+    with pytest.raises(ValidationError):
+        cfg.seed = 99  # type: ignore[misc]
+
+
+def test_unknown_key_is_rejected() -> None:
+    """A typo must fail loudly, not be silently ignored."""
+    with pytest.raises(ValidationError):
+        WorldConfig(obstacle_denisty=0.3)  # type: ignore[call-arg]
+
+
+def test_nest_outside_world_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        WorldConfig(width=50, height=50, nest_position=(80, 10))
+
+
+def test_negative_density_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        WorldConfig(obstacle_density=-0.1)
+
+
+def test_initial_workers_above_cap_is_rejected() -> None:
+    from antkingdom.config import ColonyConfig
+
+    with pytest.raises(ValidationError):
+        ColonyConfig(initial_workers=600, max_population=500)
+
+
+def test_missing_file_names_the_path() -> None:
+    with pytest.raises(FileNotFoundError) as excinfo:
+        load_config("configs/does_not_exist.toml")
+    assert "does_not_exist.toml" in str(excinfo.value)</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">tests/test_rng.py</div>
+<pre><code>"""The random source must be reproducible and snapshot-able."""
+
+from __future__ import annotations
+
+from antkingdom.core.rng import RandomSource
+
+
+def test_same_seed_gives_same_numbers() -> None:
+    a = RandomSource(42)
+    b = RandomSource(42)
+    assert [a.gen.random() for _ in range(20)] == [b.gen.random() for _ in range(20)]
+
+
+def test_different_seed_gives_different_numbers() -> None:
+    a = RandomSource(42)
+    b = RandomSource(43)
+    assert [a.gen.random() for _ in range(20)] != [b.gen.random() for _ in range(20)]
+
+
+def test_state_round_trip_resumes_the_same_stream() -> None:
+    src = RandomSource(7)
+    _ = [src.gen.random() for _ in range(10)]
+
+    saved = src.get_state()
+    expected = [src.gen.random() for _ in range(5)]
+
+    src.set_state(saved)
+    assert [src.gen.random() for _ in range(5)] == expected
+
+
+def test_saved_state_is_not_mutated_by_later_draws() -> None:
+    """A snapshot must be a copy, or save/load silently diverges in M1.6."""
+    src = RandomSource(7)
+    saved = src.get_state()
+    before = str(saved)
+
+    _ = [src.gen.random() for _ in range(100)]
+
+    assert str(saved) == before</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">tests/test_engine.py</div>
+<pre><code>"""The clock must advance predictably and reproducibly."""
+
+from __future__ import annotations
+
+import pytest
+
+from antkingdom.config import SimulationConfig
+from antkingdom.core.engine import MAX_SPEED, MIN_SPEED, Simulation
+from antkingdom.core.protocols import ListEventSink
+
+
+def _sim(seed: int = 42) -> Simulation:
+    return Simulation(SimulationConfig(seed=seed))
+
+
+def test_starts_at_tick_zero() -> None:
+    assert _sim().tick == 0
+
+
+def test_step_advances_exactly_one_tick() -> None:
+    sim = _sim()
+    sim.step()
+    assert sim.tick == 1
+
+
+def test_run_advances_and_reports_how_far() -> None:
+    sim = _sim()
+    assert sim.run(100) == 100
+    assert sim.tick == 100
+
+
+def test_run_refuses_while_paused() -> None:
+    sim = _sim()
+    sim.pause()
+    assert sim.run(50) == 0
+    assert sim.tick == 0
+
+
+def test_step_works_while_paused() -> None:
+    """Single-stepping is a debugging tool; pause must not block it."""
+    sim = _sim()
+    sim.pause()
+    sim.step()
+    assert sim.tick == 1
+
+
+def test_negative_run_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        _sim().run(-1)
+
+
+def test_speed_is_clamped_at_both_ends() -> None:
+    sim = _sim()
+    for _ in range(20):
+        sim.faster()
+    assert sim.speed == MAX_SPEED
+    for _ in range(40):
+        sim.slower()
+    assert sim.speed == MIN_SPEED
+
+
+def test_same_seed_produces_identical_hash_sequences() -> None:
+    """The reproducibility guarantee, checked every tick, not just at the end."""
+    a, b = _sim(42), _sim(42)
+    for _ in range(200):
+        a.step()
+        b.step()
+        assert a.state_hash() == b.state_hash()
+
+
+def test_different_seed_produces_a_different_hash() -> None:
+    a, b = _sim(42), _sim(43)
+    a.run(50)
+    b.run(50)
+    assert a.state_hash() != b.state_hash()
+
+
+def test_metrics_receive_one_sample_per_tick() -> None:
+    samples: list[tuple[int, dict[str, float]]] = []
+
+    class Recorder:
+        def record(self, tick: int, sample: dict[str, float]) -> None:
+            samples.append((tick, sample))
+
+    sim = Simulation(SimulationConfig(), metrics=Recorder())
+    sim.run(10)
+    assert len(samples) == 10
+    assert samples[0][0] == 0  # labelled with the tick it describes
+    assert samples[-1][0] == 9
+
+
+def test_event_sink_is_bounded() -> None:
+    sink = ListEventSink(capacity=10)
+    for i in range(100):
+        sink.emit(i, "TEST", {})
+    assert len(sink.events) == 10
+    assert sink.events[0][0] == 90</code></pre>
+  </div>
+
+  <div class="cmd">
+    <div class="label">tests/test_architecture.py — the rule enforcer</div>
+<pre><code>"""Architectural rules are only real if a test fails when they are broken.
+
+See docs/Learn/Reference/architecture.html for the reasoning behind each rule.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[1] / "src" / "antkingdom"
+
+# core/rng.py is the single, deliberate owner of randomness.
+RNG_EXEMPT = {"core/rng.py"}
+
+BANNED_RANDOM = ("import random", "from random import", "np.random.", "numpy.random.")
+
+
+def _python_files() -> list[Path]:
+    return sorted(SRC.rglob("*.py"))
+
+
+def test_source_tree_exists() -> None:
+    assert _python_files(), f"no python files found under {SRC}"
+
+
+def test_no_global_randomness_outside_rng_module() -> None:
+    """One RNG, owned by the engine. Everything else receives it explicitly."""
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC).as_posix()
+        if rel in RNG_EXEMPT:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for needle in BANNED_RANDOM:
+            if needle in text:
+                offenders.append(f"{rel}: {needle}")
+    assert not offenders, "global randomness destroys reproducibility: " + str(offenders)
+
+
+def test_no_pygame_outside_render_package() -> None:
+    """Simulation logic must stay runnable headless."""
+    offenders = [
+        path.relative_to(SRC).as_posix()
+        for path in _python_files()
+        if not path.relative_to(SRC).as_posix().startswith("render/")
+        and "pygame" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"pygame leaked outside render/: {offenders}"
+
+
+def test_no_wall_clock_in_simulation_logic() -> None:
+    """The only unit of time inside the simulation is the tick."""
+    watched = ("core/", "world/", "entities/", "behavior/")
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC).as_posix()
+        if not rel.startswith(watched):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "time.time(" in text or "datetime.now(" in text:
+            offenders.append(rel)
+    assert not offenders, f"simulation logic must not read a clock: {offenders}"</code></pre>
+  </div>
+</div>
+
+<h2>รันและตรวจ <span class="en">Run and verify</span></h2>
+
+<div class="cmd">
+  <div class="label">PowerShell — expect failures first, that is correct</div>
+<pre><code>uv run pytest</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ก่อนเติม TODO คุณจะเห็น <code>NotImplementedError</code> เต็มไปหมด — <strong>นั่นถูกแล้ว</strong> นี่คือการทำงานแบบ test-first: มีคำจำกัดความของ "เสร็จ" ก่อน แล้วค่อยเขียนให้ผ่าน ทำทีละไฟล์ตามลำดับ config → rng → engine</p></div>
+  <div class="en"><p>Before filling the TODOs you will see <code>NotImplementedError</code> everywhere — <strong>that is correct</strong>. This is test-first development: the definition of done exists before the code. Work through it in order: config, then rng, then engine.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">expected output when M1.1 is complete</div>
+<pre class="out"><code>...............                                                    [100%]
+15 passed in 0.6s</code></pre>
+</div>
+
+<div class="cmd">
+  <div class="label">then confirm reproducibility by hand</div>
+<pre><code>uv run python -c "from antkingdom.config import load_config; from antkingdom.core.engine import Simulation; c=load_config('configs/default.toml'); a=Simulation(c); b=Simulation(c); a.run(1000); b.run(1000); print(a.state_hash()); print(b.state_hash()); print('MATCH' if a.state_hash()==b.state_hash() else 'DIVERGED')"</code></pre>
+</div>
+<div class="cmd">
+  <div class="label">expected output</div>
+<pre class="out"><code>3f9a1c4d2b8e7061
+3f9a1c4d2b8e7061
+MATCH</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th"><p>ค่า hash ของคุณจะไม่ตรงกับตัวอย่างข้างบน (ขึ้นกับว่าคุณป้อนอะไรเข้า blake2b บ้าง) แต่สองบรรทัดของคุณ<strong>ต้องตรงกันเอง</strong> และต้องได้ค่าเดิมทุกครั้งที่รันคำสั่งนี้ซ้ำ</p></div>
+  <div class="en"><p>Your digest will not match the sample above — it depends on exactly what you feed blake2b. But your two lines <strong>must match each other</strong>, and re-running the command must reproduce the same value every time.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">finally</div>
+<pre><code>uv run ruff check .
+uv run ruff format .
+uv run pytest
+git add -A
+git commit -m "feat(core): config models, owned RNG, and deterministic tick engine"</code></pre>
+</div>
+
+<h2>Checkpoint — เกณฑ์ผ่านของ M1.1 <span class="en">M1.1 pass criteria</span></h2>
+<ul class="checklist">
+  <li data-id="c1"><input type="checkbox"><span><code>uv run pytest</code> ผ่านครบ 15 ตัว โดยไม่มีการแก้ test<span class="en">All 15 tests pass, with no test edited</span></span></li>
+  <li data-id="c2"><input type="checkbox"><span><code>uv run ruff check .</code> ไม่มี error<span class="en">clean</span></span></li>
+  <li data-id="c3"><input type="checkbox"><span>รัน 1,000 ticks สองครั้งด้วย seed เดียวกัน ได้ hash ตรงกัน<span class="en">Two 1,000-tick runs on the same seed produce the same hash</span></span></li>
+  <li data-id="c4"><input type="checkbox"><span>แก้ <code>configs/default.toml</code> ให้พิมพ์ key ผิด 1 ตัว แล้วเห็น error ที่บอกชื่อ key<span class="en">Deliberately misspell one key in the config and confirm the error names it</span></span></li>
+  <li data-id="c5"><input type="checkbox"><span>ลองใส่ <code>nest_position = [200, 50]</code> แล้วเห็น error ที่อ่านรู้เรื่อง<span class="en">Set <code>nest_position = [200, 50]</code> and confirm the message is readable</span></span></li>
+  <li data-id="c6"><input type="checkbox"><span>อธิบายได้ว่าทำไม <code>step()</code> ไม่เคารพ pause แต่ <code>run()</code> เคารพ<span class="en">You can explain why step() ignores pause but run() respects it</span></span></li>
+  <li data-id="c7"><input type="checkbox"><span>commit แล้ว<span class="en">Committed</span></span></li>
+</ul>
+
+<h2>Error Case ที่เจอบ่อยในบทนี้ <span class="en">Common errors in this chapter</span></h2>
+
+<div class="box err">
+  <span class="tag">E · TypeError: File must be opened in binary mode</span>
+  <div class="bi">
+    <div class="th"><p><code>tomllib.load()</code> ต้องการไฟล์ที่เปิดด้วย <code>"rb"</code> — ใช้ <code>with path.open("rb") as f:</code></p></div>
+    <div class="en"><p><code>tomllib.load()</code> requires a binary handle. Use <code>with path.open("rb") as f:</code>.</p></div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · ValidationError: Instance is frozen</span>
+  <div class="bi">
+    <div class="th"><p>คุณกำลังพยายามแก้ค่า config หลังโหลด ซึ่งเราตั้งใจห้าม — ถ้าต้องการค่าต่างไป ให้สร้างใหม่ด้วย <code>cfg.model_copy(update={...})</code> ซึ่งคืน object ใหม่และไม่แตะของเดิม (จะได้ใช้บ่อยตอนทำ parameter sweep)</p></div>
+    <div class="en"><p>You are mutating a config after load, which we deliberately forbid. For a variant, use <code>cfg.model_copy(update={...})</code>, which returns a new object and leaves the original untouched — you will use this constantly for parameter sweeps.</p></div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · @validator ใช้ไม่ได้ / unknown decorator <span class="en">@validator does not work</span></span>
+  <div class="bi">
+    <div class="th"><p>นั่นคือ Pydantic v1 ของเราคือ v2: ใช้ <code>@model_validator(mode="after")</code> ซึ่งรับ <code>self</code> ที่สร้างเสร็จแล้วและต้อง <code>return self</code></p></div>
+    <div class="en"><p>That is Pydantic v1 syntax. We are on v2: use <code>@model_validator(mode="after")</code>, which receives the constructed <code>self</code> and must <code>return self</code>.</p></div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · ModuleNotFoundError: No module named 'antkingdom'</span>
+  <div class="bi">
+    <div class="th"><p>รัน pytest ตรง ๆ แทนที่จะผ่าน uv ให้ใช้ <code>uv run pytest</code> เสมอ ซึ่งจะ sync venv ให้ก่อน อีกสาเหตุคือลืมสร้าง <code>__init__.py</code> ในโฟลเดอร์ย่อย</p></div>
+    <div class="en"><p>You ran pytest directly instead of through uv. Always use <code>uv run pytest</code>, which syncs the venv first. The other cause is a missing <code>__init__.py</code> in a subpackage.</p></div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">E · test_source_tree_exists ล้มเหลว <span class="en">fails</span></span>
+  <div class="bi">
+    <div class="th"><p>โครงสร้างโฟลเดอร์ไม่ตรง — test มองหา <code>&lt;repo&gt;/src/antkingdom</code> ตรวจว่าไฟล์อยู่ใต้ <code>src/</code> จริง ไม่ใช่ที่ root</p></div>
+    <div class="en"><p>Folder layout mismatch — the test looks for <code>&lt;repo&gt;/src/antkingdom</code>. Confirm your modules are under <code>src/</code>, not at the repo root.</p></div>
+  </div>
+</div>
+
+<h2>สิ่งที่ควรสังเกตก่อนไปต่อ <span class="en">Things to notice before moving on</span></h2>
+<div class="bi">
+  <div class="th">
+    <ul>
+      <li>ตอนนี้ <code>state_hash()</code> ยังกินแค่ tick + seed + RNG state — ใน M1.2 จะเพิ่ม terrain, M1.3 จะเพิ่มมดทุกตัว <strong>test เดิมจะยังผ่านอยู่</strong> ซึ่งคือสัญญาณว่าสถาปัตยกรรมถูก</li>
+      <li><code>tests/test_architecture.py</code> ตอนนี้ยังผ่านง่ายเพราะโค้ดยังน้อย — คุณค่าจริงของมันจะโผล่ตอน M1.7 ที่คุณจะเผลอ <code>import pygame</code> ผิดที่</li>
+      <li>ลองเปิด <code>uv run python -c "from antkingdom.config import load_config; print(load_config('configs/default.toml'))"</code> — เห็นว่า Pydantic พิมพ์ config ทั้งก้อนออกมาอ่านได้ นี่คือเช็คลิสต์ข้อ d6 ใน <a href="../Reference/debugging.html">Debugging</a></li>
+    </ul>
+  </div>
+  <div class="en">
+    <ul>
+      <li><code>state_hash()</code> currently digests only tick, seed and RNG position. M1.2 adds terrain, M1.3 adds every ant — and <strong>the existing tests keep passing</strong>, which is the signal that the architecture is right.</li>
+      <li><code>tests/test_architecture.py</code> passes trivially today because there is so little code. Its real value shows up in M1.7, when you accidentally <code>import pygame</code> in the wrong file.</li>
+      <li>Try <code>uv run python -c "from antkingdom.config import load_config; print(load_config('configs/default.toml'))"</code>. Pydantic prints the whole config legibly — that is checklist item d6 in <a href="../Reference/debugging.html">Debugging</a>.</li>
+    </ul>
+  </div>
+</div>
+
+<nav class="pager">
+  <a href="00-setup.html">← M1.0 Setup</a>
+  <span style="color:var(--muted)">ถัดไป · Next: M1.2 — World grid และ terrain</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>
