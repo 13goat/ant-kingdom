@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1.2 — World grid และ terrain | World grid and terrain</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / M1.2</div>
+  <h1>M1.2 — World grid และ terrain <span class="en">World grid and terrain</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">สร้างโลกที่มดจะอาศัยอยู่: พื้น กำแพง รัง และอาหาร — โดยมีเงื่อนไขสำคัญคือ <strong>โลกทุกใบที่สร้างขึ้นต้องเป็นการทดลองที่ใช้ได้</strong> และ seed เดิมต้องได้โลกเดิมทุกครั้ง</p></div>
+    <div class="en"><p class="lead">Build the world the ants will live in: floor, walls, nest and food — under one hard requirement: <strong>every generated world must be a valid experiment</strong>, and the same seed must always produce the same world.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 1 · M1.2</span>
+    <span class="pill ok">implemented · 71 tests passing</span>
+    <span class="pill">อ่าน ~30 นาที · ~30 min read</span>
+    <span class="pill">docs v2.1.0</span>
+  </div>
+</header>
+
+<!-- ==================================================================== -->
+<h2>1 · ปัญหาที่ M1.2 แก้ <span class="en">The problems M1.2 solves</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>ปัญหา <span class="en">Problem</span></th><th>ถ้าไม่แก้ <span class="en">If unsolved</span></th><th>แนวคิดที่ใช้ <span class="en">Idea used</span></th></tr>
+  <tr>
+    <td><strong>ต้องเก็บโลกขนาด 10,000 ช่องอย่างมีประสิทธิภาพ</strong><span class="en">Store a 10,000-cell world efficiently</span></td>
+    <td>ใช้ object ต่อช่องจะช้าและกินหน่วยความจำ<span class="en">One object per cell is slow and memory-hungry</span></td>
+    <td>NumPy array 2 ชั้น: "ช่องนี้คืออะไร" กับ "มีอาหารเท่าไหร่"<span class="en">Two NumPy layers: what a cell is, and how much food it holds</span></td>
+  </tr>
+  <tr>
+    <td><strong>พิกัดสลับแกนได้ง่ายมาก</strong><span class="en">Axes are easy to swap by accident</span></td>
+    <td>แผนที่กลับด้าน มดเดินทะลุกำแพง<span class="en">Mirrored map; ants walk through walls</span></td>
+    <td>กฎเดียว ใช้ทั้งโปรเจกต์ (ADR 0001)<span class="en">One convention, project-wide (ADR 0001)</span></td>
+  </tr>
+  <tr>
+    <td><strong>โลกสุ่มอาจไม่ยุติธรรม</strong><span class="en">A random world may be unfair</span></td>
+    <td>อาหารถูกกำแพงล้อม มดเก็บไม่ได้ — ตัวเลข "อาหารที่เก็บได้" วัดดวงของแผนที่ ไม่ใช่ความฉลาดของมด<span class="en">Food walled in and uncollectable — "food collected" measures map luck, not ant intelligence</span></td>
+    <td>ตรวจการเข้าถึงด้วย flood fill แล้ววางอาหารเฉพาะที่ไปถึงได้ (ADR 0002)<span class="en">Flood-fill reachability; food only where reachable (ADR 0002)</span></td>
+  </tr>
+  <tr>
+    <td><strong>ต้องรู้ทันทีถ้าอาหารหายไปเอง</strong><span class="en">Must notice instantly if food vanishes</span></td>
+    <td>บั๊กที่ทำให้อาหารหาย/งอกจะทำให้ผลทุกอย่างผิดแบบเงียบ ๆ<span class="en">A leak or duplication bug silently corrupts every result</span></td>
+    <td>กฎอนุรักษ์อาหาร ตรวจทุก tick เมื่อเปิดโหมด debug<span class="en">A food-conservation law, checked every tick in debug mode</span></td>
+  </tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>2 · หน้าตาของโลก <span class="en">What the world looks like</span></h2>
+
+<div class="bi">
+  <div class="th"><p>ตัวอย่างโลกเล็ก 48×18 ที่ตั้งกำแพงหนาแน่นถึง 38% เพื่อให้เห็นปัญหาชัด ๆ (สร้างจาก <code>scripts/show_world.py</code> ก่อนที่เราจะตั้งเพดาน — ตอนนี้ค่า 0.38 จะถูก config ปฏิเสธแล้ว ดูหัวข้อ 6)</p></div>
+  <div class="en"><p>A small 48×18 world with walls cranked up to 38% so the problem is visible (rendered by <code>scripts/show_world.py</code> before the cap existed — config now rejects 0.38; see section 6).</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label"># wall · N nest · . floor · 1-9 food units · , floor the nest can NOT reach</div>
+<pre class="out"><code>,,,##,,##,,#,,,,,,,#.#.#..#..#.#31##1##...##...#
+#,#,#,,,,#,,,,#,#,,#.#.........#3111..#.#....#.#
+,#,#,,#,#,,#,#.####......#.......#######..##....
+#,#,#,,,,#,##...#........#..#...#1####,#.###....
+#,,#,####,#####....#..#...#..#.....#..######..##
+,##,#,,##,,#,#..#.#...##....#,##......##...#....
+#,##,,,#,,,#,######.#........##,#.#..#...#....##
+,#,##,,#,,,,#..#....#.......####....##......#..#
+#,,,##,,,,,#...####.#..NNN...#..##.#..111..##.#,
+,,,###,##,###..#.......NNN..##....#.2#.3###,,#,#
+,,#,,#,,,,,###..#.1.#..NNN..#,##.....#1...#,,##,
+##,#,,,,#,,,##1.###..........#...#..#,#21#,,,,##
+,##,,#####,,#.111#...........#..#...#,####,,#,#,
+,,,,#,#,###,#.#32....####...###...#..#,,#,#####,
+,,,##,,,###,,#,#11..#.##....##....##.###,,,#,#,,
+###,#,,,,,#,#,#........##.##.....#..##,#,,,,,,,#
+,#,##,#,#,,,,,#..#..#.##.....#.#...#,,,,##,#,,,,
+#,,,#,,,,,#,##,##,#.##.....##..#.##,,#,#,,,#,#,#
+
+seed=5  size=48x18  walls=37.0%  food=36 units on 25 cells  sealed-off floor=204</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th">
+    <p><strong>สิ่งที่ควรเห็น:</strong></p>
+    <ul>
+      <li>ฝั่งซ้ายเกือบทั้งแถบเป็น <code>,</code> — พื้นว่างที่ถูกกำแพงล้อมจนรังเดินไปไม่ถึง 204 ช่อง</li>
+      <li><strong>ไม่มีตัวเลขอาหารแม้แต่ตัวเดียวอยู่ในเขต <code>,</code></strong> — นี่คือการรับประกันของ ADR 0002</li>
+      <li>รอบรัง (<code>NNN</code>) โล่งเสมอ แม้กำแพงจะหนาแน่น — รังที่ถูกกำแพงอัดจนออกไม่ได้คือการทดลองที่จบตั้งแต่ tick 0</li>
+      <li>อาหารเกาะกลุ่มกัน (cluster) ไม่ใช่กระจายมั่ว — เหมือนธรรมชาติที่อาหารมักอยู่เป็นแหล่ง ซึ่งจะทำให้ "การจำว่าแหล่งอาหารอยู่ไหน" ใน M1.5 มีความหมาย</li>
+    </ul>
+  </div>
+  <div class="en">
+    <p><strong>What to notice:</strong></p>
+    <ul>
+      <li>Most of the left band is <code>,</code> — 204 floor cells walled off from the nest.</li>
+      <li><strong>Not a single food digit sits inside the <code>,</code> zone</strong> — that is ADR 0002's guarantee.</li>
+      <li>The area around the nest (<code>NNN</code>) is always clear, however dense the walls; a nest sealed in by walls is an experiment over at tick 0.</li>
+      <li>Food comes in clusters, not uniform noise — like real food sources, which is what will make "remembering where food is" meaningful in M1.5.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>3 · แนวคิดหลัก <span class="en">Core ideas</span></h2>
+
+<h3>3.1 · โลกสองชั้น: ประเภท กับ ปริมาณ <span class="en">Two layers: category and quantity</span></h3>
+<div class="cmd">
+  <div class="label">the same 5×3 patch, two arrays</div>
+<pre class="out"><code>  terrain (int8)  "what is it?"        food (int32)  "how much?"
+  ┌───┬───┬───┬───┬───┐                ┌───┬───┬───┬───┬───┐
+  │ 0 │ 1 │ 0 │ 0 │ 2 │                │ 0 │ 0 │ 3 │ 1 │ 0 │
+  ├───┼───┼───┼───┼───┤                ├───┼───┼───┼───┼───┤
+  │ 0 │ 0 │ 1 │ 0 │ 2 │                │ 2 │ 0 │ 0 │ 0 │ 0 │
+  ├───┼───┼───┼───┼───┤                ├───┼───┼───┼───┼───┤
+  │ 1 │ 0 │ 0 │ 0 │ 2 │                │ 0 │ 0 │ 0 │ 0 │ 0 │
+  └───┴───┴───┴───┴───┘                └───┴───┴───┴───┴───┘
+   0 = EMPTY  1 = OBSTACLE  2 = NEST</code></pre>
+</div>
+<div class="bi">
+  <div class="th">
+    <p>ทำไมไม่รวมเป็นชั้นเดียว เช่น "ค่า 3 = มีอาหาร"? เพราะสองสิ่งนี้ตอบคำถามต่างกันและ<em>เปลี่ยนด้วยความถี่ต่างกัน</em>: กำแพงแทบไม่เปลี่ยน แต่อาหารเปลี่ยนทุกครั้งที่มดหยิบ ถ้ารวมกัน ช่องที่มีอาหาร 3 หน่วยกับช่องรังจะต้องแย่งเลขกัน และ Phase 2 ที่จะเพิ่ม <strong>pheromone เป็นชั้นที่สาม</strong> ก็ทำได้ทันทีโดยไม่ต้องรื้อ</p>
+    <p><strong>ทำไม int8 กับ int32:</strong> terrain มีแค่ไม่กี่ประเภท 1 byte ต่อช่องพอ (10,000 ช่อง = 10 KB) ส่วนอาหารอาจกองหลายร้อยหน่วยในช่องเดียว int8 จะล้นที่ 127 แล้ววนกลับเป็นค่าติดลบ — <a href="../Reference/debugging.html">กับดัก dtype ล้น</a></p>
+  </div>
+  <div class="en">
+    <p>Why not one layer, say "value 3 = food"? Because the two answer different questions and <em>change at different rates</em>: walls almost never change, food changes every pickup. Merged, "3 units of food" and "nest" would fight over the same number — and when Phase 2 adds <strong>pheromones as a third layer</strong>, it slots straight in.</p>
+    <p><strong>Why int8 and int32:</strong> terrain has a handful of categories, so one byte per cell suffices (10,000 cells = 10 KB). Food may pile up in the hundreds on one cell; int8 overflows at 127 and wraps negative — the <a href="../Reference/debugging.html">dtype overflow trap</a>.</p>
+  </div>
+</div>
+
+<h3>3.2 · พิกัด: [y, x] ในหน่วยความจำ (x, y) ในภาษาคน <span class="en">[y, x] in memory, (x, y) in conversation</span></h3>
+<div class="bi">
+  <div class="th"><p>NumPy เรียงแบบ "แถวก่อน คอลัมน์ทีหลัง" ส่วนคนพูดว่า "x = 30, y = 20" สองอย่างนี้ตรงข้ามกัน และเป็นต้นเหตุบั๊กอันดับต้น ๆ ของงาน grid เราจึงตั้งกฎใน <a href="../../decisions/0001-grid-indexing.md">ADR 0001</a>: <strong>method ทุกตัวรับ (x, y) และการแปลงเกิดในไฟล์ <code>grid.py</code> ที่เดียว</strong> ถ้าคุณอ่านโค้ดแล้วเจอ <code>terrain[a, b]</code> ให้อ่านว่า <code>[y, x]</code> เสมอ</p></div>
+  <div class="en"><p>NumPy is row-major ("row first"), while people say "x = 30, y = 20" — opposite orders and a top cause of grid bugs. <a href="../../decisions/0001-grid-indexing.md">ADR 0001</a> sets the rule: <strong>every method takes (x, y), and the conversion lives in <code>grid.py</code> alone</strong>. Reading code, any <code>terrain[a, b]</code> means <code>[y, x]</code>.</p></div>
+</div>
+
+<h3>3.3 · การสร้างโลกเป็นสายพาน มีลำดับตายตัว <span class="en">World generation is an ordered pipeline</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>ห้าขั้นตอน แต่ละขั้นอ่านเฉพาะผลของขั้นก่อนหน้า (ดูโค้ดระบายสีในหัวข้อ 5)</p>
+    <ol>
+      <li><strong>กำแพง</strong> — ทอยลูกเต๋าทุกช่อง ถ้าต่ำกว่า density ก็เป็นกำแพง</li>
+      <li><strong>เคลียร์</strong> — ลบกำแพงในรัศมี 3 รอบรัง</li>
+      <li><strong>รัง</strong> — วาง 3×3</li>
+      <li><strong>ตรวจการเข้าถึง</strong> — flood fill จากรังว่าเดินไปถึงช่องไหนได้บ้าง</li>
+      <li><strong>อาหาร</strong> — วางเฉพาะช่องที่ไปถึงได้</li>
+    </ol>
+    <p><strong>ข้อสังเกตเรื่อง determinism:</strong> โลกถูกสร้างจากสายสุ่มเดียวกับที่ simulation ใช้ และเป็นผู้ใช้คนแรกของสาย ดังนั้น <em>ลำดับการดึงเลขสุ่มคือส่วนหนึ่งของการออกแบบ</em> ถ้าวันหนึ่งเพิ่มขั้นตอนที่ใช้เลขสุ่มแทรกเข้าไปตรงกลาง ทุกอย่างหลังจากนั้นจะเปลี่ยน — โลกทุกใบที่เคยบันทึกไว้จะ reproduce ไม่ได้อีก เพราะเหตุนี้ hash จาก M1.1 (<code>c09368…</code>) จึงเปลี่ยนเป็น <code>06ed13…</code> ในบทนี้ และเป็นเรื่องที่ถูกต้อง</p>
+  </div>
+  <div class="en">
+    <p>Five steps, each reading only what earlier steps produced (colour-coded in section 5):</p>
+    <ol>
+      <li><strong>Walls</strong> — roll a die per cell; below the density, it's a wall.</li>
+      <li><strong>Clear</strong> — remove walls within radius 3 of the nest.</li>
+      <li><strong>Nest</strong> — place a 3×3 block.</li>
+      <li><strong>Reachability</strong> — flood fill from the nest.</li>
+      <li><strong>Food</strong> — only on reachable cells.</li>
+    </ol>
+    <p><strong>A determinism note:</strong> the world is built from the simulation's own random stream and is its first consumer. So <em>the order of random draws is part of the design</em>: insert a new random step in the middle one day and everything after shifts — every recorded world becomes irreproducible. That is why the M1.1 hash (<code>c09368…</code>) became <code>06ed13…</code> in this chapter, which is correct.</p>
+  </div>
+</div>
+
+<h3>3.4 · Flood fill — และทำไมมันสำคัญกับ M1.4 <span class="en">Flood fill — and why it matters for M1.4</span></h3>
+<div class="cmd">
+  <div class="label">breadth-first search, conceptually</div>
+<pre class="out"><code>  start: put the nest in a queue, mark it seen
+  loop:  take the oldest cell from the queue
+         for each of its 4 neighbours (up, down, left, right):
+             if walkable and not yet seen: mark seen, add to queue
+  end:   every "seen" cell is reachable
+
+     wave 0      wave 1      wave 2      wave 3
+     . . . .     . . . .     . . 2 .     . 3 2 3
+     . N . .  →  . N 1 .  →  . N 1 2  →  3 N 1 2     # walls stop the wave
+     . . # .     . 1 # .     2 1 # .     2 1 # 3</code></pre>
+</div>
+<div class="bi">
+  <div class="th"><p>นี่คือ <strong>Breadth-First Search (BFS)</strong> — แผ่ออกเป็นคลื่นทีละชั้นจากจุดเริ่ม ตอนนี้เราใช้แค่ตอบว่า "ไปถึงไหม" แต่ใน M1.4 มันคือ <strong>บรรพบุรุษของ A*</strong> โดยตรง: A* = BFS + คิวที่จัดลำดับความสำคัญ + การเดาว่าเหลืออีกไกลแค่ไหน (heuristic) ถ้าเข้าใจภาพคลื่นข้างบน คุณเข้าใจครึ่งหนึ่งของ A* แล้ว</p></div>
+  <div class="en"><p>This is <strong>Breadth-First Search (BFS)</strong> — spreading out wave by wave from the start. Today it only answers "reachable or not", but in M1.4 it is the <strong>direct ancestor of A*</strong>: A* = BFS + a priority queue + a guess of the remaining distance (a heuristic). Understand the wave picture above and you understand half of A*.</p></div>
+</div>
+
+<h3>3.5 · กฎอนุรักษ์อาหาร เริ่มทำงานแล้ว <span class="en">The food-conservation law is now live</span></h3>
+<div class="bi">
+  <div class="th"><p><code>อาหารในโลก + ที่มดแบก + ในคลัง = ค่าคงที่</code> ตอนนี้ยังไม่มีใครแบกหรือเก็บ จึงมีแค่เทอมแรก เมื่อเปิด <code>check_invariants = true</code> engine จะตรวจทุก tick ถ้าอาหารหายไปโดยไม่มีใครถือ จะระเบิดทันทีพร้อมบอก tick และจำนวนที่หาย (มี test ที่จงใจทำอาหารหายเพื่อพิสูจน์ว่าจับได้) — <a href="../Reference/debugging.html">Debugging ชั้นที่ 1</a></p></div>
+  <div class="en"><p><code>world + carried + stored = constant</code>. Nobody carries or stores yet, so only the first term exists. With <code>check_invariants = true</code> the engine checks every tick; if food disappears with nobody holding it, it fails immediately, naming the tick and the shortfall. A test deliberately makes food vanish to prove it's caught — <a href="../Reference/debugging.html">Debugging, layer 1</a>.</p></div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>4 · การตัดสินใจในบทนี้ <span class="en">Decisions made in this milestone</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>เรื่อง <span class="en">Decision</span></th><th>เลือก <span class="en">Chosen</span></th><th>เหตุผล <span class="en">Why</span></th><th>ขนาด <span class="en">Size</span></th></tr>
+  <tr><td>config ต้องระบุครบทุกฟิลด์<span class="en">Config files must be complete</span></td><td><strong>B</strong> — โดยคุณ<span class="en">by you</span></td><td>ไฟล์ config คือบันทึกการทดลอง<span class="en">A config file is the lab record</span></td><td>ใหญ่ · big ✅</td></tr>
+  <tr><td>โครงสร้างข้อมูลโลก<span class="en">World data layout</span></td><td>2 ชั้น NumPy<span class="en">Two NumPy layers</span></td><td>ประเภทกับปริมาณเปลี่ยนต่างกัน, เพิ่มชั้น pheromone ได้ง่าย<span class="en">Different change rates; pheromones slot in later</span></td><td>เล็ก · small</td></tr>
+  <tr><td>ลำดับพิกัด<span class="en">Coordinate order</span></td><td>[y,x] ภายใน (x,y) ภายนอก<span class="en">[y,x] inside, (x,y) outside</span></td><td><a href="../../decisions/0001-grid-indexing.md">ADR 0001</a></td><td>เล็ก · small</td></tr>
+  <tr><td>อาหารที่ไปไม่ถึง<span class="en">Unreachable food</span></td><td>วางเฉพาะที่ไปถึง ไม่เจาะกำแพง<span class="en">Place only where reachable; don't carve walls</span></td><td>รักษาความหนาแน่นกำแพงตาม config — <a href="../../decisions/0002-food-only-on-reachable-cells.md">ADR 0002</a><span class="en">Keeps wall density exactly as configured</span></td><td>กลาง · medium</td></tr>
+  <tr><td>ขนาดรัง / รัศมีเคลียร์<span class="en">Nest size / clear radius</span></td><td>3×3 / 3 ช่อง<span class="en">3×3 / 3 cells</span></td><td>เล็กพอจะไม่กินแผนที่ ใหญ่พอให้มด 200 ตัวเข้าออกได้<span class="en">Small enough not to dominate, big enough for 200 ants to pass</span></td><td>เล็ก · small</td></tr>
+  <tr><td>ตำแหน่งกองอาหาร<span class="en">Food cluster placement</span></td><td>ไกลจากรังอย่างน้อย 1/5 ของแผนที่<span class="en">At least 1/5 of the map from the nest</span></td><td>บังคับให้ต้องเดินทางจริง ไม่ใช่หยิบหน้าบ้าน<span class="en">Forces a real journey</span></td><td>เล็ก · small</td></tr>
+  <tr><td>การเชื่อมต่อของ flood fill<span class="en">Flood-fill connectivity</span></td><td>4 ทิศ<span class="en">4-way</span></td><td>เข้มกว่า 8 ทิศ — ถ้าไปถึงด้วย 4 ทิศได้ ก็ไปถึงด้วย 8 ทิศได้แน่นอน จึงปลอดภัยไม่ว่า M1.3 จะเลือกแบบไหน<span class="en">Stricter than 8-way: 4-way reachable implies 8-way reachable, so it's safe whatever M1.3 picks</span></td><td>เล็ก · small</td></tr>
+  <tr><td><strong>เพดานความหนาแน่นกำแพง</strong><span class="en"><strong>Wall-density ceiling</strong></span></td><td>✅ <strong>B</strong> — เพดาน 0.35 โดยคุณ<span class="en">✅ <strong>B</strong> — cap at 0.35, by you</span></td><td>อยู่ต่ำกว่าจุดเปลี่ยน — <a href="../../decisions/0003-obstacle-density-cap.md">ADR 0003</a><span class="en">Stays below the tipping point</span></td><td><strong>ใหญ่ · big</strong></td></tr>
+  <tr><td>spatial index<span class="en">Spatial index</span></td><td>เลื่อนไป M1.3<span class="en">Moved to M1.3</span></td><td>ยังไม่มีมดให้ index — สร้างตอนนี้คือซับซ้อนก่อนเวลา<span class="en">No ants to index yet; building it now is premature</span></td><td>เล็ก · small</td></tr>
+</table>
+</div>
+
+<div class="box warn">
+  <span class="tag">เรื่องใหญ่ที่จะถามใน M1.3 <span class="en">A big decision coming in M1.3</span></span>
+  <div class="bi">
+    <div class="th"><p>มดเดินได้ <strong>4 ทิศ หรือ 8 ทิศ</strong> (รวมแนวทแยง)? เรื่องนี้กระทบรูปร่างเส้นทาง ความเร็วในการหาอาหาร และวิธีคำนวณระยะทางของ A* — ผมจะเสนอทางเลือกพร้อม trade-off ตอนเริ่ม M1.3</p></div>
+    <div class="en"><p>Do ants move in <strong>4 directions or 8</strong> (including diagonals)? It shapes paths, foraging speed, and how A* measures distance. I'll present options and trade-offs when M1.3 starts.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>5 · แผนที่โค้ด <span class="en">Code map</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>ไฟล์ <span class="en">File</span></th><th>หน้าที่ <span class="en">Responsibility</span></th><th>สถานะ <span class="en">Status</span></th></tr>
+  <tr><td><code>world/grid.py</code></td><td><code>World</code>: เก็บสองชั้น ตอบคำถาม "เดินได้ไหม / มีอาหารเท่าไหร่ / ไปถึงไหม" และหยิบอาหาร<span class="en"><code>World</code>: holds both layers; answers walkable / food / reachable; removes food</span></td><td>ใหม่ · new</td></tr>
+  <tr><td><code>world/generator.py</code></td><td>สายพาน 5 ขั้นสร้างโลกจาก config + เลขสุ่ม<span class="en">The five-step pipeline: config + randomness → World</span></td><td>ใหม่ · new</td></tr>
+  <tr><td><code>core/engine.py</code></td><td>สร้างโลกตอนเริ่ม, ใส่โลกใน hash, ตรวจกฎอนุรักษ์, ส่ง metric <code>food_in_world</code><span class="en">Builds the world at start; hashes it; checks conservation; emits <code>food_in_world</code></span></td><td>เพิ่ม · extended</td></tr>
+  <tr><td><code>config/loader.py</code></td><td>ปฏิเสธไฟล์ที่ขาดฟิลด์ พร้อมบอกชื่อ (การตัดสินใจ B)<span class="en">Rejects files missing any field, by name (decision B)</span></td><td>เพิ่ม · extended</td></tr>
+  <tr><td><code>scripts/show_world.py</code></td><td>พิมพ์แผนที่เป็นตัวอักษร — ไม่ใช่ส่วนหนึ่งของ simulation เป็นเครื่องมือสังเกต<span class="en">Prints the map as text — an observation tool, not part of the simulation</span></td><td>ใหม่ · new</td></tr>
+  <tr><td><code>docs/decisions/</code></td><td>ADR 0001 (พิกัด), 0002 (อาหารที่ไปถึง)<span class="en">ADR 0001 (coordinates), 0002 (reachable food)</span></td><td>ใหม่ · new</td></tr>
+</table>
+</div>
+
+<div class="bi">
+  <div class="th"><p><strong>ฝึกอ่านโค้ด:</strong> เปิดกล่องข้างล่าง สีคือ 5 ขั้นของสายพานในหัวข้อ 3.3 ลองหาว่า (1) บรรทัดไหนที่ใช้ <code>obstacle_density</code> (2) ขั้นไหนที่ทำให้อาหารไม่มีทางอยู่ในพื้นที่ที่ถูกล้อม (3) ทำไมขั้น 2 ต้องมาก่อนขั้น 4</p></div>
+  <div class="en"><p><strong>Reading practice:</strong> the colours are the five pipeline steps from 3.3. Find (1) the line that uses <code>obstacle_density</code>, (2) the step that makes walled-in food impossible, (3) why step 2 must precede step 4.</p></div>
+</div>
+
+<div class="legend">
+  <span><i class="c1"></i> 1 · walls</span>
+  <span><i class="c2"></i> 2 · clear</span>
+  <span><i class="c3"></i> 3 · nest</span>
+  <span><i class="c4"></i> 4 · reachability</span>
+  <span><i class="c5"></i> 5 · food</span>
+</div>
+
+<details class="filepreview">
+  <summary>src/antkingdom/world/generator.py — generate_world()<span class="hint">เปิดอ่าน · expand to read</span></summary>
+  <div class="inner">
+  <div class="cmd">
+<pre class="staged"><span class="stage" data-label=""><code>def generate_world(cfg: WorldConfig, gen: Generator) -> World:
+    width, height = cfg.width, cfg.height
+    nx, ny = cfg.nest_position
+
+</code></span><span class="stage s1" data-label="1"><code>    # 1. obstacles: one random number per cell; below the density -> wall
+    terrain = np.where(
+        gen.random((height, width)) &lt; cfg.obstacle_density,
+        np.int8(TileType.OBSTACLE),
+        np.int8(TileType.EMPTY),
+    ).astype(np.int8)
+
+</code></span><span class="stage s2" data-label="2"><code>    # 2. clearing: no walls within CLEAR_RADIUS of the nest centre
+    terrain[_square(nx, ny, CLEAR_RADIUS, width, height)] = TileType.EMPTY
+
+</code></span><span class="stage s3" data-label="3"><code>    # 3. nest: a 3x3 block
+    terrain[_square(nx, ny, NEST_RADIUS, width, height)] = TileType.NEST
+
+    food = np.zeros((height, width), dtype=np.int32)
+    world = World(terrain, food, (nx, ny))
+
+</code></span><span class="stage s4" data-label="4"><code>    # 4. reachable floor that is not nest — the only legal food spots
+    candidates = world.reachable_from(nx, ny) &amp; (terrain == TileType.EMPTY)
+
+</code></span><span class="stage s5" data-label="5"><code>    # 5. food clusters, placed only on candidates
+    _place_food(world, candidates, cfg, gen)
+    return world</code></span></pre>
+  </div>
+  <div class="bi">
+    <div class="th"><p>ขั้น 2 ต้องมาก่อนขั้น 4 เพราะ flood fill เริ่มจากรัง ถ้ากำแพงยังล้อมรังอยู่ คลื่นจะออกไปไม่ได้เลย และจะไม่มีช่องไหนวางอาหารได้ — <strong>ลำดับในสายพานคือความถูกต้อง ไม่ใช่ความสวยงาม</strong></p></div>
+    <div class="en"><p>Step 2 must precede step 4 because the flood fill starts at the nest. If walls still surrounded it, the wave couldn't escape and no cell would qualify for food. <strong>Pipeline order is correctness, not style.</strong></p></div>
+  </div>
+  </div>
+</details>
+
+<!-- ==================================================================== -->
+<h2>6 · การค้นพบระหว่างทำ: จุดเปลี่ยนสถานะ <span class="en">A discovery: the tipping point</span></h2>
+
+<div class="bi">
+  <div class="th"><p>ตอนตรวจการทดลองในบทนี้ ผมพบว่าความหนาแน่นของกำแพงไม่ได้ส่งผลแบบค่อยเป็นค่อยไป จึงวัดเพิ่ม: สร้างโลก 100×100 ที่ density ต่าง ๆ ค่าละ 10 seed แล้วนับว่าพื้นกี่เปอร์เซ็นต์ที่รังเดินไปถึง</p></div>
+  <div class="en"><p>While verifying this chapter's experiments, I noticed wall density does not act gradually, so I measured: 100×100 worlds at several densities, 10 seeds each, counting what percentage of floor the nest can reach.</p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">reachable floor vs wall density — mean (worst) over 10 seeds</div>
+<pre class="out"><code>  walls   reachable floor
+  0.10    100.0%  (99.9%)   ██████████████████████████████
+  0.20     99.7%  (99.5%)   ██████████████████████████████
+  0.30     97.7%  (96.9%)   █████████████████████████████
+  0.35     93.0%  (88.0%)   ████████████████████████████
+  0.38     82.6%  (64.9%)   █████████████████████████
+  0.40     52.6%  (40.7%)   ████████████████            &lt;-- collapse
+  0.42     30.9%  (13.1%)   █████████
+  0.45     13.7%   (1.7%)   ████
+  0.50      4.0%   (1.7%)   █
+  0.60      2.2%   (1.4%)   █</code></pre>
+</div>
+
+<div class="bi">
+  <div class="th">
+    <p>ระหว่าง 0.35 กับ 0.42 การเข้าถึงดิ่งจาก 93% เหลือ 31% — กำแพงเพิ่มแค่ 7% แต่โลกเปลี่ยนจาก "เชื่อมกันทั้งผืน" เป็น "เกาะเล็กเกาะน้อย" ปรากฏการณ์นี้มีชื่อว่า <strong>percolation</strong> และจุดเปลี่ยนเรียกว่า <strong>percolation threshold</strong> ซึ่งทางทฤษฎีสำหรับ grid 4 ทิศอยู่ที่ราว 0.41 ตรงกับที่เราวัดได้</p>
+    <p><strong>ทำไมเรื่องนี้สำคัญต่อคุณในฐานะนักวิจัย:</strong> ระบบที่ซับซ้อน (รวมถึงอาณานิคมมด และการ train RL) มักมีจุดเปลี่ยนแบบนี้ซ่อนอยู่ ปรับพารามิเตอร์ทีละนิดแล้วไม่เห็นผล จนถึงจุดหนึ่งที่ทุกอย่างเปลี่ยนทันที ถ้าไม่รู้ว่ามีจุดนี้ คุณจะตีความผลการทดลองผิด เช่น เห็นมดเก็บอาหารได้เร็วขึ้นที่กำแพง 50% แล้วคิดว่ามดฉลาดขึ้น ทั้งที่จริงคืออาหารถูกบีบมาอยู่หน้ารังเพราะแผนที่แตกเป็นชิ้น</p>
+  </div>
+  <div class="en">
+    <p>Between 0.35 and 0.42, reachability plunges from 93% to 31% — 7% more walls turns one connected landmass into scattered islands. The phenomenon is called <strong>percolation</strong>, and the tipping point the <strong>percolation threshold</strong>; for a 4-connected grid theory puts it near 0.41, matching what we measured.</p>
+    <p><strong>Why this matters to you as a researcher:</strong> complex systems — ant colonies and RL training included — often hide tipping points like this. Nudge a parameter and nothing happens, until suddenly everything does. Unaware of it, you misread results: ants collecting faster at 50% walls looks like smarter ants, when in fact the map shattered and food was squeezed up against the nest.</p>
+  </div>
+</div>
+
+<h3>เรื่องใหญ่ที่ต้องตัดสิน: เพดานความหนาแน่นกำแพง <span class="en">Big decision: the wall-density ceiling</span></h3>
+<div class="tablewrap">
+<table>
+  <tr><th>ทางเลือก <span class="en">Option</span></th><th>ข้อดี <span class="en">Pros</span></th><th>ข้อเสีย <span class="en">Cons</span></th></tr>
+  <tr><td><strong>A · คงเพดาน 0.6</strong><span class="en">Keep the 0.6 cap</span></td><td>ทดลองที่ความหนาแน่นสูงได้ถ้าต้องการศึกษาโลกที่แตกเป็นชิ้น<span class="en">Fragmented worlds remain available to study</span></td><td>ตั้งค่าเกิน 0.38 โดยไม่รู้ตัวแล้วได้การทดลองที่ไร้ความหมาย<span class="en">Easy to wander past 0.38 into meaningless experiments</span></td></tr>
+  <tr><td><strong>B · ลดเพดานเป็น 0.35</strong><span class="en">Lower the cap to 0.35</span></td><td>ทุกค่าที่ config ยอมรับให้โลกที่เชื่อมกันอย่างน้อย 88% ในทุก seed ที่วัด กฎอยู่ใน config มองเห็นได้<span class="en">Every accepted value gives ≥ 88% connected floor on every measured seed; the rule is visible in config</span></td><td>ถ้าวันหนึ่งอยากศึกษาโลกแตกเป็นชิ้น ต้องกลับมาเปิดเพดาน<span class="en">Studying fragmented worlds later means reopening the cap</span></td></tr>
+  <tr><td><strong>C · คง 0.6 แต่ตรวจตอนสร้างโลกว่าเข้าถึงได้ ≥ 80%</strong><span class="en">Keep 0.6, but reject worlds with &lt; 80% reachable floor</span></td><td>วัดจากผลจริง ไม่ใช่ตัวเลขที่ตั้ง<span class="en">Judges the actual outcome, not the input</span></td><td>ที่ 0.38 บาง seed ผ่าน บาง seed พัง — การทดลองชุดเดียวกันจะล้มแบบสุ่ม<span class="en">At 0.38 some seeds pass and some crash — one experiment fails at random</span></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th"><p><strong>✅ คุณเลือก B</strong> (ผมแนะนำเช่นกัน) — เรียบง่าย ขอบเขตอยู่ใน config ที่มองเห็นได้ ทุก seed ทำงานเหมือนกัน และ Phase 1–4 ไม่มีเหตุผลที่จะต้องการโลกที่แตกเป็นชิ้น ถ้าวันหนึ่งต้องการก็เปิดเพดานพร้อมเขียน ADR ได้ บันทึกไว้ที่ <a href="../../decisions/0003-obstacle-density-cap.md">ADR 0003</a></p></div>
+  <div class="en"><p><strong>✅ You chose B</strong> (also my recommendation) — simple, the bound lives visibly in config, every seed behaves alike, and Phases 1–4 have no reason to want shattered worlds. If that ever changes, reopen the cap with an ADR. Recorded as <a href="../../decisions/0003-obstacle-density-cap.md">ADR 0003</a>.</p></div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>7 · test บอกอะไร — ภาษาคน <span class="en">What the tests promise</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th>สัญญา <span class="en">Promise</span></th><th>tests</th></tr>
+  <tr><td>ขนาดและชนิดข้อมูลตรงตาม config, แถวมาก่อนคอลัมน์<span class="en">Size and dtypes follow config; rows first</span></td><td>1</td></tr>
+  <tr><td>seed เดิม → โลกเดิมทุกช่อง seed ต่าง → โลกต่าง<span class="en">Same seed → identical world; different seed → different</span></td><td>2</td></tr>
+  <tr><td>รัง 3×3 อยู่ตรงที่กำหนด รอบรังไม่มีกำแพงแม้ density สูงสุด รังที่ขอบแผนที่ถูกตัดขอบแทนที่จะพัง<span class="en">3×3 nest in place; clear surroundings even at max density; edge nests are clipped, not crashing</span></td><td>3</td></tr>
+  <tr><td>ความหนาแน่นกำแพงใกล้ค่าที่ตั้ง (±2%), 0 แปลว่าไม่มีเลย, และ<strong>เกิน 0.35 ถูกปฏิเสธ</strong> (ADR 0003)<span class="en">Wall density within ±2% of config; 0 means none; <strong>above 0.35 rejected</strong> (ADR 0003)</span></td><td>3</td></tr>
+  <tr><td>อาหารรวมเท่ากับ clusters × ต่อ cluster, ไม่อยู่บนกำแพงหรือรัง<span class="en">Total food = clusters × per cluster; never on walls or nest</span></td><td>2</td></tr>
+  <tr><td><strong>อาหารทุกช่องไปถึงได้จากรัง</strong> — ตรวจ 20 seed ที่เพดาน 35% เทียบกับ flood fill อีกตัวที่เขียนแยก (oracle)<span class="en"><strong>All food reachable from the nest</strong> — 20 seeds at the 35% cap, checked against an independent flood fill (oracle)</span></td><td>21</td></tr>
+  <tr><td>โลกเล็กและแน่นยังสร้างได้<span class="en">Tiny crowded worlds still generate</span></td><td>1</td></tr>
+  <tr><td>หยิบอาหารได้เท่าที่มีจริง ไม่ติดลบ และบอกว่าได้ไปกี่หน่วย<span class="en">Taking food returns what was actually taken; never negative</span></td><td>2</td></tr>
+  <tr><td>นอกแผนที่เดินไม่ได้และไม่มีอาหาร ข้อมูลผิดรูปถูกปฏิเสธ<span class="en">Out of bounds is never walkable; malformed layers rejected</span></td><td>2</td></tr>
+  <tr><td>seed กำหนดแผนที่ด้วย, hash เปลี่ยนเมื่อโลกเปลี่ยน<span class="en">The seed fixes the map; the hash changes when the world does</span></td><td>2</td></tr>
+  <tr><td>กฎอนุรักษ์: รันปกติผ่าน, อาหารหายเองถูกจับได้<span class="en">Conservation: clean runs pass; vanishing food is caught</span></td><td>2</td></tr>
+  <tr><td>ไฟล์ config ที่ขาดฟิลด์หรือขาดทั้ง section ถูกปฏิเสธพร้อมชื่อ, ค่า default ยังใช้ได้ในโค้ด<span class="en">Config files missing a field or section are rejected by name; defaults still work in code</span></td><td>3</td></tr>
+  <tr><td><strong>กฎสถาปัตยกรรมใหม่:</strong> <code>world/</code> ห้าม import มด, behavior, engine หรือ render<span class="en"><strong>New architecture rule:</strong> <code>world/</code> may not import ants, behaviour, engine or render</span></td><td>1</td></tr>
+</table>
+</div>
+
+<div class="bi">
+  <div class="th"><p><strong>เทคนิค oracle test</strong> ที่ใช้ในแถวที่ 6 ควรจำไว้: เขียน flood fill ตัวที่สองแบบง่ายที่สุดเท่าที่ทำได้ไว้ใน test แล้วเทียบกับตัวจริง ถ้าสองตัวที่เขียนแยกกันให้ผลเหมือนกันทุกครั้ง โอกาสที่จะผิดเหมือนกันโดยบังเอิญต่ำมาก — เราจะใช้เทคนิคเดียวกันกับ A* ใน M1.4</p></div>
+  <div class="en"><p>Remember the <strong>oracle test</strong> technique from row 6: write a second, deliberately naive flood fill inside the test and compare. When two independently written versions always agree, the odds they're wrong in the same way are tiny. We'll do the same for A* in M1.4.</p></div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>8 · ทดลองด้วยตัวเอง <span class="en">Try it yourself</span></h2>
+
+<div class="step">
+  <h3><span class="num">1</span> ดูโลกเริ่มต้น <span class="en">&nbsp;· Look at the default world</span></h3>
+  <div class="cmd"><div class="label">PowerShell — widen the terminal to at least 100 columns</div>
+<pre><code>uv run python scripts/show_world.py</code></pre></div>
+  <div class="cmd"><div class="label">last line, expected</div>
+<pre class="out"><code>seed=42  size=100x100  walls=8.0%  food=200 units on 95 cells  sealed-off floor=1</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>หากองอาหารให้ครบ 5 กอง และสังเกตว่าทุกกองอยู่ห่างจากรังพอสมควร กำแพง 8% ทำให้มีพื้นที่ถูกล้อมแค่ 1 ช่อง</p></div>
+    <div class="en"><p>Find all five food clusters and notice each sits well away from the nest. At 8% walls only one floor cell is sealed off.</p></div>
+  </div>
+</div>
+
+<div class="step">
+  <h3><span class="num">2</span> เปลี่ยน seed <span class="en">&nbsp;· Change the seed</span></h3>
+  <div class="cmd"><div class="label">PowerShell</div>
+<pre><code>uv run python scripts/show_world.py --seed 7
+uv run python scripts/show_world.py --seed 7
+uv run python scripts/show_world.py --seed 8</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>สองครั้งแรกต้องเหมือนกันทุกตัวอักษร ครั้งที่สามต่างออกไปทั้งแผนที่</p></div>
+    <div class="en"><p>The first two must match character for character; the third is a different map entirely.</p></div>
+  </div>
+</div>
+
+<div class="step">
+    <h3><span class="num">3</span> เดินไปที่เพดาน แล้วลองข้าม <span class="en">&nbsp;· Walk up to the cap, then try to cross it</span></h3>
+  <div class="bi">
+    <div class="th"><p>แก้ <code>obstacle_density</code> ใน <code>configs/default.toml</code> เป็น <code>0.30</code> แล้ว <code>0.35</code> รันข้อ 1 ทุกครั้ง ดูตัวเลข <code>sealed-off floor</code> ที่บรรทัดสุดท้าย — ที่ 0.35 จะเห็นเขต <code>,</code> หลายจุด แต่อาหารไม่เคยอยู่ในนั้น จากนั้นลอง <code>0.40</code> — ระบบจะ<strong>ปฏิเสธทันที</strong> สิ่งที่เราค้นพบในหัวข้อ 6 กลายเป็นกฎที่ระบบบังคับใช้เองแล้ว แล้ว<strong>แก้กลับเป็น 0.08</strong></p></div>
+    <div class="en"><p>Set <code>obstacle_density</code> in <code>configs/default.toml</code> to <code>0.30</code>, then <code>0.35</code>, re-running step 1 and watching <code>sealed-off floor</code>. At 0.35 several <code>,</code> zones appear, never with food in them. Then try <code>0.40</code> — the system <strong>refuses immediately</strong>. The section 6 discovery is now a rule the system enforces on its own. Then <strong>set it back to 0.08</strong>.</p></div>
+  </div>
+  <div class="cmd"><div class="label">expected (seed 42)</div>
+<pre class="out"><code>0.35 → walls=35.2%  food=200 units on 78 cells  sealed-off floor=474
+0.40 → obstacle_density
+         Input should be less than or equal to 0.35</code></pre></div>
+</div>
+
+<div class="step">
+  <h3><span class="num">4</span> ทดสอบการตัดสินใจ B <span class="en">&nbsp;· Test decision B</span></h3>
+  <div class="bi">
+    <div class="th"><p>ลบบรรทัด <code>return_energy_ratio</code> ออกจาก config แล้วรันข้อ 1 — ครั้งนี้ระบบจะปฏิเสธพร้อมบอกชื่อ <code>colony.return_energy_ratio</code> นี่คือบั๊กจากกรณีศึกษาใน M1.1 ที่ตอนนั้นผ่านไปเงียบ ๆ แล้วใส่บรรทัดกลับ</p></div>
+    <div class="en"><p>Delete the <code>return_energy_ratio</code> line and re-run step 1. This time the system refuses and names <code>colony.return_energy_ratio</code> — the very bug from the M1.1 case study that once slipped through silently. Then restore the line.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>9 · คำถามเช็คความเข้าใจ <span class="en">Check your understanding</span></h2>
+
+<details class="filepreview">
+  <summary>Q1 · ทำไมไม่เก็บอาหารเป็นค่าพิเศษในชั้น terrain เดียว?<span class="hint">Why not store food as a special terrain value?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>เพราะอาหารเป็น<em>ปริมาณ</em> ไม่ใช่<em>ประเภท</em> และเปลี่ยนบ่อยกว่ามาก ช่องหนึ่งอาจมีอาหาร 0–หลายร้อยหน่วย ถ้าใส่ในชั้นเดียวกับประเภท ค่าจะชนกัน และเพิ่ม pheromone ใน Phase 2 ไม่ได้โดยไม่รื้อ</p></div>
+    <div class="en"><p>Food is a <em>quantity</em>, not a <em>category</em>, and changes far more often. A cell may hold 0 to hundreds of units; sharing the category layer makes values collide, and Phase 2 pheromones couldn't be added without a rewrite.</p></div>
+  </div></div>
+</details>
+
+<details class="filepreview">
+  <summary>Q2 · ถ้าเปลี่ยนไปเจาะกำแพงให้ทะลุแทนการเลือกที่วางอาหาร จะเสียอะไร?<span class="hint">What would carving walls cost us?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ความหนาแน่นกำแพงจริงจะต่ำกว่าที่ config บอก — config จึงไม่ได้บรรยายโลกที่มันสร้างอีกต่อไป ซึ่งขัดกับหลักที่เพิ่งตัดสินใจไปในข้อ B ว่าไฟล์ config คือบันทึกการทดลองที่ต้องเชื่อได้</p></div>
+    <div class="en"><p>Actual wall density would fall below what the config says — the config would no longer describe the world it produced, contradicting decision B: a config file is a trustworthy lab record.</p></div>
+  </div></div>
+</details>
+
+<details class="filepreview">
+  <summary>Q3 · ทำไม hash เปลี่ยนจาก M1.1 ทั้งที่ seed เดิม และนั่นเป็นปัญหาไหม?<span class="hint">Why did the hash change since M1.1 with the same seed?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>สองเหตุผล: hash รวมโลกเข้าไปแล้ว และการสร้างโลกดึงเลขสุ่มไปจำนวนมาก ตำแหน่งของสายสุ่มหลังสร้างจึงต่างจากเดิม ไม่ใช่ปัญหา — สิ่งที่ต้องคงที่คือ "seed เดิม + โค้ดเดิม → ผลเดิม" ไม่ใช่ "ผลเดิมตลอดกาล" แต่เป็นเหตุผลว่าทำไมผลการทดลองต้องบันทึกคู่กับเวอร์ชันของโค้ด (git commit) เสมอ</p></div>
+    <div class="en"><p>Two reasons: the hash now includes the world, and generation consumes many random draws, so the stream position afterwards differs. Not a problem — the guarantee is "same seed + same code → same result", not "same result forever". It is why results must always be recorded alongside the code version (git commit).</p></div>
+  </div></div>
+</details>
+
+<details class="filepreview">
+  <summary>Q4 · <code>take_food</code> คืนจำนวนที่หยิบได้จริง ทำไมไม่คืน True/False?<span class="hint">Why does take_food return a count?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>เพราะใน M1.3 จะมีมดหลายตัวไปถึงช่องเดียวกันใน tick เดียวกัน คนที่มาทีหลังอาจได้น้อยกว่าที่ขอหรือไม่ได้เลย ถ้ามดเชื่อว่าได้ตามที่ขอโดยไม่ดูค่าที่คืนมา อาหารจะงอกขึ้นมาจากอากาศ — และกฎอนุรักษ์จะจับได้ทันที</p></div>
+    <div class="en"><p>In M1.3 several ants reach the same cell in one tick; latecomers may get less, or nothing. An ant that assumes it got what it asked for would conjure food from thin air — which the conservation law would catch immediately.</p></div>
+  </div></div>
+</details>
+
+<details class="filepreview">
+  <summary>Q5 · flood fill เกี่ยวกับ A* อย่างไร?<span class="hint">How is flood fill related to A*?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>A* คือ BFS ที่ฉลาดขึ้น: แทนที่จะแผ่คลื่นออกทุกทิศเท่า ๆ กัน มันใช้คิวที่จัดลำดับ ให้ขยายช่องที่ "น่าจะใกล้เป้าหมายที่สุด" ก่อน โดยใช้การเดาระยะที่เหลือ (heuristic) ผลคือหาเส้นทางเจอโดยสำรวจช่องน้อยกว่ามาก</p></div>
+    <div class="en"><p>A* is a smarter BFS: instead of expanding evenly in all directions, a priority queue expands the cell that looks closest to the goal first, using a guess of the remaining distance (a heuristic). It finds a path while exploring far fewer cells.</p></div>
+  </div></div>
+</details>
+
+<!-- ==================================================================== -->
+<h2>Checkpoint <span class="en">— before M1.3</span></h2>
+<ul class="checklist">
+  <li data-id="m12c1"><input type="checkbox"><span>รัน <code>uv run pytest</code> เห็น 71 passed<span class="en">71 passed</span></span></li>
+  <li data-id="m12c2"><input type="checkbox"><span>ดูแผนที่ด้วย show_world และหากองอาหารครบ 5 กอง<span class="en">Viewed the map and found all five clusters</span></span></li>
+  <li data-id="m12c3"><input type="checkbox"><span>เห็นกำแพง 35% สร้างเขต <code>,</code> โดยไม่มีอาหารอยู่ในนั้น และเห็น 0.40 ถูกปฏิเสธ<span class="en">Saw 35% walls create <code>,</code> zones with no food inside, and 0.40 rejected</span></span></li>
+  <li data-id="m12c4"><input type="checkbox"><span>เห็นการตัดสินใจ B จับฟิลด์ที่หายไปได้<span class="en">Saw decision B catch a missing field</span></span></li>
+  <li data-id="m12c5"><input type="checkbox"><span>อ่าน ADR 0001 และ 0002<span class="en">Read ADR 0001 and 0002</span></span></li>
+  <li data-id="m12c6"><input type="checkbox"><span>ตอบคำถามได้อย่างน้อย 4 ใน 5 ข้อ<span class="en">Answered at least 4 of 5</span></span></li>
+</ul>
+
+<nav class="pager">
+  <a href="01-config-engine.html">← M1.1 Config, RNG, Engine</a>
+  <span style="color:var(--muted)">ถัดไป · Next: M1.3 — Entities และการเคลื่อนที่</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

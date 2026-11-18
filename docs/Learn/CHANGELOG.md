@@ -5,6 +5,85 @@
 
 ---
 
+## [2.1.0] — 2026-11-18
+
+### เพิ่ม / Added
+
+- **StepByStep/02-world-grid.html** — M1.2 ในรูปแบบ "วิธีคิด": โลกสองชั้น, พิกัด [y,x],
+  สายพานสร้างโลก 5 ขั้น (โค้ดระบายสี), flood fill / BFS เป็นพื้นฐานของ A*, กฎอนุรักษ์อาหาร,
+  oracle test, และ **กรณีศึกษา percolation threshold** ที่ค้นพบระหว่างตรวจบทเรียน
+- **docs/decisions/0001-grid-indexing.md**, **0002-food-only-on-reachable-cells.md** — ADR สองฉบับแรก
+- **scripts/show_world.py** — พิมพ์แผนที่เป็นตัวอักษร เพื่อสังเกตโลกก่อนมีกราฟิก
+
+### โค้ด / Code (M1.2 implemented — 70 tests)
+
+- การตัดสินใจ **B**: `load_config` ปฏิเสธไฟล์ที่ขาดฟิลด์ใด ๆ พร้อมบอกชื่อแบบ dotted path
+- `world/grid.py`, `world/generator.py` — โลก, การสร้างโลกแบบ deterministic, การเข้าถึง
+- `core/engine.py` — สร้างโลกตอนเริ่ม, ใส่โลกใน state hash, `check_invariants()`, metric `food_in_world`
+- test ใหม่: 36 (world) + 4 (engine) + 3 (config) + 1 (architecture: `world/` ห้ามรู้จักมด)
+- spatial index ย้ายไป M1.3 (ยังไม่มีมดให้ index)
+
+### เปลี่ยน / Changed
+
+- M1.1: บันทึกว่าผู้เรียนเลือก **B** สำหรับเรื่อง default ของ config
+
+### ตัดสินใจแล้ว / Decided
+
+- **เพดานความหนาแน่นกำแพง = 0.35 (B)** โดยผู้เรียน — ต่ำกว่า percolation threshold (~0.41)
+  บันทึกเป็น **ADR 0003** · `WorldConfig.obstacle_density` เปลี่ยนจาก `le=0.6` เป็น `le=0.35`
+  · test ของโลกย้ายมาตรวจที่ค่าเพดาน 0.35 · เพิ่ม test ว่า 0.36 ถูกปฏิเสธ (รวม **71 tests**)
+- บทเรียน M1.2 ข้อทดลอง 3 เปลี่ยนเป็น "เดินไปที่เพดาน แล้วลองข้าม" — เห็นการค้นพบกลายเป็นกฎที่ระบบบังคับเอง
+
+---
+
+## [2.0.0] — 2026-11-18
+
+### เปลี่ยนแบบ breaking / Breaking change — บทบาทและรูปแบบหลักสูตร
+
+- **Claude เขียนโค้ด ผู้เรียนเป็น architect / researcher** — เป้าหมายคือเข้าใจ AI/ML และ system design
+  ไม่ใช่ความคล่องในการเขียน Python ผู้เรียนต้อง *อ่านโค้ดออก* แต่ไม่ต้องเขียนเอง
+  เรื่องเล็ก Claude ตัดสินเอง เรื่องใหญ่ถามผู้เรียน
+  *Claude implements; the learner is architect/researcher. Code literacy, not authorship.*
+- **รูปแบบบทเรียน A→B→C (v1.4.0) ถูกแทนด้วยรูปแบบ "วิธีคิด" 10 หัวข้อ** — ดู README
+- **StepByStep/01-config-engine.html** เขียนใหม่ทั้งหน้า: ปัญหา → ภาพรวมระบบ → แนวคิด 4 ข้อ →
+  ตารางการตัดสินใจ → แผนที่โค้ด (engine.py ฉบับย่อระบายสี) → กรณีศึกษาจาก config ที่ผู้เรียนเขียนเอง →
+  test เป็นภาษาคน → การทดลอง → คำถาม 5 ข้อ
+
+### โค้ด / Code (M1.1 implemented)
+
+- เขียน `core/engine.py` และ test 4 ไฟล์ — **26 tests ผ่าน** (บทเรียนเดิมเขียนว่า 15 ซึ่งนับผิด)
+- รีวิวและแก้ไฟล์ที่ผู้เรียนเขียน: เพิ่ม `food_per_cluster` ที่หายจาก model, ลบ `from tabnanny import check`,
+  ลบตัวอักษรเกินใน protocols.py, แก้ `target_fps` → `target_tps` และแยกบรรทัด
+  `energy_rest_gain` / `return_energy_ratio` ที่ถูกรวมกันใน `configs/default.toml`
+
+### รอตัดสินใจ / Pending decision
+
+- ฟิลด์ที่ไม่ได้ระบุในไฟล์ config ควรใช้ค่า default หรือไม่ (A / B / C) — ดูบท M1.1 หัวข้อ 6
+
+---
+
+## [1.4.0] — 2026-08-08
+
+### เปลี่ยน / Changed
+
+- **เปลี่ยนรูปแบบบทเรียนที่มีการเขียนโค้ด จาก "ให้โจทย์แล้วปล่อย" เป็น "สอนทีละบรรทัด"**
+  ทุกไฟล์เดินตามจังหวะ **A → B → C**
+  *Coding chapters changed from "here are the TODOs, good luck" to guided teaching. Every file follows an A → B → C rhythm.*
+  - **A · โครงที่ต้องเตรียม** — โครงเปล่าพร้อม `TODO(1)…TODO(n)` เห็นภาพรวมไฟล์ก่อน
+  - **B · เติมทีละ TODO** — บอกว่าใส่ตรงไหน ใส่อะไร (โค้ดจริง) และ *ทำไมต้องเป็นแบบนั้น*
+  - **C · ไฟล์สมบูรณ์** — กล่อง collapse/expand แสดงทั้งไฟล์ **ระบายสีตามลำดับที่สร้าง** พร้อม legend
+- **StepByStep/01-config-engine.html** — เขียนใหม่ทั้งหน้าตามรูปแบบใหม่
+  models.py 6 stages · loader.py 4 stages · rng.py 4 stages · engine.py 7 stages
+  โค้ดทั้งหมดให้มาแบบสมบูรณ์พร้อมคำอธิบายเหตุผลรายจุด ไม่ใช่ `NotImplementedError` อีกต่อไป
+
+### เพิ่ม / Added
+
+- **assets/style.css** — ระบบ staged code: `pre.staged` + `.stage.s1…s7` (แถบสี + พื้นหลังอ่อน),
+  `.legend` สำหรับคำอธิบายสี, `details.filepreview` สำหรับกล่องเปิด/ปิดดูไฟล์เต็ม
+  สีเป็นค่าคงที่ไม่ผูกกับธีม เพราะพื้นหลังของ `pre` เป็นสีเข้มทั้งใน light และ dark
+
+---
+
 ## [1.3.0] — 2026-08-02
 
 ### เพิ่ม / Added

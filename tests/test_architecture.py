@@ -1,0 +1,83 @@
+"""Architectural rules are only real if a test fails when they are broken.
+
+See docs/Learn/Reference/architecture.html for the reasoning behind each rule.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[1] / "src" / "antkingdom"
+
+# core/rng.py is the single, deliberate owner of randomness.
+RNG_EXEMPT = {"core/rng.py"}
+
+BANNED_RANDOM = ("import random", "from random import", "np.random.", "numpy.random.")
+
+
+def _python_files() -> list[Path]:
+    return sorted(SRC.rglob("*.py"))
+
+
+def test_source_tree_exists() -> None:
+    assert _python_files(), f"no python files found under {SRC}"
+
+
+def test_no_global_randomness_outside_rng_module() -> None:
+    """One RNG, owned by the engine. Everything else receives it explicitly."""
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC).as_posix()
+        if rel in RNG_EXEMPT:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for needle in BANNED_RANDOM:
+            if needle in text:
+                offenders.append(f"{rel}: {needle}")
+    assert not offenders, "global randomness destroys reproducibility: " + str(offenders)
+
+
+def test_no_pygame_outside_render_package() -> None:
+    """Simulation logic must stay runnable headless."""
+    offenders = [
+        path.relative_to(SRC).as_posix()
+        for path in _python_files()
+        if not path.relative_to(SRC).as_posix().startswith("render/")
+        and "pygame" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"pygame leaked outside render/: {offenders}"
+
+
+def test_world_does_not_know_about_ants_or_the_engine() -> None:
+    """world/ may import config and numpy only — never entities, behavior, core or render.
+
+    This is what lets several colonies share one world in Phase 8.
+    """
+    forbidden = (
+        "antkingdom.entities",
+        "antkingdom.behavior",
+        "antkingdom.core",
+        "antkingdom.render",
+    )
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC).as_posix()
+        if not rel.startswith("world/"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        offenders.extend(f"{rel}: {name}" for name in forbidden if name in text)
+    assert not offenders, f"world/ must stay independent: {offenders}"
+
+
+def test_no_wall_clock_in_simulation_logic() -> None:
+    """The only unit of time inside the simulation is the tick."""
+    watched = ("core/", "world/", "entities/", "behavior/")
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC).as_posix()
+        if not rel.startswith(watched):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "time.time(" in text or "datetime.now(" in text:
+            offenders.append(rel)
+    assert not offenders, f"simulation logic must not read a clock: {offenders}"

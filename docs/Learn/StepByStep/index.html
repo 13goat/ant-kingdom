@@ -123,17 +123,17 @@
       <span class="en">uv, Python 3.12, venv, Phase 1 dependencies, git — with the Windows errors people actually hit.</span></p>
   </a>
   <a class="card" href="01-config-engine.html">
-    <span class="id">M1.1 · พร้อมแล้ว / ready</span>
+    <span class="id">M1.1 · ✅ implemented · รออ่าน / ready to read</span>
     <h4>Config, RNG และ Engine loop <span class="en">Config, RNG and the engine loop</span></h4>
     <p>Pydantic config · RNG ตัวเดียวทั้งระบบ · tick/pause/resume/step · protocols · test แรก: seed เดิม → hash เดิม
       <span class="en">Pydantic config, a single owned RNG, tick/pause/resume/step, protocols, first tests: same seed → same hash, plus a test that enforces import rules.</span></p>
   </a>
-  <span class="card locked">
-    <span class="id">M1.2 · ล็อก / locked</span>
+  <a class="card" href="02-world-grid.html">
+    <span class="id">M1.2 · ✅ implemented · รออ่าน / ready to read</span>
     <h4>World grid และ terrain <span class="en">World grid and terrain</span></h4>
-    <p>grid ด้วย NumPy int8 · TileType · ตัวสร้างโลกที่คุมด้วย seed · spatial index + oracle test
-      <span class="en">NumPy int8 grid, TileType, seeded world generator, nest/food/obstacles, spatial index with an oracle test.</span></p>
-  </span>
+    <p>โลกสองชั้น · พิกัด [y,x] · สายพานสร้างโลก 5 ขั้น · flood fill รับประกันว่าอาหารไปถึงได้ · กฎอนุรักษ์อาหาร · การค้นพบ percolation threshold
+      <span class="en">Two-layer world, [y,x] convention, five-step generation pipeline, flood fill guaranteeing reachable food, food conservation, and a percolation-threshold discovery.</span></p>
+  </a>
   <span class="card locked">
     <span class="id">M1.3 · ล็อก / locked</span>
     <h4>Entity: มดงาน ราชินี และการเคลื่อนที่ <span class="en">Entities and movement</span></h4>

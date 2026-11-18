@@ -1,0 +1,27 @@
+# Baseline experiment configuration for Phase 1
+# Every tunable number in the simulation lives here - never hardcoded in Python
+
+seed = 42
+
+[world]
+width = 100
+height = 100
+obstacle_density = 0.08 # fraction of cells that are walls
+food_cluster_count = 5
+food_per_cluster = 40
+nest_position = [50, 50]
+
+[colony]
+initial_workers = 200
+max_population = 500
+energy_max = 100.0
+energy_per_move = 0.15
+energy_rest_gain = 2.0
+return_energy_ratio = 0.30 # head home below this fraction of energy_max
+carry_capacity = 1
+perception_radius = 5
+
+[engine]
+max_ticks = 10000
+target_tps = 60.0 # 0.0 means "as fast as possible" (headless)
+check_invariants = false # expensive; turn on when debugging

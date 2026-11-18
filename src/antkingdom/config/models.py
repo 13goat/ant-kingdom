@@ -1,0 +1,88 @@
+"""Typed, validated, immutable configuration models.
+
+Every tunable number in the simulation is declared here exactly once.
+Nothing in the codebase may hardcode a value that belongs in this file.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class _Base(BaseModel):
+    """Shared behaviour for every config model
+
+    frozen=True         -- a config can never be mutated after loading, so a run
+                           cannot silently change its own parameters halfway through.
+    extra="forbid"      -- an unknown key in the TOML is an error, not a shrug.
+                           This is what turns a typo ("widht") into an immediate,
+                           named failure instead of a value that is silently ignored.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class WorldConfig(_Base):
+    """Size and contents of the grid world."""
+
+    width: int = Field(default=100, ge=8, le=4096)
+    height: int = Field(default=100, ge=8, le=4096)
+    # Capped below the percolation threshold (~0.41 on a 4-connected grid):
+    # above it the map shatters into islands and experiments stop meaning
+    # anything. At 0.35 every measured seed kept >= 88% of floor reachable.
+    # See docs/decisions/0003-obstacle-density-cap.md.
+    obstacle_density: float = Field(default=0.08, ge=0.0, le=0.35)
+    food_cluster_count: int = Field(default=5, ge=1, le=1000)
+    food_per_cluster: int = Field(default=40, ge=1, le=100_000)
+    nest_position: tuple[int, int] = (50, 50)
+
+    @model_validator(mode="after")
+    def _nest_must_be_inside_the_world(self) -> WorldConfig:
+        """Reject a nest placed outside the grid."""
+        x, y = self.nest_position
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError(
+                f"nest_position {self.nest_position} is outside "
+                f"the {self.width}x{self.height} world"
+            )
+        return self
+
+
+class ColonyConfig(_Base):
+    """Population limits and per-ant energy economy."""
+
+    initial_workers: int = Field(default=200, ge=1, le=100_000)
+    max_population: int = Field(default=500, ge=1, le=100_000)
+    energy_max: float = Field(default=100.0, gt=0.0)
+    energy_per_move: float = Field(default=0.15, ge=0.0)
+    energy_rest_gain: float = Field(default=2.0, gt=0.0)
+    return_energy_ratio: float = Field(default=0.30, ge=0.0, le=1.0)
+    carry_capacity: int = Field(default=1, ge=1, le=100)
+    perception_radius: int = Field(default=5, ge=1, le=64)
+
+    @model_validator(mode="after")
+    def _initial_workers_must_fit(self) -> ColonyConfig:
+        """A colony cannot start above its own hard cap."""
+        if self.initial_workers > self.max_population:
+            raise ValueError(
+                f"initial_workers ({self.initial_workers}) exceeds "
+                f"max_population ({self.max_population})"
+            )
+        return self
+
+
+class EngineConfig(_Base):
+    """How time advances."""
+
+    max_ticks: int = Field(default=10_000, ge=1)
+    target_tps: float = Field(default=60.0, ge=0.0)  # 0.0 == unlimited
+    check_invariants: bool = False
+
+
+class SimulationConfig(_Base):
+    """The root object. One instance == one fully described simulation."""
+
+    seed: int = Field(default=42, ge=0)
+    world: WorldConfig = WorldConfig()
+    colony: ColonyConfig = ColonyConfig()
+    engine: EngineConfig = EngineConfig()
