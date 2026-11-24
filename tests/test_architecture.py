@@ -81,7 +81,7 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "metrics": {"metrics"},
     "eventlog": {"eventlog"},
     "persistence": {"core", "persistence"},
-    "render": {"config", "world", "entities", "core", "render"},
+    "render": {"config", "world", "entities", "core", "eventlog", "persistence", "render"},
 }
 
 

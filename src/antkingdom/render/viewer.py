@@ -1,0 +1,340 @@
+"""The pygame-ce viewer: draws the simulation and turns keys into engine calls.
+
+Frame rate and tick rate are independent. Each frame, an accumulator adds
+`target_tps * speed / fps` ticks and runs the whole ticks it has saved up,
+then draws once. A slow frame never slows the simulation's notion of time,
+and the simulation's speed never depends on how fast the screen can draw.
+
+Keys:
+    Space        pause / resume
+    Right arrow  advance one tick (works while paused)
+    + / -        double / halve speed
+    S / L        save / load a snapshot
+    Esc          quit
+"""
+
+from __future__ import annotations
+
+import time
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pygame
+
+from antkingdom.core.engine import Simulation
+from antkingdom.entities import Ant, Task
+from antkingdom.eventlog import FanOutEventSink
+from antkingdom.persistence import load_snapshot, save_snapshot
+from antkingdom.world import TileType
+
+# --------------------------------------------------------------- palette
+FLOOR = (34, 30, 26)
+WALL = (92, 88, 82)
+NEST = (88, 58, 110)
+FOOD_LOW = np.array([40, 70, 35], dtype=np.float32)
+FOOD_HIGH = np.array([120, 220, 90], dtype=np.float32)
+QUEEN = (235, 90, 200)
+TASK_COLOURS: dict[Task, tuple[int, int, int]] = {
+    Task.EXPLORING: (215, 215, 210),
+    Task.GOING_TO_FOOD: (110, 200, 230),
+    Task.RETURNING: (215, 215, 210),
+    Task.RESTING: (110, 130, 230),
+}
+CARRYING = (255, 190, 40)  # any ant with food is drawn in this colour, larger
+HIGHLIGHT = (255, 80, 80)
+PANEL_BG = (22, 20, 17)
+TEXT = (230, 226, 218)
+MUTED = (150, 144, 134)
+ACCENT = (224, 139, 77)
+
+PANEL_EVENTS = ("FOOD_FOUND", "ANT_DIED", "COLONY_COLLAPSED")
+# ASCII only: the default pygame font has no arrow glyphs.
+KEY_HELP = ("Space pause   Right step   +/- speed", "S save   L load   Esc quit")
+
+
+class _PanelLog:
+    """Keeps the most recent notable events and decisions for the side panel."""
+
+    def __init__(self) -> None:
+        self.events: deque[str] = deque(maxlen=7)
+        self.decisions: dict[int, dict[str, Any]] = {}
+
+    def emit(self, tick: int, kind: str, data: dict[str, Any]) -> None:
+        if kind == "DECISION":
+            self.decisions[data["ant"]] = {"tick": tick, **data}
+        elif kind in PANEL_EVENTS:
+            detail = ", ".join(f"{k}={v}" for k, v in data.items())
+            self.events.appendleft(f"{tick:>6}  {kind}  {detail}")
+
+
+class Viewer:
+    """Owns the window and drives a Simulation in real time."""
+
+    def __init__(
+        self,
+        sim: Simulation,
+        save_path: Path,
+        max_frames: int = 0,
+        screenshot: Path | None = None,
+    ) -> None:
+        """Create the window.
+
+        Args:
+            sim: the simulation to show.
+            save_path: file used by the S and L keys.
+            max_frames: stop after this many frames (0 = run until closed). For smoke tests.
+            screenshot: if set, save the last frame to this PNG before closing.
+        """
+        self.screenshot = screenshot
+        self.save_path = save_path
+        self.max_frames = max_frames
+        self.message = "ready"
+        self._panel_log = _PanelLog()
+        self._accumulator = 0.0
+        self._tick_times: deque[tuple[float, int]] = deque(maxlen=120)
+
+        pygame.init()
+        pygame.display.set_caption("Ant Kingdom AI Sandbox")
+        self._attach(sim)
+        self.font = pygame.font.Font(None, 20)
+        self.font_big = pygame.font.Font(None, 26)
+        self.clock = pygame.time.Clock()
+
+    # ------------------------------------------------------------ set-up
+
+    def _attach(self, sim: Simulation) -> None:
+        """Start showing `sim` (also used after loading a snapshot)."""
+        self.sim = sim
+        sim.events = FanOutEventSink(sim.events, self._panel_log)
+        cfg = sim.cfg.render
+        self.cell = cfg.cell_size
+        self.map_w = sim.world.width * self.cell
+        self.map_h = sim.world.height * self.cell
+        self.panel_w = cfg.panel_width
+        size = (self.map_w + self.panel_w, max(self.map_h, 560))
+        if pygame.display.get_surface() is None or pygame.display.get_surface().get_size() != size:
+            self.screen = pygame.display.set_mode(size)
+        else:
+            self.screen = pygame.display.get_surface()
+        self.explained = list(sim.explained_ants)
+        self._tick_times.clear()
+        self._accumulator = 0.0
+
+    # --------------------------------------------------------------- loop
+
+    def run(self) -> None:
+        """Run until the window is closed, Esc is pressed, or max_frames is reached."""
+        fps = self.sim.cfg.render.fps
+        frames = 0
+        running = True
+        while running:
+            running = self._handle_events()
+            self._advance(fps)
+            self._draw()
+            pygame.display.flip()
+            self.clock.tick(fps)
+            frames += 1
+            if self.max_frames and frames >= self.max_frames:
+                running = False
+        if self.screenshot is not None:
+            self.screenshot.parent.mkdir(parents=True, exist_ok=True)
+            pygame.image.save(self.screen, str(self.screenshot))
+        pygame.quit()
+
+    def _handle_events(self) -> bool:
+        """Process input. Returns False when the user wants to quit."""
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return False
+            if event.type != pygame.KEYDOWN:
+                continue
+            key = event.key
+            if key == pygame.K_ESCAPE:
+                return False
+            if key == pygame.K_SPACE:
+                self.sim.toggle_pause()
+                self.message = "paused" if self.sim.paused else "running"
+            elif key == pygame.K_RIGHT:
+                self.sim.step()
+                self._record_ticks(1)
+                self.message = f"stepped to tick {self.sim.tick}"
+            elif key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS):
+                self.sim.faster()
+                self.message = f"speed x{self.sim.speed:g}"
+            elif key in (pygame.K_MINUS, pygame.K_KP_MINUS):
+                self.sim.slower()
+                self.message = f"speed x{self.sim.speed:g}"
+            elif key == pygame.K_s:
+                self._save()
+            elif key == pygame.K_l:
+                self._load()
+        return True
+
+    def _advance(self, fps: int) -> None:
+        """Run however many whole ticks this frame has earned."""
+        sim = self.sim
+        if sim.paused or sim.finished:
+            self._accumulator = 0.0
+            return
+        target = sim.cfg.engine.target_tps
+        if target <= 0:
+            # "unlimited": run in bursts that still leave time to draw.
+            budget_end = time.perf_counter() + 0.6 / fps
+            ran = 0
+            while time.perf_counter() < budget_end and not sim.finished:
+                sim.step()
+                ran += 1
+            self._record_ticks(ran)
+            return
+        self._accumulator += target * sim.speed / fps
+        whole = int(self._accumulator)
+        if whole:
+            self._accumulator -= whole
+            self._record_ticks(sim.run(whole))
+
+    def _record_ticks(self, count: int) -> None:
+        if count:
+            self._tick_times.append((time.perf_counter(), count))
+
+    def _measured_tps(self) -> float:
+        """Ticks per second over roughly the last second of wall time."""
+        if not self._tick_times:
+            return 0.0
+        now = time.perf_counter()
+        recent = [(t, n) for t, n in self._tick_times if now - t <= 1.0]
+        if not recent:
+            return 0.0
+        span = max(now - recent[0][0], 1e-6)
+        return sum(n for _, n in recent) / max(span, 1.0 / 60)
+
+    # -------------------------------------------------------- persistence
+
+    def _save(self) -> None:
+        try:
+            path = save_snapshot(self.sim, self.save_path)
+            self.message = f"saved tick {self.sim.tick} -> {path.name}"
+        except OSError as exc:
+            self.message = f"save failed: {exc}"
+
+    def _load(self) -> None:
+        try:
+            sim = load_snapshot(
+                self.save_path, metrics=self.sim.metrics, explain_ants=self.explained
+            )
+        except (OSError, ValueError) as exc:
+            self.message = f"load failed: {exc}"
+            return
+        speed, paused = self.sim.speed, self.sim.paused
+        self._attach(sim)
+        while sim.speed < speed:
+            sim.faster()
+        while sim.speed > speed:
+            sim.slower()
+        if paused:
+            sim.pause()
+        self.message = f"loaded tick {sim.tick} from {self.save_path.name}"
+
+    # ------------------------------------------------------------ drawing
+
+    def _draw(self) -> None:
+        self.screen.fill(PANEL_BG)
+        self._draw_map()
+        self._draw_ants()
+        self._draw_panel()
+
+    def _draw_map(self) -> None:
+        """Terrain and food in one vectorised pass, scaled up to cell size."""
+        world = self.sim.world
+        rgb = np.empty((world.height, world.width, 3), dtype=np.uint8)
+        rgb[:] = FLOOR
+        rgb[world.terrain == TileType.OBSTACLE] = WALL
+        rgb[world.terrain == TileType.NEST] = NEST
+        food = world.food
+        has_food = food > 0
+        if has_food.any():
+            level = np.clip(food[has_food] / 20.0, 0.0, 1.0)[:, None]
+            rgb[has_food] = (FOOD_LOW + (FOOD_HIGH - FOOD_LOW) * level).astype(np.uint8)
+        # surfarray expects [x, y], our arrays are [y, x] (ADR 0001)
+        surface = pygame.surfarray.make_surface(rgb.swapaxes(0, 1))
+        self.screen.blit(pygame.transform.scale(surface, (self.map_w, self.map_h)), (0, 0))
+
+    def _draw_ants(self) -> None:
+        c = self.cell
+        draw = pygame.draw.rect
+        screen = self.screen
+        small = max(2, c - 3)
+        big = max(3, c - 1)
+        for ant in self.sim.colony.workers:
+            if not ant.alive:
+                continue
+            if ant.carrying:
+                size, colour = big, CARRYING
+            else:
+                size, colour = small, TASK_COLOURS[ant.task]
+            off = (c - size) // 2
+            draw(screen, colour, (ant.x * c + off, ant.y * c + off, size, size))
+        for ant_id in self.explained:
+            ant = self._ant(ant_id)
+            if ant is not None and ant.alive:
+                pygame.draw.rect(screen, HIGHLIGHT, (ant.x * c - 2, ant.y * c - 2, c + 4, c + 4), 2)
+        queen = self.sim.colony.queen
+        if queen is not None and queen.alive:
+            draw(screen, QUEEN, (queen.x * c - 1, queen.y * c - 1, c + 2, c + 2))
+
+    def _ant(self, ant_id: int) -> Ant | None:
+        workers = self.sim.colony.workers
+        index = ant_id - 1
+        return workers[index] if 0 <= index < len(workers) else None
+
+    def _draw_panel(self) -> None:
+        sim = self.sim
+        colony = sim.colony
+        x0 = self.map_w + 14
+        y = 12
+
+        def line(text: str, colour: tuple[int, int, int] = TEXT, big: bool = False) -> None:
+            nonlocal y
+            font = self.font_big if big else self.font
+            self.screen.blit(font.render(text, True, colour), (x0, y))
+            y += 24 if big else 18
+
+        line("Ant Kingdom", ACCENT, big=True)
+        state = "COLLAPSED" if sim.finished else ("PAUSED" if sim.paused else "running")
+        line(f"{state} · speed x{sim.speed:g} · {sim.cfg.colony.pathfinding}", MUTED)
+        y += 6
+        line(f"Tick            {sim.tick:>8}")
+        line(f"Population      {colony.population():>8}")
+        line(f"Stored food     {colony.stored:>8}")
+        line(f"Food in world   {sim.world.food_total():>8}")
+        line(f"Deaths          {colony.deaths_total():>8}")
+        line(f"TPS             {self._measured_tps():>8.0f}")
+        line(f"Avg trip ticks  {colony.average_trip_ticks():>8.1f}")
+        y += 8
+        line("Active tasks", ACCENT)
+        for name, count in colony.task_counts().items():
+            line(f"  {name.lower():<14}{count:>6}", MUTED)
+        line(f"  carrying food {colony.carried_total():>6}", CARRYING)
+        y += 8
+
+        if self.explained:
+            ant_id = self.explained[0]
+            line(f"Ant {ant_id} — why", HIGHLIGHT)
+            record = self._panel_log.decisions.get(ant_id)
+            if record is None:
+                line("  (no decision yet)", MUTED)
+            else:
+                line(f"  t{record['tick']} {record['action']} -> {record['next_task']}", TEXT)
+                for reason in record["reasons"][:4]:
+                    line(f"  · {reason[:40]}", MUTED)
+            y += 8
+
+        line("Events", ACCENT)
+        for entry in list(self._panel_log.events)[:6]:
+            line(f" {entry[:44]}", MUTED)
+
+        bottom = self.screen.get_height()
+        for offset, text in ((60, KEY_HELP[0]), (42, KEY_HELP[1])):
+            self.screen.blit(self.font.render(text, True, MUTED), (x0, bottom - offset))
+        self.screen.blit(self.font.render(self.message[:44], True, ACCENT), (x0, bottom - 22))

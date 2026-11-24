@@ -12,13 +12,13 @@
 | M1.3 Entities + การเคลื่อนที่ | ✅ เสร็จ | | (ดูด้านล่าง) |
 | M1.4 Pathfinding | ✅ เสร็จ | | |
 | M1.5 พฤติกรรม rule-based | ✅ เสร็จ | 140 (สะสม) | |
-| M1.6 Metrics, events, save/load, CLI | 🔨 กำลังทำ | | |
-| M1.7 กราฟิก | ⏳ รอ | | |
-| M1.8 ตรวจรับ + deploy | ⏳ รอ | | |
+| M1.6 Metrics, events, save/load, CLI | ✅ เสร็จ | | |
+| M1.7 กราฟิก | ✅ เสร็จ | 162 (สะสม) | |
+| M1.8 ตรวจรับ + deploy | 🔨 กำลังทำ | | |
 
 ## กำลังทำอยู่
 
-M1.3–M1.5 เสร็จ (แกนของ simulation, 140 tests) — กำลังทำ M1.6: sinks, ไฟล์ snapshot, CLI headless/bench
+M1.0–M1.7 เสร็จ (162 tests) — กำลังทำ M1.8: review อิสระ, ไล่เกณฑ์ตรวจรับ 11 ข้อ, baseline, deploy
 
 ## สิ่งที่ยังเปิดอยู่
 

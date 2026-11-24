@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from antkingdom!")
+"""Ant Kingdom AI Sandbox — a deterministic 2D ant-colony simulation for AI/ML experiments."""
+
+__version__ = "1.0.0"

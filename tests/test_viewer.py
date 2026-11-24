@@ -1,0 +1,88 @@
+"""Viewer smoke tests, run without a real display (SDL dummy driver).
+
+These check that the window opens, draws, and that every key binding reaches
+the engine. Visual correctness is checked by a person — see TEST_REPORT.md.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+
+from helpers import make_config
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+pygame = pytest.importorskip("pygame")
+
+from antkingdom.core.engine import Simulation  # noqa: E402
+from antkingdom.render.viewer import Viewer  # noqa: E402
+
+
+def _key(key: int) -> None:
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=key))
+
+
+def _viewer(tmp_path: Path, frames: int, **sim_kwargs: object) -> Viewer:
+    sim = Simulation(make_config(engine={"check_invariants": False}), **sim_kwargs)  # type: ignore[arg-type]
+    return Viewer(
+        sim, save_path=tmp_path / "quick.json", max_frames=frames, screenshot=tmp_path / "shot.png"
+    )
+
+
+def test_viewer_runs_draws_and_advances_time(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=30, explain_ants=[3])
+    viewer.run()
+    assert viewer.sim.tick > 0  # 60 TPS at 60 FPS: about one tick per frame
+    assert (tmp_path / "shot.png").stat().st_size > 1000
+
+
+def test_space_pauses_and_right_arrow_steps(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=5)
+    _key(pygame.K_SPACE)
+    _key(pygame.K_RIGHT)
+    _key(pygame.K_RIGHT)
+    viewer.run()
+    assert viewer.sim.paused
+    assert viewer.sim.tick == 2  # only the two manual steps, nothing while paused
+
+
+def test_plus_and_minus_change_speed(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=2)
+    _key(pygame.K_SPACE)  # pause so speed is the only thing that changes
+    _key(pygame.K_PLUS)
+    _key(pygame.K_PLUS)
+    _key(pygame.K_MINUS)
+    viewer.run()
+    assert viewer.sim.speed == 2.0
+
+
+def test_s_saves_and_l_restores(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=3)
+    _key(pygame.K_SPACE)
+    for _ in range(10):
+        _key(pygame.K_RIGHT)
+    _key(pygame.K_s)
+    for _ in range(5):
+        _key(pygame.K_RIGHT)
+    _key(pygame.K_l)
+    viewer.run()
+    assert (tmp_path / "quick.json").is_file()
+    assert viewer.sim.tick == 10  # back to the saved tick
+    assert viewer.sim.paused  # pause state survives a load
+
+
+def test_escape_quits_immediately(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=1000)
+    _key(pygame.K_ESCAPE)
+    viewer.run()
+    assert viewer.sim.tick <= 1
+
+
+def test_load_without_a_save_reports_instead_of_crashing(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=2)
+    _key(pygame.K_l)
+    viewer.run()
+    assert "load failed" in viewer.message

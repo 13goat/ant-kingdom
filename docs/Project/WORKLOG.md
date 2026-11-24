@@ -56,3 +56,41 @@ path cache: hit 4,881 / miss 1,018
 **ทดสอบ:** `uv run pytest` → **140 passed** · `uv run ruff check .` → clean
 test ใหม่ที่สำคัญ: A* สั้นสุดเท่ากับ BFS oracle (15 แผนที่ × 25 คู่), save→load→รันต่อ ได้ hash เท่ารันรวดเดียว (ทั้ง astar และ greedy),
 การอธิบายมดไม่เปลี่ยนผลการรัน, ขนาด cache ไม่เปลี่ยนผลการรัน, ตารางสิทธิ์ import ทั้งโปรเจกต์
+
+---
+
+## 2026-11-24 — M1.6 metrics/events/save-load/CLI และ M1.7 viewer
+
+**สร้าง:**
+- `metrics/sinks.py` (Memory, CSV) · `eventlog/sinks.py` (JSONL พร้อมตัวกรองชนิด + นับทุกชนิด, FanOut)
+- `persistence/snapshot.py` — save แบบ atomic (เขียนไฟล์ชั่วคราวแล้ว rename) และ load พร้อม error ที่อ่านรู้เรื่อง
+- `cli.py` — คำสั่ง `run`, `headless`, `bench`, `explain`, `show-world` · `textmap.py` · version 1.0.0
+- `render/viewer.py` — pygame-ce: วาดแผนที่ด้วย NumPy ครั้งเดียวต่อเฟรม, accumulator แยก TPS ออกจาก FPS, panel, คีย์ลัด 6 ปุ่ม
+
+**คำสั่งที่ใช้ตรวจ และผล:**
+```
+uv run antkingdom headless --ticks 2000 --out runs/smoke --explain 5
+  -> 559 TPS · stored 1577 · hash 14e8f26785ac139b (ตรงกับรอบที่เปิด invariants = invariants ไม่เปลี่ยนผล)
+
+uv run antkingdom headless --load runs/smoke/snapshot.json --ticks 2000   -> hash 44b8a2c8a1491be9
+uv run antkingdom headless --ticks 4000                                  -> hash 44b8a2c8a1491be9   (ตรงกัน)
+
+uv run antkingdom bench --ticks 10000
+  mode    seconds  TPS  collected  avg trip  coverage  deaths
+  astar     22.22  450       2000     143.8      100%       0
+  greedy    11.20  893       1474     370.6      100%     169
+```
+
+**ข้อค้นพบ:** greedy ทำให้มด **ตาย 169 ตัว** — มดพลังงานต่ำเดินกลับรังด้วย greedy แล้วติดหลังกำแพงจนอดตาย
+A* เก็บอาหารครบทั้ง 2,000 หน่วย, เวลาต่อเที่ยวสั้นกว่า 2.6 เท่า ส่วน greedy รันเร็วกว่า 2 เท่าเพราะไม่ต้องคำนวณเส้นทาง
+
+**ตรวจด้วยตา:** จับภาพหน้าจอผ่าน SDL dummy driver (`--screenshot`) → [img/viewer.png](img/viewer.png)
+เห็นมดเดินเป็น "ทางด่วน" ตามเส้นทาง A* ที่ cache ร่วมกัน — คล้ายเส้นทางของมดจริงทั้งที่ยังไม่มี pheromone
+
+**ปัญหาที่เจอและแก้:**
+1. ลูกศร `→` ในข้อความช่วยเหลือแสดงเป็นกล่อง เพราะ font เริ่มต้นของ pygame ไม่มีตัวอักษรนี้ → ใช้ ASCII ล้วน (เจอจากการดู screenshot ไม่ใช่จาก test — นี่คือเหตุผลที่ต้องดูด้วยตาด้วย)
+2. viewer เข้าถึง `sim._explain` (private) → เพิ่ม property `explained_ants`
+3. ruff เตือน `×` (เครื่องหมายคูณ) คล้ายตัว x → เปลี่ยนเป็น x
+
+**ทดสอบ:** **162 passed** · ruff clean · test ใหม่: CSV/JSONL sinks, snapshot ไฟล์ (atomic, ไฟล์หาย, JSON เสีย),
+CLI ทุกคำสั่ง (รวม resume ผ่าน CLI ได้ hash เท่ารันรวด), viewer 6 test ส่ง key จำลองผ่าน SDL dummy

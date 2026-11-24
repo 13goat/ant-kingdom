@@ -1,7 +1,7 @@
 [project]
 name = "antkingdom"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Deterministic 2D ant-colony simulation for learning AI/ML and system design"
 readme = "README.md"
 authors = [
     { name = "the_13goat", email = "13goat@users.noreply.github.com" }
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-antkingdom = "antkingdom:main"
+antkingdom = "antkingdom.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.1,<0.13.0"]

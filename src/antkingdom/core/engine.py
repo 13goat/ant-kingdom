@@ -128,6 +128,11 @@ class Simulation:
         return self._speed
 
     @property
+    def explained_ants(self) -> tuple[int, ...]:
+        """Ids of ants whose decisions are logged with reasons, sorted."""
+        return tuple(sorted(self._explain))
+
+    @property
     def finished(self) -> bool:
         """True once the colony has collapsed; time no longer advances."""
         return self.finished_reason is not None
