@@ -144,21 +144,37 @@
   DECIDE   everyone chooses what to do        no changes     (empty until M1.5)
   ACT      choices applied, in id order       world changes  (empty until M1.3)
   WORLD    world-level updates                               (empty until M1.4)
-  COLLECT  record metrics for THIS tick
-  tick += 1</code></pre>
+  tick += 1
+  COLLECT  record metrics, labelled with the new tick   (corrected in v2.2 — see box below)</code></pre>
 </div>
 <div class="bi">
   <div class="th">
     <p><strong>ทำไมแยก "มอง/คิด" ออกจาก "ทำ":</strong> ให้ทุกตัวตัดสินใจจากภาพโลกเดียวกัน (double buffering) ถ้าไม่แยก มด id น้อยจะเห็นโลกก่อนและได้เปรียบอย่างเป็นระบบ — ซึ่งจะทำให้การทดลอง natural selection ใน Phase 3 ผิดทั้งหมดโดยไม่มีใครรู้</p>
-    <p><strong>ทำไม COLLECT มาก่อน tick += 1:</strong> ข้อมูลต้องถูกติดป้ายด้วย tick ที่มันอธิบาย ถ้าสลับ กราฟทั้งหมดจะเลื่อนไป 1 tick และวันหนึ่งคุณจะเห็น "ผลเกิดก่อนเหตุ" ในข้อมูล</p>
+    <p><strong>ลำดับ tick += 1 กับ COLLECT:</strong> ดูกล่องแก้ไขด้านล่าง — ฉบับแรกของบทนี้อธิบายผิด</p>
     <p><strong>ทำไมสร้าง 4 เฟสว่างไว้ตั้งแต่ตอนนี้:</strong> เพื่อล็อก<em>ลำดับ</em>ไว้ในโครงสร้าง milestone ต่อไปแค่เติมของเข้าไปในช่องที่จองไว้ ไม่ต้องรื้อ</p>
     <p><strong>pause:</strong> <code>run()</code> หยุดเมื่อ pause แต่ <code>step()</code> ไม่สน — เพราะ "หยุดแล้วเดินทีละ tick" คือท่าหลักในการ debug</p>
   </div>
   <div class="en">
     <p><strong>Why separate looking/thinking from doing:</strong> so everyone decides from the same snapshot (double buffering). Otherwise low-id ants see the world first and gain a systematic edge — silently invalidating every Phase 3 natural-selection experiment.</p>
-    <p><strong>Why COLLECT precedes tick += 1:</strong> data must be labelled with the tick it describes. Swap them and every chart shifts by one tick; one day you'll see effects preceding causes.</p>
+    <p><strong>The order of tick += 1 and COLLECT:</strong> see the correction box below — the first version of this chapter got it wrong.</p>
     <p><strong>Why four empty phases now:</strong> to lock the <em>order</em> into the structure. Later milestones fill reserved slots instead of rearranging.</p>
     <p><strong>Pause:</strong> <code>run()</code> stops when paused, but <code>step()</code> ignores it — because "freeze, then advance one tick" is the core debugging move.</p>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">แก้ไข (v2.2) — บทนี้เคยสอนผิด <span class="en">Correction (v2.2) — this chapter used to be wrong</span></span>
+  <div class="bi">
+    <div class="th">
+      <p>ฉบับแรกเขียนว่า "COLLECT ต้องมาก่อน <code>tick += 1</code> เพื่อให้ข้อมูลติดป้ายด้วย tick ที่มันอธิบาย" — <strong>เหตุผลนั้นผิด</strong> reviewer อิสระที่ตรวจโค้ดตอนปิด Phase 1 พบว่า แถวที่ติดป้าย <code>tick=50</code> จริง ๆ แล้วเก็บสถานะ<em>หลังรันไป 51 tick</em> เพราะ ACT ของ tick นั้นเกิดขึ้นไปแล้วตอนที่เก็บ ในขณะที่ <code>sim.tick</code> ทุกที่อื่นแปลว่า "ทำเสร็จไปแล้วกี่ tick"</p>
+      <p><strong>ที่ถูกคือ:</strong> เพิ่ม tick ก่อน แล้วค่อยเก็บ — แถว <code>k</code> จึงหมายถึง "สถานะหลังทำไป k tick" ตรงกับความหมายของ <code>sim.tick</code> และสถานะเริ่มต้นถูกเก็บเป็นแถว 0 ตอนสร้าง simulation</p>
+      <p><strong>บทเรียนที่ใหญ่กว่า:</strong> "ติดป้ายให้ตรง" ไม่พอ ต้อง<em>นิยามให้ชัดว่าป้ายแปลว่าอะไร</em>และใช้นิยามเดียวทั้งระบบ test เดิมของผมผ่านเพราะมันตรวจตามนิยามที่ผิดของผมเอง — ต้องมีคนนอกที่ไม่ได้คิดแบบเดียวกันถึงจะเห็น ตอนนี้มี test <code>test_metric_row_k_describes_the_state_after_k_ticks</code> ที่เทียบแถว k กับ simulation อีกตัวที่รันมา k tick จริง ๆ</p>
+    </div>
+    <div class="en">
+      <p>The first version said "COLLECT must precede <code>tick += 1</code> so data is labelled with the tick it describes". <strong>That reasoning was wrong.</strong> The independent reviewer at the end of Phase 1 found that the row labelled <code>tick=50</code> actually held the state <em>after 51 ticks</em>, because that tick's ACT had already happened — while <code>sim.tick</code> everywhere else means "ticks completed".</p>
+      <p><strong>Correct:</strong> increment first, then collect. Row <code>k</code> now means "the state after k ticks", matching <code>sim.tick</code>, and the initial state is recorded as row 0 when the simulation is built.</p>
+      <p><strong>The bigger lesson:</strong> "label it correctly" is not enough — you must <em>define what the label means</em> and use one definition everywhere. My original test passed because it checked against my own wrong definition; it took someone who didn't share my reasoning to see it. The new test <code>test_metric_row_k_describes_the_state_after_k_ticks</code> compares row k against a separate simulation that really ran k ticks.</p>
+    </div>
   </div>
 </div>
 
@@ -265,8 +281,8 @@ MAX_SPEED = 64.0
         self._decide()
         self._act()
         self._world_update()
-        self._collect()                                      # BEFORE the increment
         self._tick += 1
+        self._collect()                                      # AFTER the increment (v2.2 fix)
 
     def run(self, ticks: int) -> int:
         if ticks &lt; 0:

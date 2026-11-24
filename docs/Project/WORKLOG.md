@@ -94,3 +94,41 @@ A* เก็บอาหารครบทั้ง 2,000 หน่วย, เ�
 
 **ทดสอบ:** **162 passed** · ruff clean · test ใหม่: CSV/JSONL sinks, snapshot ไฟล์ (atomic, ไฟล์หาย, JSON เสีย),
 CLI ทุกคำสั่ง (รวม resume ผ่าน CLI ได้ hash เท่ารันรวด), viewer 6 test ส่ง key จำลองผ่าน SDL dummy
+
+---
+
+## 2026-11-24 — M1.8: review อิสระ, baseline, ตรวจรับ, deploy
+
+### Review อิสระ (subagent)
+ส่ง agent อีกตัวที่ไม่เห็นงานมาก่อนไปรีวิว `src/` เทียบกับ Spec — ให้ยืนยันทุกข้อด้วยการรันโค้ดจริง ห้ามแก้ไฟล์
+- ผล: **ไม่พบบั๊กร้ายแรง** · ทดสอบ save/resume 96 configs × 3 จุดตัด ทุกกรณี hash ตรง
+- พบ 6 ข้อ แก้ครบพร้อม regression test ข้อละ 1 ตัว (รายละเอียดใน [TEST_REPORT.md](TEST_REPORT.md) §4) — commit `62d88af`
+- **ข้อ 1 ชี้ว่าเหตุผลในบทเรียน M1.1 ที่ผมเขียนเองผิด** (metric ติดป้ายเร็วไป 1 tick) → แก้โค้ดและใส่กล่องแก้ไขในบทเรียน
+- การแก้ของผมเองทำให้ test `test_path_cache_size_does_not_change_the_run` ล้ม: ใส่ colony config ทั้งก้อนลงใน hash รวม `path_cache_size` ที่เป็นแค่ปุ่มความเร็ว → ตัดฟิลด์นี้ออกจาก hash test เดิมถูกต้อง โค้ดใหม่ผิด
+
+### Baseline (5 seeds × 2 modes × 10,000 ticks)
+```
+uv run python scripts/baseline.py
+```
+A* เก็บครึ่งหนึ่งได้ใน 960 ± 254 ticks vs greedy 1,810 ± 1,058 · มดตาย 0 vs 108 ± 75
+ข้อค้นพบ: greedy แปรปรวนตามแผนที่มาก (ตาย 6 ถึง 181) และ seed 42 ที่ใช้ทดสอบมาตลอดเป็นแผนที่ที่แย่ที่สุดแผนหนึ่งสำหรับ greedy
+→ ถ้าเทียบด้วย seed เดียวจะสรุปเกินจริง ทุกการเทียบในเฟสต่อไปต้องใช้หลาย seed
+รันซ้ำหลังแก้ review แล้วได้ตัวเลขเท่าเดิมทุกค่า = การแก้ไม่ได้เปลี่ยนพฤติกรรมของมด
+
+### ตรวจรับ
+```
+uv run python scripts/acceptance.py   ->  11/11 passed  (10,000 ticks = 23.5 s, 425 TPS)
+```
+
+### Deploy
+```
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
+```
+- ครั้งแรกผ่าน แต่ log เผยว่าติดตั้ง numpy 2.5.5 / pydantic 2.14.4 / pygame-ce 2.5.8 แทนเวอร์ชันใน `uv.lock`
+  (2.5.1 / 2.13.4 / 2.5.7) เพราะ `uv tool install` ไม่อ่าน lockfile — ผลตรงกันโดยบังเอิญ
+- แก้: export lockfile เป็น constraints ตอนติดตั้ง + เพิ่มด่าน "hash บน production ต้องเท่ากับ dev"
+- ครั้งที่สอง: ผ่านทั้ง 5 ด่าน · ติดตั้งที่ `C:\Users\the_1\.local\bin\antkingdom.exe`
+
+### เอกสาร
+[TEST_REPORT.md](TEST_REPORT.md), [REPORT.md](REPORT.md), [USER_GUIDE.md](USER_GUIDE.md), หลักฐานใน [results/](results/)
+พบและแก้: ตัวเลข "เร็วกว่าที่ต้องการ 7 เท่า" ในรายงานผิด ความจริง 2.5 เท่า — ตรวจตัวเลขทุกตัวในรายงานกับ `runs.csv` ก่อนปิดงาน

@@ -5,6 +5,20 @@
 
 ---
 
+## [2.2.0] — 2026-11-24
+
+### แก้ไข / Corrected
+
+- **01-config-engine.html** — บทเรียนเคยสอนว่า COLLECT ต้องมาก่อน `tick += 1` ซึ่งผิด (metric ติดป้ายเร็วไป 1 tick)
+  reviewer อิสระตอนปิด Phase 1 เป็นคนพบ ใส่กล่องแก้ไขที่อธิบายทั้งความผิดและบทเรียนที่ได้
+
+### หมายเหตุ / Note
+
+- M1.3–M1.8 ดำเนินการโดย Claude จนจบเป็น release v1.0.0 เอกสารของงานส่วนนี้อยู่ที่ `docs/Project/`
+  (PLAN, WIP, WORKLOG, TEST_REPORT, REPORT, USER_GUIDE) ไม่ใช่บทเรียน StepByStep
+
+---
+
 ## [2.1.0] — 2026-11-18
 
 ### เพิ่ม / Added

@@ -11,8 +11,9 @@
       1. lint          uv run ruff check .
       2. tests         uv run pytest
       3. build         uv build  ->  dist/antkingdom-<version>-py3-none-any.whl
-      4. install       uv tool install --force <wheel>
-      5. smoke tests   the INSTALLED command, run from a temporary folder outside the repo
+      4. install       uv tool install --force <wheel> --constraints <versions from uv.lock>
+      5. smoke tests   the INSTALLED command, run from a temporary folder outside the repo,
+                       including: production result hash == development result hash
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
@@ -43,14 +44,24 @@ Check ($LASTEXITCODE -eq 0) "uv build"
 $wheel = Get-ChildItem dist -Filter "antkingdom-*.whl" | Select-Object -First 1
 Check ($null -ne $wheel) "wheel exists ($($wheel.Name))"
 
-Step "4/5 install as a uv tool"
-uv tool install --force $wheel.FullName
+Step "4/5 install as a uv tool, pinned to uv.lock"
+# `uv tool install` does not read uv.lock on its own; without constraints it would
+# resolve the newest numpy/pydantic/pygame-ce, i.e. versions that were never tested.
+$constraints = Join-Path $repo "dist/constraints.txt"
+uv export --no-dev --no-hashes --no-emit-project --format requirements-txt -o $constraints | Out-Null
+Check ($LASTEXITCODE -eq 0) "exported locked versions to dist/constraints.txt"
+uv tool install --force $wheel.FullName --constraints $constraints
 Check ($LASTEXITCODE -eq 0) "uv tool install"
 $toolBin = (uv tool dir --bin).Trim()
 $exe = Join-Path $toolBin "antkingdom.exe"
 Check (Test-Path $exe) "installed executable at $exe"
 
 Step "5/5 smoke-test the installed command from outside the repo"
+# Reference result from the development environment (the one the tests ran in).
+$devOut = Join-Path ([System.IO.Path]::GetTempPath()) "antkingdom-dev-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+uv run antkingdom headless --ticks 600 --out $devOut | Out-Null
+$devHash = (Get-Content (Join-Path $devOut "summary.json") | ConvertFrom-Json).state_hash
+Remove-Item $devOut -Recurse -Force
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) "antkingdom-smoke-$([guid]::NewGuid().ToString('N').Substring(0,8))"
 New-Item -ItemType Directory -Path $sandbox | Out-Null
 Push-Location $sandbox
@@ -66,6 +77,7 @@ try {
     $resumed = (Get-Content run2/summary.json | ConvertFrom-Json).state_hash
     $straight = (Get-Content run3/summary.json | ConvertFrom-Json).state_hash
     Check ($resumed -eq $straight) "resume-from-snapshot equals straight run ($resumed)"
+    Check ($straight -eq $devHash) "production result is bit-identical to development ($devHash)"
 
     $env:SDL_VIDEODRIVER = "dummy"
     & $exe run --frames 60 --screenshot shot.png | Out-Null
@@ -77,7 +89,7 @@ finally {
     Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "`nDeployed antkingdom $version" -ForegroundColor Green
+Write-Host "`nDeployed $version" -ForegroundColor Green
 Write-Host "Command : $exe"
 Write-Host "Try     : antkingdom run          (open a new terminal first if 'antkingdom' is not found)"
 Write-Host "Guide   : docs/Project/USER_GUIDE.md"
