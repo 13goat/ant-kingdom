@@ -1,0 +1,111 @@
+"""Small, dependency-free statistics for paired experiments (ADR 0011).
+
+Experiments in this project run every condition on the same seeds (maps), so
+the right comparison is *paired*: per-seed differences, then a one-sample t
+test on those differences. Critical values come from Student's t table, which
+keeps the project free of a SciPy dependency for one function.
+"""
+
+from __future__ import annotations
+
+import math
+import statistics
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+# Two-sided 5% critical values of Student's t, by degrees of freedom.
+T_CRIT_05 = {
+    1: 12.706,
+    2: 4.303,
+    3: 3.182,
+    4: 2.776,
+    5: 2.571,
+    6: 2.447,
+    7: 2.365,
+    8: 2.306,
+    9: 2.262,
+    10: 2.228,
+    12: 2.179,
+    15: 2.131,
+    20: 2.086,
+    25: 2.060,
+    30: 2.042,
+}
+
+
+def t_critical(df: int) -> float:
+    """5% two-sided critical t. Between table rows, the lower df is used (stricter)."""
+    if df < 1:
+        raise ValueError(f"degrees of freedom must be >= 1, got {df}")
+    return T_CRIT_05[max(k for k in T_CRIT_05 if k <= df)]
+
+
+@dataclass(frozen=True)
+class PairedResult:
+    """Outcome of a paired comparison of `treatment` against `control`."""
+
+    n: int  # pairs used
+    dropped: int  # pairs with a missing (NaN) value on either side
+    mean_diff: float  # mean of (treatment - control)
+    sd_diff: float
+    t: float
+    significant: bool  # |t| above the 5% two-sided critical value
+    improved: int  # pairs where treatment < control
+
+    def verdict(self, expected: str) -> str:
+        """'supported', 'contradicted' or 'inconclusive' for an expected direction.
+
+        Args:
+            expected: 'lower', 'higher', or 'any'.
+        """
+        if not self.significant:
+            return "inconclusive"
+        if expected == "any":
+            return "supported"
+        went_lower = self.mean_diff < 0
+        if (expected == "lower") == went_lower:
+            return "supported"
+        return "contradicted"
+
+
+def paired(treatment: Sequence[float], control: Sequence[float]) -> PairedResult:
+    """Paired t-test of treatment vs control, matched by position (seed).
+
+    Raises:
+        ValueError: if the sequences differ in length.
+    """
+    if len(treatment) != len(control):
+        raise ValueError(f"need matched pairs, got {len(treatment)} and {len(control)}")
+    diffs = [
+        t - c
+        for t, c in zip(treatment, control, strict=True)
+        if not (math.isnan(t) or math.isnan(c))
+    ]
+    dropped = len(treatment) - len(diffs)
+    n = len(diffs)
+    if n < 2:
+        return PairedResult(n, dropped, math.nan, math.nan, math.nan, False, 0)
+    mean = statistics.fmean(diffs)
+    sd = statistics.stdev(diffs)
+    if sd == 0:
+        t = 0.0 if mean == 0 else math.copysign(math.inf, mean)
+    else:
+        t = mean / (sd / math.sqrt(n))
+    return PairedResult(
+        n=n,
+        dropped=dropped,
+        mean_diff=mean,
+        sd_diff=sd,
+        t=t,
+        significant=abs(t) > t_critical(n - 1),
+        improved=sum(d < 0 for d in diffs),
+    )
+
+
+def mean_sd(values: Sequence[float]) -> tuple[float, float, int]:
+    """Mean, sample sd, and count of non-NaN values."""
+    clean = [v for v in values if not math.isnan(v)]
+    if not clean:
+        return math.nan, math.nan, 0
+    sd = statistics.stdev(clean) if len(clean) > 1 else 0.0
+    return statistics.fmean(clean), sd, len(clean)

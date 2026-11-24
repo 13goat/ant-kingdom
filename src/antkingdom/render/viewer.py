@@ -29,7 +29,7 @@ import numpy as np
 import pygame
 
 from antkingdom.core.engine import Simulation
-from antkingdom.entities import Ant, Task
+from antkingdom.entities import Ant, Role, Task
 from antkingdom.eventlog import FanOutEventSink
 from antkingdom.persistence import load_snapshot, save_snapshot
 from antkingdom.world import TileType
@@ -48,7 +48,11 @@ TASK_COLOURS: dict[Task, tuple[int, int, int]] = {
     Task.RESTING: (110, 130, 230),
 }
 CARRYING = (255, 190, 40)  # any ant with food is drawn in this colour, larger
-HIGHLIGHT = (255, 80, 80)
+HIGHLIGHT = (255, 240, 80)  # yellow frame: red is reserved for combat
+SCOUT_COLOUR = (200, 140, 255)
+SOLDIER_COLOUR = (235, 60, 60)
+PREDATOR_FILL = (25, 10, 10)
+PREDATOR_EDGE = (255, 60, 60)
 PANEL_BG = (22, 20, 17)
 TEXT = (230, 226, 218)
 MUTED = (150, 144, 134)
@@ -103,8 +107,14 @@ LEGEND: tuple[tuple[str, tuple[LegendItem, ...]], ...] = (
             LegendItem("going to food", TASK_COLOURS[Task.GOING_TO_FOOD], "small"),
             LegendItem("resting", TASK_COLOURS[Task.RESTING], "small"),
             LegendItem("carrying food", CARRYING, "big"),
+            LegendItem("scout", SCOUT_COLOUR, "small"),
+            LegendItem("soldier", SOLDIER_COLOUR, "small"),
             LegendItem("ant being explained", HIGHLIGHT, "frame"),
         ),
+    ),
+    (
+        "Danger",
+        (LegendItem("predator", PREDATOR_FILL, "predator", PREDATOR_EDGE),),
     ),
 )
 
@@ -135,6 +145,12 @@ def _describe(kind: str, data: dict[str, Any]) -> str | None:
         return f"source {data['source']} found by ant {data['ant']}"
     if kind == "ANT_DIED":
         return f"ant {data['ant']} died ({data['cause']})"
+    if kind == "PREDATOR_SPAWNED":
+        return f"predator {data['predator']} appeared"
+    if kind == "PREDATOR_KILLED":
+        return f"predator {data['predator']} killed by ant {data['by']}"
+    if kind == "QUEEN_PRIORITY" and data["changed"]:
+        return f"queen: {data['priority']}"
     if kind == "COLONY_COLLAPSED":
         return f"COLONY COLLAPSED: {data['reason']}"
     return None
@@ -372,6 +388,9 @@ class Viewer:
         elif item.shape == "queen":
             pygame.draw.rect(screen, NEST, (x, y, size, size))
             pygame.draw.rect(screen, item.colour, (x + 2, y + 2, 10, 10))
+        elif item.shape == "predator" and item.colour_to is not None:
+            pygame.draw.rect(screen, item.colour, (x, y, size, size))
+            pygame.draw.rect(screen, item.colour_to, (x, y, size, size), 2)
         if item.shape != "frame":
             # thin outline so dark swatches (floor) stay visible on the dark panel
             pygame.draw.rect(screen, SWATCH_EDGE, (x - 1, y - 1, size + 2, size + 2), 1)
@@ -408,6 +427,10 @@ class Viewer:
                 continue
             if ant.carrying:
                 size, colour = big, CARRYING
+            elif ant.role is Role.SCOUT:
+                size, colour = small, SCOUT_COLOUR
+            elif ant.role is Role.SOLDIER:
+                size, colour = small, SOLDIER_COLOUR
             else:
                 size, colour = small, TASK_COLOURS[ant.task]
             off = (c - size) // 2
@@ -419,6 +442,10 @@ class Viewer:
         queen = self.sim.colony.queen
         if queen is not None and queen.alive:
             draw(screen, QUEEN, (queen.x * c - 1, queen.y * c - 1, c + 2, c + 2))
+        for _, (px, py) in self.sim.pack.positions():
+            rect = (px * c - 2, py * c - 2, c + 4, c + 4)
+            draw(screen, PREDATOR_FILL, rect)
+            pygame.draw.rect(screen, PREDATOR_EDGE, rect, 2)
 
     def _ant(self, ant_id: int) -> Ant | None:
         workers = self.sim.colony.workers
@@ -453,6 +480,16 @@ class Viewer:
             line(f"Trail total     {sim.world.trail_total():>8.1f}")
         if sim.cfg.signals.enabled:
             line(f"Signals  sent {sim.bus.sent_total:>5} acted {sim.signals_acted:>5}")
+        if sim.cfg.danger.enabled:
+            line(
+                f"Predators {len(sim.pack.alive()):>3} alive {sim.pack.killed_total:>4} killed",
+                PREDATOR_EDGE,
+            )
+        if sim.cfg.queen.enabled:
+            line(f"Queen priority  {sim.priority:>8}", QUEEN)
+        if sim.cfg.roles.scout_ratio or sim.cfg.roles.soldier_ratio or sim.cfg.queen.enabled:
+            roles = colony.role_counts()
+            line(f"Roles  W {roles['WORKER']}  Sc {roles['SCOUT']}  So {roles['SOLDIER']}", MUTED)
         y += 8
         line("Active tasks", ACCENT)
         for name, count in colony.task_counts().items():
@@ -473,7 +510,11 @@ class Viewer:
             y += 8
 
         line("Events", ACCENT)
+        # Stop before the key help at the bottom; the panel grows as features turn on.
+        floor = self.screen.get_height() - 70
         for entry in list(self._panel_log.events)[:6]:
+            if y + 18 > floor:
+                break
             line(f" {entry[:44]}", MUTED)
 
         bottom = self.screen.get_height()

@@ -114,6 +114,7 @@ def test_every_drawn_colour_is_explained_in_the_legend() -> None:
     legend = {item.colour for _, items in v.LEGEND for item in items}
     legend |= {item.colour_to for _, items in v.LEGEND for item in items if item.colour_to}
     drawn = {v.FLOOR, v.WALL, v.NEST, v.QUEEN, v.CARRYING, v.HIGHLIGHT}
+    drawn |= {v.SCOUT_COLOUR, v.SOLDIER_COLOUR, v.PREDATOR_FILL, v.PREDATOR_EDGE}
     drawn |= set(v.TASK_COLOURS.values())
     drawn |= {v._rgb(v.FOOD_HIGH), v._rgb(v.TRAIL)}
     assert drawn <= legend, f"colours drawn but not in the legend: {drawn - legend}"
