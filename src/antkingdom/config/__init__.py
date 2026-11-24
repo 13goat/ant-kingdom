@@ -4,6 +4,8 @@ from antkingdom.config.loader import load_config
 from antkingdom.config.models import (
     ColonyConfig,
     EngineConfig,
+    MetricsConfig,
+    RenderConfig,
     SimulationConfig,
     WorldConfig,
 )
@@ -11,6 +13,8 @@ from antkingdom.config.models import (
 __all__ = [
     "ColonyConfig",
     "EngineConfig",
+    "MetricsConfig",
+    "RenderConfig",
     "SimulationConfig",
     "WorldConfig",
     "load_config",

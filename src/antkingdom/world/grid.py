@@ -52,6 +52,27 @@ class World:
         self.terrain = terrain
         self.food = food
         self.nest_position = nest_position
+        # Bumped whenever terrain changes, so path caches know to drop themselves.
+        self.version = 0
+        self._rebuild_lookups()
+
+    def _rebuild_lookups(self) -> None:
+        """Plain-Python copies of the terrain for the per-ant hot loop.
+
+        Indexing a nested list is several times faster than indexing a NumPy
+        array one scalar at a time, and the engine asks "walkable?" millions
+        of times per run. Terrain changes are rare, so we pay on write.
+        """
+        self._walkable: list[list[bool]] = (self.terrain != TileType.OBSTACLE).tolist()
+        self._nest: list[list[bool]] = (self.terrain == TileType.NEST).tolist()
+
+    def set_tile(self, x: int, y: int, tile: TileType) -> None:
+        """Change one cell's type. The only sanctioned way to edit terrain."""
+        if not self.in_bounds(x, y):
+            raise ValueError(f"({x}, {y}) is outside the {self.width}x{self.height} world")
+        self.terrain[y, x] = tile
+        self.version += 1
+        self._rebuild_lookups()
 
     # ------------------------------------------------------------ geometry
 
@@ -75,11 +96,15 @@ class World:
 
     def is_walkable(self, x: int, y: int) -> bool:
         """True if an ant may stand on (x, y). Out-of-bounds is never walkable."""
-        return self.in_bounds(x, y) and self.terrain[y, x] != TileType.OBSTACLE
+        return 0 <= x < self.width and 0 <= y < self.height and self._walkable[y][x]
 
     def is_nest(self, x: int, y: int) -> bool:
         """True if (x, y) is a nest tile."""
-        return self.in_bounds(x, y) and self.terrain[y, x] == TileType.NEST
+        return 0 <= x < self.width and 0 <= y < self.height and self._nest[y][x]
+
+    def nest_cells(self) -> list[tuple[int, int]]:
+        """Every nest tile as (x, y), in stable row-major order."""
+        return [(int(x), int(y)) for y, x in np.argwhere(self.terrain == TileType.NEST)]
 
     # ---------------------------------------------------------------- food
 
@@ -105,6 +130,18 @@ class World:
         if taken:
             self.food[y, x] -= taken
         return taken
+
+    def add_food(self, x: int, y: int, amount: int) -> None:
+        """Put food down on (x, y) — used when a carrying ant dies.
+
+        Raises:
+            ValueError: if the cell is not walkable or amount is negative.
+        """
+        if amount < 0:
+            raise ValueError(f"amount must be >= 0, got {amount}")
+        if not self.is_walkable(x, y):
+            raise ValueError(f"cannot place food on non-walkable cell ({x}, {y})")
+        self.food[y, x] += amount
 
     def food_total(self) -> int:
         """All food still lying in the world."""

@@ -69,6 +69,46 @@ def test_world_does_not_know_about_ants_or_the_engine() -> None:
     assert not offenders, f"world/ must stay independent: {offenders}"
 
 
+# Which internal packages each layer may import. Anything not listed is forbidden.
+# This is docs/Learn/Reference/architecture.html section 7, made executable.
+ALLOWED_IMPORTS: dict[str, set[str]] = {
+    "config": {"config"},
+    "world": {"config", "world"},
+    "pathfinding": {"world", "pathfinding"},
+    "entities": {"config", "world", "entities"},
+    "behavior": {"config", "world", "pathfinding", "entities", "behavior"},
+    "core": {"config", "world", "pathfinding", "entities", "behavior", "core"},
+    "metrics": {"metrics"},
+    "eventlog": {"eventlog"},
+    "persistence": {"core", "persistence"},
+    "render": {"config", "world", "entities", "core", "render"},
+}
+
+
+def _internal_imports(text: str) -> set[str]:
+    """Top-level antkingdom sub-packages a file imports."""
+    import re
+
+    found = re.findall(r"^\s*(?:from|import)\s+antkingdom\.(\w+)", text, flags=re.MULTILINE)
+    return set(found)
+
+
+def test_every_layer_imports_only_what_it_is_allowed_to() -> None:
+    offenders: list[str] = []
+    for path in _python_files():
+        rel = path.relative_to(SRC)
+        if len(rel.parts) < 2:
+            continue  # top-level modules (cli.py, __init__.py) may wire anything
+        layer = rel.parts[0]
+        allowed = ALLOWED_IMPORTS.get(layer)
+        if allowed is None:
+            offenders.append(f"{rel.as_posix()}: layer '{layer}' has no import rule")
+            continue
+        illegal = _internal_imports(path.read_text(encoding="utf-8")) - allowed
+        offenders.extend(f"{rel.as_posix()} imports {name}" for name in sorted(illegal))
+    assert not offenders, "layering violated:\n" + "\n".join(offenders)
+
+
 def test_no_wall_clock_in_simulation_logic() -> None:
     """The only unit of time inside the simulation is the tick."""
     watched = ("core/", "world/", "entities/", "behavior/")

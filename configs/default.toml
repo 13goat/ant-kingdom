@@ -1,27 +1,46 @@
 # Baseline experiment configuration for Phase 1
-# Every tunable number in the simulation lives here - never hardcoded in Python
+# Every tunable number in the simulation lives here - never hardcoded in Python.
+# This file must state EVERY field: a missing one is an error, not a default.
 
 seed = 42
 
 [world]
 width = 100
 height = 100
-obstacle_density = 0.08 # fraction of cells that are walls
+obstacle_density = 0.08   # fraction of cells that are walls (max 0.35, see ADR 0003)
 food_cluster_count = 5
-food_per_cluster = 40
+food_per_cluster = 400    # 2000 units in total (see ADR 0006)
 nest_position = [50, 50]
 
 [colony]
 initial_workers = 200
 max_population = 500
+
 energy_max = 100.0
 energy_per_move = 0.15
 energy_rest_gain = 2.0
-return_energy_ratio = 0.30 # head home below this fraction of energy_max
+return_energy_ratio = 0.30  # head home below this fraction of energy_max
+
+health_max = 100.0
+starvation_damage = 1.0     # health lost per tick while energy is zero
+rest_health_gain = 0.5
+
 carry_capacity = 1
 perception_radius = 5
 
+pathfinding = "astar"       # "astar" or "greedy" (the baseline)
+path_cache_size = 4096
+explore_persistence = 0.85  # chance per step to keep the current heading
+
 [engine]
 max_ticks = 10000
-target_tps = 60.0 # 0.0 means "as fast as possible" (headless)
-check_invariants = false # expensive; turn on when debugging
+target_tps = 60.0           # 0.0 means "as fast as possible"
+check_invariants = false    # expensive; turn on when debugging
+
+[metrics]
+sample_interval = 50        # ticks between metric samples
+
+[render]
+cell_size = 7
+panel_width = 300
+fps = 60

@@ -6,6 +6,8 @@ Nothing in the codebase may hardcode a value that belongs in this file.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -49,16 +51,31 @@ class WorldConfig(_Base):
 
 
 class ColonyConfig(_Base):
-    """Population limits and per-ant energy economy."""
+    """Population limits, the per-ant energy economy, and how ants navigate."""
 
     initial_workers: int = Field(default=200, ge=1, le=100_000)
     max_population: int = Field(default=500, ge=1, le=100_000)
+
+    # --- energy: spent by moving, restored by resting on a nest tile
     energy_max: float = Field(default=100.0, gt=0.0)
     energy_per_move: float = Field(default=0.15, ge=0.0)
     energy_rest_gain: float = Field(default=2.0, gt=0.0)
     return_energy_ratio: float = Field(default=0.30, ge=0.0, le=1.0)
+
+    # --- health: only drains while energy is zero; death at zero health
+    health_max: float = Field(default=100.0, gt=0.0)
+    starvation_damage: float = Field(default=1.0, ge=0.0)
+    rest_health_gain: float = Field(default=0.5, ge=0.0)
+
     carry_capacity: int = Field(default=1, ge=1, le=100)
     perception_radius: int = Field(default=5, ge=1, le=64)
+
+    # --- navigation
+    # "greedy" is the measurable baseline; "astar" is the real pathfinder.
+    pathfinding: Literal["astar", "greedy"] = "astar"
+    path_cache_size: int = Field(default=4096, ge=0, le=1_000_000)
+    # Chance per step that an exploring ant keeps its current heading.
+    explore_persistence: float = Field(default=0.85, ge=0.0, le=1.0)
 
     @model_validator(mode="after")
     def _initial_workers_must_fit(self) -> ColonyConfig:
@@ -79,6 +96,20 @@ class EngineConfig(_Base):
     check_invariants: bool = False
 
 
+class MetricsConfig(_Base):
+    """How often aggregated metrics are sampled."""
+
+    sample_interval: int = Field(default=50, ge=1)
+
+
+class RenderConfig(_Base):
+    """Window layout. Never affects simulation results."""
+
+    cell_size: int = Field(default=7, ge=2, le=32)
+    panel_width: int = Field(default=300, ge=200, le=800)
+    fps: int = Field(default=60, ge=1, le=240)
+
+
 class SimulationConfig(_Base):
     """The root object. One instance == one fully described simulation."""
 
@@ -86,3 +117,5 @@ class SimulationConfig(_Base):
     world: WorldConfig = WorldConfig()
     colony: ColonyConfig = ColonyConfig()
     engine: EngineConfig = EngineConfig()
+    metrics: MetricsConfig = MetricsConfig()
+    render: RenderConfig = RenderConfig()

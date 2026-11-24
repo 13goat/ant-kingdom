@@ -1,0 +1,103 @@
+# แผนโครงการ — Ant Kingdom AI Sandbox
+
+> เอกสารนี้คือ "แผนแม่บท" เขียน**ก่อน**ลงมือ และแก้เมื่อแผนเปลี่ยนเท่านั้น (ทุกครั้งที่แก้จะบันทึกใน WORKLOG)
+> สถานะปัจจุบันดูที่ [WIP.md](WIP.md) · สิ่งที่ทำไปแล้วดูที่ [WORKLOG.md](WORKLOG.md)
+
+## 1. เป้าหมาย
+
+สร้าง simulation อาณาจักรมด 2D ที่ใช้เป็น **แท่นทดลอง AI/ML** ได้จริง:
+รันซ้ำได้ผลเดิม (reproducible), วัดผลได้, อธิบายพฤติกรรมได้, และต่อยอดไปสู่ reinforcement learning ได้โดยไม่รื้อ
+
+## 2. ขอบเขตของ release นี้: v1.0.0 = Phase 1 ครบ
+
+นิยามของคำว่าเสร็จคือ [Spec/PHASE1.md](../Learn/Spec/PHASE1.md) ที่ freeze ไว้ (เกณฑ์ตรวจรับ 11 ข้อ)
+
+| อยู่ในขอบเขต | ไม่อยู่ (เป็น release ถัดไป) |
+|---|---|
+| โลก grid, รัง, ราชินี, มดงาน, อาหาร, กำแพง | pheromone, การสื่อสาร (Phase 2) |
+| A* pathfinding + greedy baseline | genetics, เกิด/ตายตามอายุ (Phase 3) |
+| พฤติกรรม rule-based, ความจำตำแหน่งอาหาร | reinforcement learning (Phase 4+) |
+| พลังงาน, การพัก, การตาย | การกินอาหารจากคลัง (Phase 6) |
+| metrics, event log, decision log ที่อธิบายได้ | หลายอาณานิคม (Phase 8) |
+| save/load, headless, กราฟิก pygame-ce, CLI | |
+
+**เหตุผลที่ไม่ทำทุกเฟสรวดเดียว:** หลักการข้อ 3 ของโครงการ — เพิ่ม ML ต่อเมื่อ baseline วัดผลได้แล้ว
+Phase 2 จะพิสูจน์ว่า pheromone "ดีขึ้น" ได้ก็ต่อเมื่อมีตัวเลขของ Phase 1 ที่เชื่อถือได้ไว้เทียบ
+
+## 3. กระบวนการทำงาน (ต่อ 1 milestone)
+
+```
+PLAN       ออกแบบ + ตัดสินใจ → บันทึกเป็น ADR ใน docs/decisions/
+IMPLEMENT  เขียนโค้ด + test ไปพร้อมกัน
+TEST       uv run pytest · uv run ruff check . · benchmark
+FIX        แก้จนผ่านทั้งหมด บันทึกบั๊กที่น่าสนใจลง WORKLOG
+RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
+```
+
+จบทุก milestone แล้ว: **REVIEW** (ให้ agent อีกตัวที่ไม่เห็นงานมาก่อนตรวจโค้ดอย่างอิสระ) → **FIX** →
+**ACCEPT** (ไล่เกณฑ์ 11 ข้อพร้อมหลักฐาน) → **DEPLOY** (ติดตั้งและรันบนเครื่องจริง, tag `v1.0.0`)
+
+## 4. Milestones
+
+| ID | เนื้อหา | ผลลัพธ์ที่ตรวจได้ |
+|----|--------|------------------|
+| M1.0 | สภาพแวดล้อม | ✅ เสร็จ |
+| M1.1 | Config, RNG, Engine loop | ✅ เสร็จ (commit `31f50e5`) |
+| M1.2 | World grid | ✅ เสร็จ (commit `31f50e5`) |
+| M1.3 | Entities: มดงาน ราชินี อาณานิคม การเคลื่อนที่ | มดเกิดที่รัง เดินได้ ไม่ทะลุกำแพง |
+| M1.4 | Pathfinding: A* + greedy + path cache | A* ให้เส้นทางสั้นสุดเทียบกับ oracle |
+| M1.5 | พฤติกรรม rule-based + ความจำ + พลังงาน/ตาย + decision log | มดขนอาหารกลับรังได้ครบวงจร |
+| M1.6 | Metrics, event log, save/load, CLI, headless | รัน headless ได้ไฟล์ผลลัพธ์, save/load ให้ผลเท่ารันรวดเดียว |
+| M1.7 | กราฟิก pygame-ce + side panel + คีย์ลัด | เปิดหน้าต่างดูและควบคุมได้ |
+| M1.8 | ตรวจรับ, benchmark, baseline, รายงาน, deploy | เกณฑ์ 11 ข้อผ่านพร้อมหลักฐาน, tag `v1.0.0` |
+
+## 5. สถาปัตยกรรม
+
+รายละเอียดเหตุผลอยู่ใน [Reference/architecture.html](../Learn/Reference/architecture.html) — สรุปโครงสร้างเป้าหมายของ v1.0.0:
+
+```
+src/antkingdom/
+├─ config/        Pydantic models + strict TOML loader          (ไม่ import อะไรในโปรเจกต์)
+├─ world/         grid 2 ชั้น + generator                        (import config เท่านั้น)
+├─ pathfinding/   A*, greedy step, path cache                    (import world)
+├─ entities/      Ant, Colony — การแก้สถานะมดอยู่ที่นี่ที่เดียว    (import config, world)
+├─ behavior/      perception, policy (pure), navigator, explorer (import ข้างบนทั้งหมด)
+├─ core/          engine (tick 6 เฟส), rng, protocols            (ประกอบทุกอย่างเข้าด้วยกัน)
+├─ metrics/       sinks: memory, CSV
+├─ eventlog/      sinks: JSONL
+├─ persistence/   snapshot JSON
+├─ render/        pygame-ce — ที่เดียวที่ import pygame
+└─ cli.py         คำสั่ง antkingdom run / headless / bench / show-world
+```
+
+กฎที่บังคับด้วย test (`tests/test_architecture.py`): ความสุ่มมีเจ้าของเดียว · pygame อยู่ใน `render/` เท่านั้น ·
+logic ไม่อ่านนาฬิกาจริง · `world/` ไม่รู้จักมด
+
+**หัวใจของการออกแบบ:** policy เป็นฟังก์ชันบริสุทธิ์ `Observation → Decision` (ไม่สุ่ม ไม่แก้สถานะ)
+engine เป็นผู้ลงมือ — Phase 4 จึงเปลี่ยนสมองจากกฎเป็น neural network ได้โดยไม่แตะ engine
+
+## 6. อำนาจการตัดสินใจ
+
+เจ้าของโครงการมอบให้ Claude วางแผนและดำเนินการจนจบ โดยมีเงื่อนไข:
+ทุกการตัดสินใจที่มีผลต่อความหมายของการทดลองต้องบันทึกเป็น ADR พร้อมทางเลือกและเหตุผล เพื่อให้เจ้าของโครงการตรวจย้อนและกลับคำตัดสินได้
+
+## 7. ความเสี่ยงที่เห็นล่วงหน้า
+
+| ความเสี่ยง | แผนรับมือ |
+|-----------|----------|
+| Python ช้าเกินเป้า (200 มด × 10,000 ticks < 60 วินาที) | วัดด้วย cProfile ก่อน optimize; ใช้ NumPy ในจุดที่ร้อน |
+| save/load ไม่ให้ผลเท่ารันรวดเดียว | test เทียบ state hash ทุกโหมด pathfinding; เก็บสถานะ RNG และเส้นทางของมด |
+| อาหารหมดเร็วจน benchmark ไม่มีความหมาย | ปรับปริมาณอาหารตั้งต้น บันทึกเป็น ADR |
+| โค้ดกราฟิกทดสอบอัตโนมัติยาก | smoke test ด้วย SDL dummy driver + ให้เจ้าของโครงการลองใช้จริง |
+
+## 8. เอกสารของโครงการ
+
+| ไฟล์ | คืออะไร | อัปเดตเมื่อ |
+|------|--------|-----------|
+| [PLAN.md](PLAN.md) | แผนแม่บท (ไฟล์นี้) | แผนเปลี่ยน |
+| [WIP.md](WIP.md) | กระดานสถานะ: ถึงไหนแล้ว เหลืออะไร | ทุก milestone |
+| [WORKLOG.md](WORKLOG.md) | สมุดบันทึกการทดลอง: ทำอะไร ใช้คำสั่งอะไร ได้ผลอะไร เจอปัญหาอะไร | ทุกขั้นตอนสำคัญ |
+| [TEST_REPORT.md](TEST_REPORT.md) | ผลการทดสอบ, benchmark, หลักฐานเกณฑ์ตรวจรับ | ทุกครั้งที่รันชุดทดสอบเต็ม |
+| [REPORT.md](REPORT.md) | รายงานแบบงานวิจัย: วิธีการ สถาปัตยกรรม ผลการทดลอง ข้อจำกัด | ปิด release |
+| [USER_GUIDE.md](USER_GUIDE.md) | วิธีติดตั้งและใช้งาน | ปิด release |
+| [../decisions/](../decisions/) | ADR — การตัดสินใจทีละเรื่อง | ทุกการตัดสินใจ |

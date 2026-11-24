@@ -2,22 +2,39 @@
 
 One tick is six fixed phases and the order never changes:
 
-    1. SENSE    every agent reads the world            (read-only)
-    2. DECIDE   policies produce Decisions             (nothing mutates)
-    3. ACT      decisions are applied in id order      (the only mutation point)
-    4. WORLD    world-level updates
-    5. COLLECT  metrics and events
+    1. SENSE    every worker reads the world            (read-only)
+    2. DECIDE   the policy turns observations into decisions (nothing mutates)
+    3. ACT      decisions are applied in ant-id order    (the only mutation point)
+    4. WORLD    ageing, starvation, deaths, end conditions
+    5. COLLECT  metrics
     6. tick += 1
 
-Phases 1-4 are empty in M1.1 — there is nothing alive yet. They exist now so
-that later milestones add code *inside* an established structure rather than
-rearranging the structure itself.
+Splitting SENSE/DECIDE from ACT is "double buffering": every ant decides from
+the same snapshot of the world, so no ant gains an edge from being processed
+first. Conflicts that remain (two ants reaching for the last unit of food) are
+resolved in ACT by id order — see docs/decisions/0005.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import json
+from collections.abc import Iterable
+from typing import Any
 
+import numpy as np
+
+from antkingdom.behavior import (
+    Action,
+    Decision,
+    MemoryOp,
+    Navigator,
+    Observation,
+    Perception,
+    Policy,
+    RuleBasedPolicy,
+)
 from antkingdom.config.models import SimulationConfig
 from antkingdom.core.protocols import (
     EventSink,
@@ -26,15 +43,18 @@ from antkingdom.core.protocols import (
     NullMetricSink,
 )
 from antkingdom.core.rng import RandomSource
+from antkingdom.entities import Ant, Colony, Task
 from antkingdom.world import World, generate_world
 
 # Speed is a display concern only: it never affects simulation results.
 MIN_SPEED = 0.25
 MAX_SPEED = 64.0
 
+STATE_FORMAT = 1
+
 
 class Simulation:
-    """Owns the world state, the clock, and the one random source.
+    """Owns the world, the colony, the clock, and the one random source.
 
     The engine never reads a wall clock. The only unit of time inside the
     simulation is the tick; real seconds exist solely for the renderer and
@@ -47,6 +67,9 @@ class Simulation:
         *,
         metrics: MetricSink | None = None,
         events: EventSink | None = None,
+        policy: Policy | None = None,
+        explain_ants: Iterable[int] = (),
+        state: dict[str, Any] | None = None,
     ) -> None:
         """Build a simulation from a validated config.
 
@@ -54,19 +77,38 @@ class Simulation:
             cfg: the experiment definition. Frozen; never mutated.
             metrics: where samples go. Defaults to a null sink.
             events: where events go. Defaults to a null sink.
+            policy: the workers' brain. Defaults to the rule-based policy.
+            explain_ants: ids of ants whose every decision is logged with reasons.
+            state: a dict from `to_state()`; when given, the simulation resumes
+                from it instead of generating a fresh world.
         """
         self.cfg = cfg
         self.rng = RandomSource(cfg.seed)
         self.metrics: MetricSink = metrics or NullMetricSink()
         self.events: EventSink = events or NullEventSink()
-
-        # The world is built from the same RNG stream, so the seed fixes the map too.
-        self.world: World = generate_world(cfg.world, self.rng.gen)
-        self._food_at_start = self.world.food_total()
+        self._explain = frozenset(explain_ants)
 
         self._tick = 0
         self._paused = False
         self._speed = 1.0
+        self.finished_reason: str | None = None
+
+        if state is None:
+            # World first, then ants: both draw from the same stream, so the
+            # seed fixes the map and the starting headings together.
+            self.world: World = generate_world(cfg.world, self.rng.gen)
+            self.colony = Colony(cfg.colony, self.world)
+            self.colony.spawn_initial(self.rng.gen)
+            self._food_at_start = self.world.food_total()
+        else:
+            self._restore(state)
+
+        self.perception = Perception(self.world, cfg.colony)
+        self.policy: Policy = policy or RuleBasedPolicy(cfg.colony)
+        self.navigator = Navigator(self.world, cfg.colony)
+        self._reachable_cells = max(
+            1, int(self.world.reachable_from(*self.world.nest_position).sum())
+        )
 
     # ---------------------------------------------------------------- state
 
@@ -85,6 +127,11 @@ class Simulation:
         """Display speed multiplier. Never affects results."""
         return self._speed
 
+    @property
+    def finished(self) -> bool:
+        """True once the colony has collapsed; time no longer advances."""
+        return self.finished_reason is not None
+
     # -------------------------------------------------------------- control
 
     def pause(self) -> None:
@@ -96,7 +143,7 @@ class Simulation:
         self._paused = False
 
     def toggle_pause(self) -> None:
-        """Flip the paused flag (bound to Space in M1.7)."""
+        """Flip the paused flag (bound to Space in the viewer)."""
         self._paused = not self._paused
 
     def faster(self) -> None:
@@ -110,14 +157,16 @@ class Simulation:
     # ----------------------------------------------------------------- time
 
     def step(self) -> None:
-        """Advance exactly one tick.
+        """Advance exactly one tick. Does nothing once the colony has collapsed.
 
         Runs even while paused: single-stepping is how you debug a frozen
         simulation, so it must ignore the pause flag by design.
         """
-        self._sense()
-        self._decide()
-        self._act()
+        if self.finished:
+            return
+        observed = self._sense()
+        decided = self._decide(observed)
+        self._act(decided)
         self._world_update()
         self._collect()
         if self.cfg.engine.check_invariants:
@@ -125,13 +174,13 @@ class Simulation:
         self._tick += 1
 
     def run(self, ticks: int) -> int:
-        """Advance up to `ticks` ticks, stopping early if paused.
+        """Advance up to `ticks` ticks, stopping early if paused or finished.
 
         Args:
             ticks: maximum number of ticks to advance. Must be >= 0.
 
         Returns:
-            How many ticks actually ran. Zero when paused.
+            How many ticks actually ran.
 
         Raises:
             ValueError: if ticks is negative.
@@ -141,7 +190,7 @@ class Simulation:
 
         executed = 0
         for _ in range(ticks):
-            if self._paused:
+            if self._paused or self.finished:
                 break
             self.step()
             executed += 1
@@ -149,44 +198,155 @@ class Simulation:
 
     # --------------------------------------------------------------- phases
 
-    def _sense(self) -> None:
-        """Phase 1. Empty until M1.3."""
-        return None
+    def _sense(self) -> list[tuple[Ant, Observation]]:
+        """Phase 1: every living worker observes the same, unchanged world."""
+        observe = self.perception.observe
+        return [(ant, observe(ant)) for ant in self.colony.workers if ant.alive]
 
-    def _decide(self) -> None:
-        """Phase 2. Empty until M1.5."""
-        return None
+    def _decide(self, observed: list[tuple[Ant, Observation]]) -> list[tuple[Ant, Decision]]:
+        """Phase 2: the policy chooses. Explained ants also get a log entry."""
+        decide = self.policy.decide
+        if not self._explain:
+            return [(ant, decide(obs)) for ant, obs in observed]
 
-    def _act(self) -> None:
-        """Phase 3. Empty until M1.3."""
-        return None
+        decided: list[tuple[Ant, Decision]] = []
+        for ant, obs in observed:
+            if ant.id in self._explain:
+                decision = decide(obs, explain=True)
+                self.events.emit(
+                    self._tick,
+                    "DECISION",
+                    {
+                        "ant": ant.id,
+                        "perceived": obs.to_dict(),
+                        "action": decision.action.name,
+                        "goal": list(decision.goal) if decision.goal else None,
+                        "next_task": decision.task.name,
+                        "reasons": list(decision.reasons),
+                    },
+                )
+            else:
+                decision = decide(obs)
+            decided.append((ant, decision))
+        return decided
+
+    def _act(self, decided: list[tuple[Ant, Decision]]) -> None:
+        """Phase 3: apply decisions in id order. The only place the world changes."""
+        colony = self.colony
+        navigator = self.navigator
+        gen = self.rng.gen
+        tick = self._tick
+        emit = self.events.emit
+
+        for ant, decision in decided:
+            action = decision.action
+            task = decision.task
+
+            if action is Action.MOVE_TO:
+                assert decision.goal is not None
+                target = navigator.step_towards(ant, decision.goal, gen)
+                if target is not None:
+                    colony.move(ant, *target)
+            elif action is Action.EXPLORE:
+                target = navigator.explore_step(ant, gen)
+                if target is not None:
+                    colony.move(ant, *target)
+            elif action is Action.COLLECT:
+                if colony.collect(ant) == 0:
+                    # Another ant emptied this cell earlier in the same tick.
+                    task = Task.EXPLORING
+            elif action is Action.DEPOSIT:
+                amount = colony.deposit(ant, tick)
+                emit(tick, "FOOD_DEPOSITED", {"ant": ant.id, "amount": amount})
+            elif action is Action.REST:
+                colony.rest(ant)
+
+            if decision.memory_op is MemoryOp.SET:
+                if ant.memory is None:
+                    emit(tick, "FOOD_FOUND", {"ant": ant.id, "at": list(decision.memory or ())})
+                ant.memory = decision.memory
+            elif decision.memory_op is MemoryOp.FORGET:
+                ant.memory = None
+
+            if ant.task is Task.RESTING and task is not Task.RESTING:
+                ant.trip_start = tick  # a fresh trip begins when rest ends
+            ant.task = task
 
     def _world_update(self) -> None:
-        """Phase 4. Empty until food regrowth or pheromones exist."""
-        return None
+        """Phase 4: ageing, starvation, and the conditions that end the run."""
+        colony = self.colony
+        for ant in colony.end_of_tick():
+            self.events.emit(
+                self._tick,
+                "ANT_DIED",
+                {"ant": ant.id, "cause": ant.death_cause, "at": [ant.x, ant.y], "age": ant.age},
+            )
+
+        if colony.queen is None or not colony.queen.alive:
+            self._finish("queen_dead")
+        elif colony.living_count() == 0:
+            self._finish("no_workers_left")
+
+    def _finish(self, reason: str) -> None:
+        """Stop time and announce why."""
+        if self.finished_reason is None:
+            self.finished_reason = reason
+            self.events.emit(self._tick, "COLONY_COLLAPSED", {"reason": reason})
 
     def _collect(self) -> None:
-        """Phase 5: hand one sample to the metric sink."""
-        self.metrics.record(
-            self._tick,
-            {"tick": float(self._tick), "food_in_world": float(self.world.food_total())},
-        )
+        """Phase 5: hand one sample to the metric sink, every sample_interval ticks."""
+        if self._tick % self.cfg.metrics.sample_interval == 0:
+            self.metrics.record(self._tick, self.sample())
+
+    # ---------------------------------------------------------- measurement
+
+    def sample(self) -> dict[str, float]:
+        """Aggregated metrics for the current tick."""
+        colony = self.colony
+        sample: dict[str, float] = {
+            "tick": float(self._tick),
+            "population": float(colony.population()),
+            "food_stored": float(colony.stored),
+            "food_collected": float(colony.collected_total),
+            "food_carried": float(colony.carried_total()),
+            "food_in_world": float(self.world.food_total()),
+            "deaths_total": float(colony.deaths_total()),
+            "avg_energy": colony.average_energy(),
+            "trips_completed": float(colony.trips_completed),
+            "avg_trip_ticks": colony.average_trip_ticks(),
+            "exploration_coverage": float(colony.visited.sum()) / self._reachable_cells,
+        }
+        for name, count in colony.task_counts().items():
+            sample[f"task_{name.lower()}"] = float(count)
+        for cause, count in sorted(colony.deaths.items()):
+            sample[f"deaths_{cause}"] = float(count)
+        return sample
 
     # ----------------------------------------------------------- invariants
 
     def check_invariants(self) -> None:
-        """Assert the laws that must hold at every tick. Raises on violation.
+        """Assert the laws that must hold at every tick. Raises on violation."""
+        colony, world, cfg = self.colony, self.world, self.cfg.colony
 
-        Food conservation: food in the world + carried + stored is constant.
-        Nothing carries or stores food until M1.3/M1.5, so for now the world
-        total alone must never change. Those terms join this sum when they exist.
-        """
-        total = self.world.food_total()
+        total = world.food_total() + colony.carried_total() + colony.stored
         if total != self._food_at_start:
             raise AssertionError(
                 f"tick {self._tick}: food not conserved — "
-                f"expected {self._food_at_start}, got {total}"
+                f"expected {self._food_at_start}, got {total} "
+                f"(world {world.food_total()}, carried {colony.carried_total()}, "
+                f"stored {colony.stored})"
             )
+
+        for ant in colony.workers:
+            where = f"tick {self._tick}: ant {ant.id} at ({ant.x},{ant.y})"
+            if not world.is_walkable(ant.x, ant.y):
+                raise AssertionError(f"{where} is standing on a non-walkable cell")
+            if not 0.0 <= ant.energy <= cfg.energy_max:
+                raise AssertionError(f"{where} has energy {ant.energy} out of range")
+            if not 0 <= ant.carrying <= cfg.carry_capacity:
+                raise AssertionError(f"{where} carries {ant.carrying}, over capacity")
+            if not ant.alive and ant.carrying:
+                raise AssertionError(f"{where} is dead but still carrying food")
 
     # ------------------------------------------------------------- identity
 
@@ -195,7 +355,6 @@ class Simulation:
 
         Two runs with the same seed must produce the same sequence of hashes;
         the first tick where they differ is where the bug lives.
-        Covers tick, seed, RNG position and the world (M1.2); ants join in M1.3.
 
         Returns:
             A 16-character hex digest.
@@ -203,7 +362,79 @@ class Simulation:
         digest = hashlib.blake2b(digest_size=8)
         digest.update(f"tick:{self._tick}".encode())
         digest.update(f"seed:{self.cfg.seed}".encode())
-        # TODO(M1.6): replace str(dict) with explicit field extraction
-        digest.update(str(self.rng.get_state()).encode())
+        digest.update(b"rng:" + json.dumps(self.rng.get_state(), sort_keys=True).encode())
         digest.update(b"world:" + self.world.fingerprint())
+        digest.update(b"colony:" + self.colony.fingerprint())
+        digest.update(f"finished:{self.finished_reason}".encode())
         return digest.hexdigest()
+
+    # ---------------------------------------------------------- persistence
+
+    def to_state(self) -> dict[str, Any]:
+        """Everything needed to resume this exact run, as JSON-friendly data.
+
+        The path cache is deliberately absent: A* is deterministic, so paths
+        are recomputed on demand and come out identical.
+        """
+        world = self.world
+        return {
+            "format": STATE_FORMAT,
+            "config": self.cfg.model_dump(mode="json"),
+            "tick": self._tick,
+            "rng": self.rng.get_state(),
+            "finished_reason": self.finished_reason,
+            "food_at_start": self._food_at_start,
+            "world": {
+                "shape": list(world.terrain.shape),
+                "nest_position": list(world.nest_position),
+                "terrain": base64.b64encode(world.terrain.tobytes()).decode("ascii"),
+                "food": base64.b64encode(world.food.tobytes()).decode("ascii"),
+            },
+            "colony": self.colony.to_dict(),
+            "visited": base64.b64encode(np.packbits(self.colony.visited).tobytes()).decode("ascii"),
+        }
+
+    @classmethod
+    def from_state(
+        cls,
+        state: dict[str, Any],
+        *,
+        metrics: MetricSink | None = None,
+        events: EventSink | None = None,
+        explain_ants: Iterable[int] = (),
+    ) -> Simulation:
+        """Rebuild a simulation from `to_state()` output.
+
+        Raises:
+            ValueError: if the state was written by an incompatible version.
+        """
+        if state.get("format") != STATE_FORMAT:
+            raise ValueError(
+                f"unsupported snapshot format {state.get('format')!r}; expected {STATE_FORMAT}"
+            )
+        cfg = SimulationConfig(**state["config"])
+        return cls(cfg, metrics=metrics, events=events, explain_ants=explain_ants, state=state)
+
+    def _restore(self, state: dict[str, Any]) -> None:
+        """Load world, colony, clock and random stream from a state dict."""
+        shape = tuple(state["world"]["shape"])
+        terrain = np.frombuffer(base64.b64decode(state["world"]["terrain"]), dtype=np.int8).reshape(
+            shape
+        )
+        food = np.frombuffer(base64.b64decode(state["world"]["food"]), dtype=np.int32).reshape(
+            shape
+        )
+        # frombuffer gives read-only views; the simulation needs to write.
+        self.world = World(terrain.copy(), food.copy(), tuple(state["world"]["nest_position"]))
+        self.colony = Colony(self.cfg.colony, self.world)
+        self.colony.load_dict(state["colony"])
+        cells = shape[0] * shape[1]
+        visited = np.unpackbits(
+            np.frombuffer(base64.b64decode(state["visited"]), dtype=np.uint8), count=cells
+        )
+        self.colony.visited = visited.astype(bool).reshape(shape)
+
+        self.rng.set_state(state["rng"])
+        self._tick = state["tick"]
+        self._food_at_start = state["food_at_start"]
+        self.finished_reason = state["finished_reason"]

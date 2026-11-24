@@ -83,7 +83,8 @@ def test_metrics_receive_one_sample_per_tick() -> None:
         def record(self, tick: int, sample: dict[str, float]) -> None:
             samples.append((tick, sample))
 
-    sim = Simulation(SimulationConfig(), metrics=Recorder())
+    cfg = SimulationConfig(metrics={"sample_interval": 1})  # type: ignore[arg-type]
+    sim = Simulation(cfg, metrics=Recorder())
     sim.run(10)
     assert len(samples) == 10
     assert samples[0][0] == 0  # labelled with the tick it describes

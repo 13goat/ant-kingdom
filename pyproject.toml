@@ -36,4 +36,5 @@ select = ["E", "F", "I", "UP", "B", "SIM", "NPY", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-q --strict-markers"
