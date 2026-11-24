@@ -5,8 +5,8 @@ A deterministic 2D ant-colony simulation built as a test bed for learning AI/ML 
 reproducible from its seed, can be saved and resumed exactly, and explains individual ants' decisions.
 
 **Release:** v1.1.0 — Phase 1 (foraging baseline) plus Phase 2 communication: pheromone trails and
-direct FOOD_FOUND messages. Pheromone cut the time to collect half the food by 17–28% on every test
-map; messages helped far less. Roles, predators and the queen come in v1.2.0.
+direct FOOD_FOUND messages. Pheromone cut the average time to collect half the food by 17–28% and
+was faster on every test map; messages helped far less. Roles, predators and the queen come in v1.2.0.
 
 ![viewer](docs/Project/img/viewer.png)
 

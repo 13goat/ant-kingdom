@@ -78,8 +78,9 @@ class _PanelLog:
 def _describe(kind: str, data: dict[str, Any]) -> str | None:
     """A short panel line for the events worth showing; None for the rest."""
     if kind == "SIGNAL_ACTED":
-        goal = tuple(data["goal"]) if data["goal"] else ""
-        return f"ant {data['receiver']} heard {data['sender']}: {data['kind']} {goal}"
+        # Short enough for the panel: "ant 174 heard 129 -> (72, 92)"
+        goal = tuple(data["goal"]) if data["goal"] else data["kind"]
+        return f"ant {data['receiver']} heard {data['sender']} -> {goal}"
     if kind == "FOOD_SOURCE_DISCOVERED":
         return f"source {data['source']} found by ant {data['ant']}"
     if kind == "ANT_DIED":
