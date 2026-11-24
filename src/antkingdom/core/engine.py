@@ -325,7 +325,9 @@ class Simulation:
                     self._lay_trail(ant, pher.deposit * (1.0 - steps / pher.trail_length))
 
             if decision.memory_op is MemoryOp.SET:
-                if ant.memory is None:
+                # FOOD_FOUND means "found with its own senses"; adopting a tip is
+                # logged as SIGNAL_ACTED instead (review finding: it used to be both).
+                if ant.memory is None and decision.heeded is None:
                     emit(tick, "FOOD_FOUND", {"ant": ant.id, "at": list(decision.memory or ())})
                 if decision.heeded is None and decision.memory is not None:
                     self._note_discovery(ant, decision.memory)

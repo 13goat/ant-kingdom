@@ -4,8 +4,9 @@ A deterministic 2D ant-colony simulation built as a test bed for learning AI/ML 
 200 rule-based ants forage on a grid with A\* navigation, memory, energy and starvation. Every run is
 reproducible from its seed, can be saved and resumed exactly, and explains individual ants' decisions.
 
-**Release:** v1.0.0 — Phase 1 of a 10-phase roadmap (pheromones, genetics, reinforcement learning,
-multi-agent communication, and colony economics come next).
+**Release:** v1.1.0 — Phase 1 (foraging baseline) plus Phase 2 communication: pheromone trails and
+direct FOOD_FOUND messages. Pheromone cut the time to collect half the food by 17–28% on every test
+map; messages helped far less. Roles, predators and the queen come in v1.2.0.
 
 ![viewer](docs/Project/img/viewer.png)
 
@@ -13,7 +14,7 @@ multi-agent communication, and colony economics come next).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1   # test, build and install `antkingdom`
-antkingdom run --explain 5                                    # watch; ant 5's reasoning in the panel
+antkingdom run --explain 5                                    # watch; ant 5's reasoning in the panel, P = trail overlay
 antkingdom headless --ticks 10000 --out runs/exp1             # results to CSV / JSONL / JSON
 antkingdom bench --ticks 10000                                # A* vs greedy on the same map
 ```
@@ -31,14 +32,16 @@ Without installing: prefix any command with `uv run` inside this folder.
 | [docs/Project/WORKLOG.md](docs/Project/WORKLOG.md) | What was done, in order, with commands and problems found |
 | [docs/Project/PLAN.md](docs/Project/PLAN.md) | The plan the work followed |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
-| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: M1.0–M1.2 lessons and reference chapters |
+| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: lessons M1.0–M1.2, Phase 2 communication, reference chapters |
 
 ## Development
 
 ```powershell
 uv sync
-uv run pytest                         # 172 tests
+uv run pytest                         # 214 tests
 uv run ruff check .
 uv run python scripts/acceptance.py   # Phase 1 acceptance criteria, 11/11
 uv run python scripts/baseline.py     # 5-seed A* vs greedy baseline
+uv run python scripts/experiment_comm.py      # 40-run communication experiment
+uv run python scripts/acceptance_v1_1.py      # v1.1.0 criteria, 9/9
 ```

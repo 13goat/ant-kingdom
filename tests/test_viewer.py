@@ -95,3 +95,13 @@ def test_tick_rate_follows_wall_time_not_frame_count(tmp_path: Path) -> None:
     viewer._advance(0.5, fps=60)  # one slow half-second frame at target 60 TPS
     assert viewer.sim.tick - start == 30
     pygame.quit()
+
+
+def test_p_toggles_the_trail_overlay(tmp_path: Path) -> None:
+    sim = Simulation(make_config(pheromone={"enabled": True}, engine={"check_invariants": False}))
+    viewer = Viewer(sim, save_path=tmp_path / "q.json", max_frames=40)
+    assert viewer.show_trail
+    _key(pygame.K_p)
+    viewer.run()
+    assert not viewer.show_trail
+    assert sim.world.trail_total() >= 0.0

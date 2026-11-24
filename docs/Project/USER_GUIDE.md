@@ -1,4 +1,4 @@
-# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.0.0
+# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.1.0
 
 ## 1. ติดตั้ง (ครั้งเดียว)
 
@@ -52,15 +52,18 @@ antkingdom run --load saves/quicksave.json
 | `+` / `-` | เร่ง / ลดความเร็ว (×2 / ÷2) |
 | `S` | บันทึกสถานะลง `saves/quicksave.json` |
 | `L` | โหลดสถานะจากไฟล์เดียวกัน |
+| `P` | แสดง / ซ่อนชั้น pheromone (เส้นสีฟ้า) |
 | `Esc` | ออก |
 
-**สีบนแผนที่:** พื้นสีน้ำตาลเข้ม · กำแพงสีเทา · รังสีม่วง · ราชินีสีชมพู · อาหารสีเขียว (ยิ่งสว่างยิ่งมาก)
+**สีบนแผนที่:** พื้นสีน้ำตาลเข้ม · กำแพงสีเทา · รังสีม่วง · ราชินีสีชมพู · อาหารสีเขียว (ยิ่งสว่างยิ่งมาก) ·
+**pheromone สีฟ้า** (ยิ่งเข้มยิ่งใกล้อาหาร)
 
 **สีของมด:** ขาว = กำลังสำรวจหรือเดินกลับ · ฟ้า = กำลังไปหาอาหาร · น้ำเงิน = กำลังพัก ·
 **ส้มตัวใหญ่ = แบกอาหารอยู่** · กรอบแดง = มดที่กำลังถูกอธิบาย
 
 **Panel ขวา:** tick, ประชากร, อาหารในคลัง, อาหารที่เหลือในโลก, จำนวนที่ตาย, TPS (tick ต่อวินาทีที่วัดได้จริง),
-เวลาเฉลี่ยต่อเที่ยว, จำนวนมดในแต่ละงาน, เหตุผลล่าสุดของมดที่ถูกอธิบาย, และเหตุการณ์ล่าสุด
+เวลาเฉลี่ยต่อเที่ยว, แหล่งอาหารที่ถูกค้นพบ, ปริมาณ pheromone รวม, ข้อความที่ส่ง/ที่มีผล,
+จำนวนมดในแต่ละงาน, เหตุผลล่าสุดของมดที่ถูกอธิบาย, และเหตุการณ์ล่าสุด (เช่น "ant 12 heard 7: FOOD_FOUND (63, 20)")
 
 ## 4. รันแบบไม่มีกราฟิก (`antkingdom headless`)
 
@@ -76,20 +79,41 @@ antkingdom headless --load runs/exp1/snapshot.json --ticks 5000 --out runs/exp1b
 |------|--------|
 | `summary.json` | สรุป: ผลลัพธ์สุดท้าย, เวลาที่ใช้, TPS, state hash, git commit, config ทั้งหมด |
 | `metrics.csv` | ค่าทุก ๆ 50 tick: ประชากร, อาหาร, การตาย, พลังงานเฉลี่ย, เวลาต่อเที่ยว, coverage, จำนวนมดแต่ละงาน |
-| `events.jsonl` | เหตุการณ์ทีละบรรทัด: เจออาหาร, มดตาย, อาณานิคมล่ม, และ decision ของมดที่ถูกอธิบาย |
+| `events.jsonl` | เหตุการณ์ทีละบรรทัด: เจออาหาร, ค้นพบแหล่งอาหาร, ข้อความที่ส่ง (`SIGNAL_SENT` พร้อมผู้รับ), ข้อความที่มีผล (`SIGNAL_ACTED`), มดตาย, อาณานิคมล่ม, และ decision ของมดที่ถูกอธิบาย |
 | `snapshot.json` | สถานะเต็ม ใช้กับ `--load` เพื่อรันต่อได้ผลเหมือนไม่เคยหยุด |
 | `config.json` | config ที่ใช้จริง |
 
 เปิด `metrics.csv` ด้วย Excel ได้เลย หรือใน Python: `pandas.read_csv("runs/exp1/metrics.csv")`
 
-## 5. เปรียบเทียบ (`antkingdom bench`)
+## 5. การสื่อสาร (v1.1.0)
+
+`configs/default.toml` (ค่าตั้งต้นของทุกคำสั่ง) **เปิด** pheromone และข้อความ ถ้าต้องการพฤติกรรมแบบ v1.0.0 ทุกประการ:
+
+```powershell
+antkingdom run --config configs/phase1_baseline.toml
+```
+
+| ส่วนใน config | ค่า | ผล |
+|---|---|---|
+| `[pheromone] enabled` | true / false | มดที่ขนอาหารทิ้ง trail ที่ชี้ไปหาอาหาร มดสำรวจไต่ตาม |
+| `evaporation` | 0–1 | สัดส่วนที่ระเหยต่อ tick (0.02 ≈ ครึ่งชีวิต 34 ticks) |
+| `trail_length` | ก้าว | ระยะที่ trail จางจากค่าเต็มจนเป็นศูนย์ |
+| `follow_threshold`, `cooldown` | | trail ที่อ่อนกว่านี้ไม่ถูกตาม · หยุดตามกี่ tick หลังเจอทางตัน |
+| `[signals] enabled` | true / false | มดที่ค้นพบอาหารเองบอกมดรอบตัวในรัศมี `radius` |
+
+ดูว่ามดใช้ข้อมูลเหล่านี้อย่างไร: `antkingdom explain --ant 7 --ticks 400 --every 20` จะแสดง `trail here … uphill …`
+และ `heard ant … FOOD_FOUND …` ทุกครั้งที่เกี่ยวข้อง
+
+ทำซ้ำการทดลองของรายงาน: `uv run python scripts/experiment_comm.py` (40 รัน, ~5 นาที)
+
+## 6. เปรียบเทียบ (`antkingdom bench`)
 
 ```powershell
 antkingdom bench --ticks 10000                 # A* กับ greedy บนแผนที่เดียวกัน
 antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 ```
 
-## 6. ทำการทดลองของคุณเอง
+## 7. ทำการทดลองของคุณเอง
 
 1. ก๊อป `configs/default.toml` เป็นไฟล์ใหม่ เช่น `configs/many_walls.toml`
 2. แก้ค่าที่อยากทดลอง เช่น `obstacle_density = 0.30`
@@ -110,7 +134,7 @@ antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 | `explore_persistence` | ใกล้ 1 = เดินตรงไกล ๆ, ใกล้ 0 = เดินวนอยู่แถวเดิม |
 | `initial_workers` | มดมากขึ้นหาอาหารได้เร็วขึ้น — แต่เร็วขึ้นเป็นเส้นตรงไหม? |
 
-## 7. แก้ปัญหา
+## 8. แก้ปัญหา
 
 | อาการ | วิธีแก้ |
 |------|--------|
@@ -119,3 +143,5 @@ antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 | `Input should be less than or equal to 0.35` | กำแพงเกินเพดาน — ดูเหตุผลใน `docs/decisions/0003-obstacle-density-cap.md` |
 | หน้าต่างไม่ขึ้นบนเครื่องที่ไม่มีจอ | ใช้ `antkingdom headless` แทน |
 | `load failed` ตอนกด L | ยังไม่เคยกด S บันทึก หรือไฟล์ `saves/quicksave.json` ถูกลบ |
+| `unsupported snapshot format 1 ... v1.0.0` | snapshot จากเวอร์ชันเก่า — รันใหม่เพื่อสร้าง snapshot ใหม่ |
+| `cannot be combined with --load` | snapshot กำหนด config/seed/mode ไว้แล้ว ใช้ `--load` อย่างเดียว |

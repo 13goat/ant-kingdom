@@ -1,6 +1,6 @@
 # Ant Kingdom AI Sandbox — Phase 1 Technical Report
 
-**Release:** v1.0.0 · **Scope:** Phase 1 of 10 · **Status:** see [WIP.md](WIP.md)
+**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (Phase 2 communication, Part II) · **Status:** see [WIP.md](WIP.md)
 
 > Written for: the project owner, and anyone continuing the work. It explains what was built,
 > how and why, how it was verified, what the first experiment found, and what is known to be limited.
@@ -237,3 +237,113 @@ uv run antkingdom bench --ticks 10000 --seed 42 # single-map A* vs greedy
 
 Same seed + same commit + same `uv.lock` ⇒ identical numbers. TPS figures depend on the machine
 (Intel i5-12400F here).
+---
+
+# Part II — v1.1.0: Communication (Phase 2, first release)
+
+## 8. Question and design
+
+**Question.** Phase 1 showed discovery, not hauling, is the bottleneck. If ants can share where food
+is, how much faster is the colony, and at what cost?
+
+**Two channels** ([spec](../Learn/Spec/PHASE2.md) §4):
+
+| | Pheromone (stigmergy) — [ADR 0008](../decisions/0008-pheromone-model.md) | Messages — [ADR 0009](../decisions/0009-messages.md) |
+|---|---|---|
+| Sent by | ants carrying food, every step home | an ant that has just found food itself, once |
+| Content | a gradient rising towards food | the exact food location |
+| Reach | wherever the trail lies; fades (half-life ≈ 34 ticks) | ants within 6 cells, delivered next tick |
+| Used by | ants with no food in sight, no memory, no tip | ants with no food in sight and no memory |
+
+**Control.** The "none" condition must be Phase 1 exactly. Disabled features draw no random numbers
+and their state is hashed only when enabled ([ADR 0010](../decisions/0010-phase1-parity.md)).
+Verified three ways: pinned v1.0.0 hashes in `tests/test_phase1_parity.py`; acceptance criterion 2
+(all five baseline seeds identical over 10,000 ticks, including final hash); and the reviewer's
+tick-by-tick comparison against extracted v1.0.0 source at perception radii 2 and 5.
+
+**Experiment.** 4 conditions (none, pheromone, signal, both) × perception radius {2, 5} × seeds 1–5
+× 10,000 ticks = 40 runs, `configs/phase1_baseline.toml` as base. Data:
+[results/comm-runs.csv](results/comm-runs.csv), summary: [results/comm-summary.md](results/comm-summary.md).
+
+## 9. Results
+
+**Change in ticks to collect half the food, versus "none" on the same map** (mean ± sd over 5 maps,
+paired t, maps faster):
+
+| condition | radius 2 | radius 5 |
+|---|---|---|
+| pheromone | **−306 ± 135** (−28%), t = −5.07, 5/5 | **−164 ± 117** (−17%), t = −3.14, 5/5 |
+| signal | −68 ± 43 (−6%), t = −3.52, 5/5 | −14 ± 90 (−1%), t = −0.35, 3/5 |
+| both | −312 ± 142 (−29%), t = −4.90, 5/5 | −174 ± 98 (−18%), t = −3.98, 5/5 |
+
+Critical |t| for 5 maps (df 4, two-sided, α = 0.05) is 2.776.
+
+**Hypotheses** (both verdicts shown — see 10.1):
+
+| | pre-registered rule (§4.4) | paired t-test (ADR 0011) |
+|---|---|---|
+| H1 sharing speeds the first half | not supported — every ±sd range overlaps | **supported** for pheromone (both radii) and signals (r2); not for signals at r5 |
+| H2 larger benefit with short sight | — | **supported** for every condition (pheromone 306 vs 164 ticks) |
+| H3 pheromone lowers coverage at tick 1,000 | — | supported at r2 (−0.069, t = −6.05); **not significant** at r5 (−0.052, t = −2.69) |
+| H4 signals close to pheromone | — | **not supported** at r2 (gap t = +3.55); **inconclusive** at r5 (t = +1.74) |
+
+Unchanged across conditions: average trip duration (~120–123 ticks), deaths (0), and the tick at
+which each source is first found.
+
+## 10. Discussion
+
+**Communication speeds recruitment, not discovery.** First-find times did not improve (a trail can
+only exist after food is found) and trips are no shorter. The gain comes from getting more ants to
+known sources sooner. "Both" ≈ "pheromone alone": messages add almost nothing on top of trails.
+
+**Why messages are weak here — a hypothesis, not a result.** Messages reach 6 cells; ants see 5.
+Most listeners are already close enough to see the food. With sight 2 the message reaches well beyond
+what listeners can see, and signals did help on every map. Testable by widening the message radius,
+pre-registered as a new experiment rather than tuned until it looks good.
+
+**Cost.** Pheromone narrows exploration early (clearly at r2). Harmless when food never regrows; it
+may matter once new food appears (Phase 6).
+
+### 10.1 A pre-registered criterion that failed, and what we did about it
+
+The spec, written before data, accepted H1 only if ±1 sd ranges did not overlap. By that rule H1 is
+not supported anywhere, although pheromone was faster on every map. The ±sd measures differences
+*between maps*, which are large; it is the wrong instrument for an effect *within* a map. We switched
+to a paired t-test after seeing the data — a change a reader must know about — so every hypothesis is
+reported under both rules, and [ADR 0011](../decisions/0011-paired-analysis.md) records why. The first
+analysis script also implemented neither rule correctly; the independent reviewer caught it.
+
+### 10.2 Two design errors found by looking, not by testing
+
+1. **Accumulating trail destroyed the gradient.** Adding deposits up to a cap made every cell of a
+   busy path equal, so followers stopped mid-path believing they had reached a stale peak. Found by
+   reading one ant's decision log (`trail here 9.8  uphill None`). Fixed by refresh-to-max semantics
+   (ADR 0008 revision 1).
+2. **Over-announcing.** Announcing whenever the remembered cell changed produced 2,463 messages in
+   2,000 ticks with 0.5% acted upon; announcing only genuine first-hand discoveries gave 180 messages,
+   7.7% acted upon (ADR 0009).
+
+Neither was a crash or a failed test. Both were visible only by inspecting behaviour — the reason the
+project insists on explainable decisions.
+
+## 11. Limitations of v1.1.0
+
+| Limitation | Note |
+|---|---|
+| Five maps per cell | Low power: several effects are "not significant", not "absent" |
+| Trail gradient occasionally reverses | A fresh deposit behind a follower can outrank older cells ahead: 4% of trail steps stepped back (reviewer, seed 2) |
+| Overlapping food sources | Two cluster centres can share a site; discovery is then split between them. Same for every condition, so no bias |
+| Rare re-announcement | 2–5 of ~150 messages came from ants that earlier heeded a tip (ADR 0009) |
+| `communication_success` denominator | Counts receivers who could not act (carrying, resting, already knew) |
+| Message radius not varied | The main open question from section 10 |
+
+## 12. Reproducing Part II
+
+```powershell
+git checkout v1.1.0
+uv sync
+uv run pytest                                            # 214 tests
+uv run python scripts/acceptance_v1_1.py                 # 9 criteria
+uv run python scripts/experiment_comm.py                 # 40 runs, ~5 min on 5 cores
+uv run python scripts/experiment_comm.py --from-csv      # re-analyse without re-running
+```

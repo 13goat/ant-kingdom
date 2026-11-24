@@ -34,3 +34,14 @@ next cell of a cluster it already knew. On seed 42 that produced 2,463 messages 
 - Vocabulary defined now: FOOD_FOUND, DANGER, NEED_HELP, RETURN_HOME, PROTECT_QUEEN. v1.1.0 uses
   FOOD_FOUND; the others arrive with roles and predators in v1.2.0.
 - The queue is part of the snapshot and of the state hash (when signals are on).
+
+## Known limitation (independent review, v1.1.0)
+
+"Ants that learned of food from a message never re-announce it" holds per memory, not per ant. A tip
+follower that reaches the tipped cell and finds it empty forgets it (rule 8); if it then sees the rest
+of the same cluster with an empty memory, it announces (rule 7). Measured on 100×100, 200 ants,
+perception 2, 2,000 ticks: 5 of 152 and 2 of 171 messages came from such ants. There is no cascade.
+Accepted as is; a per-ant "heard" flag would remove it if it ever matters.
+
+Also fixed after review: adopting a tip used to emit a `FOOD_FOUND` event as well as `SIGNAL_ACTED`,
+over-counting discoveries in `events.jsonl`. `FOOD_FOUND` now means first-hand only.

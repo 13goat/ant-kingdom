@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M2.1–M2.4 — การสื่อสารของมด | Ant communication</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 2 · v1.1.0</div>
+  <h1>การสื่อสารของมด: pheromone และข้อความ <span class="en">Ant communication: pheromone and messages</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">Phase 1 มดหาอาหารตัวใครตัวมัน บทนี้ให้มดแบ่งปันข้อมูลได้สองทาง — ทางอ้อมผ่านสิ่งแวดล้อม (pheromone) และทางตรงผ่านข้อความ — แล้ววัดอย่างซื่อตรงว่าช่วยได้จริงแค่ไหน</p></div>
+    <div class="en"><p class="lead">In Phase 1 every ant foraged alone. This chapter lets ants share information two ways — indirectly through the environment (pheromone) and directly through messages — and then measures honestly how much that actually helps.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 2 · v1.1.0</span>
+    <span class="pill ok">implemented</span>
+    <span class="pill">อ่าน ~35 นาที · ~35 min read</span>
+    <span class="pill">docs v2.3.0 · v1.1.0</span>
+  </div>
+</header>
+
+<!-- ==================================================================== -->
+<h2>1 · คำถามวิจัย <span class="en">The research question</span></h2>
+
+<div class="bi">
+  <div class="th">
+    <p>ข้อมูลจาก Phase 1 บอกว่าคอขวดคือ <strong>การค้นพบ</strong> ไม่ใช่การขน: อาหารครึ่งแรกใช้ 960 ticks แต่ครึ่งหลังใช้แค่ราว 1,360 ticks ทั้งที่อาหารเหลือน้อยลง เพราะตอนเริ่ม ไม่มีใครรู้ว่าอาหารอยู่ไหน และมดที่เจอก็ "รู้คนเดียว"</p>
+    <p><strong>คำถาม:</strong> ถ้ามดบอกกันได้ว่าอาหารอยู่ไหน อาณานิคมจะเร็วขึ้นแค่ไหน และแลกมาด้วยอะไร</p>
+  </div>
+  <div class="en">
+    <p>Phase 1 data says the bottleneck is <strong>discovery</strong>, not hauling: the first half of the food took 960 ticks, the second half only ~1,360 despite there being less of it. At the start nobody knows where food is, and the ant that finds it keeps the knowledge to itself.</p>
+    <p><strong>Question:</strong> if ants can tell each other where food is, how much faster is the colony — and at what cost?</p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>2 · สองช่องทาง <span class="en">Two channels</span></h2>
+
+<div class="tablewrap">
+<table>
+  <tr><th></th><th>Pheromone (stigmergy)</th><th>ข้อความ <span class="en">Messages</span></th></tr>
+  <tr><td>สื่อผ่าน <span class="en">Medium</span></td><td>สิ่งแวดล้อม — ชั้นที่ 3 ของโลก<span class="en">The environment — a third world layer</span></td><td>มดถึงมดโดยตรง ในรัศมี 6 ช่อง<span class="en">Ant to ant, within 6 cells</span></td></tr>
+  <tr><td>ใครส่ง <span class="en">Who sends</span></td><td>มดที่ขนอาหารกลับ ทุกก้าว<span class="en">Ants carrying food, every step home</span></td><td>มดที่เพิ่งค้นพบอาหารเอง ครั้งเดียว<span class="en">An ant that just found food itself, once</span></td></tr>
+  <tr><td>ข้อมูลที่ได้ <span class="en">What the receiver learns</span></td><td>"เดินไปทางนี้ ค่าจะสูงขึ้น" — ทิศ ไม่ใช่ตำแหน่ง<span class="en">"Uphill is this way" — a direction, not a location</span></td><td>"อาหารอยู่ที่ (x, y)" — ตำแหน่งแน่นอน<span class="en">"Food is at (x, y)" — an exact location</span></td></tr>
+  <tr><td>อายุข้อมูล <span class="en">Lifetime</span></td><td>จางลงเอง (ครึ่งชีวิต ~34 ticks)<span class="en">Fades on its own (half-life ~34 ticks)</span></td><td>หนึ่ง tick แล้วหายไป แต่ผู้รับจำไว้<span class="en">One tick, but the receiver remembers it</span></td></tr>
+  <tr><td>ในธรรมชาติ <span class="en">In nature</span></td><td>มดส่วนใหญ่ใช้วิธีนี้<span class="en">How most real ants do it</span></td><td>ใกล้กับ "การเต้นรำ" ของผึ้ง<span class="en">Closer to the honeybee waggle dance</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>3 · แนวคิดหลัก <span class="en">Core ideas</span></h2>
+
+<h3>3.1 · Gradient — ทำไมค่า pheromone ต้องจางตามระยะ <span class="en">Why the trail must fade with distance</span></h3>
+<div class="cmd">
+  <div class="label">one returning ant, food at the left, nest at the right</div>
+<pre class="out"><code>  food                                                  nest
+  [1.00] [0.97] [0.95] [0.92] [0.90] ... [0.12] [0.10] [0.07]  ...
+     ^ highest                                    lowest ^
+  an explorer anywhere on this line steps to the higher neighbour -> walks to the food</code></pre>
+</div>
+<div class="bi">
+  <div class="th"><p>มดที่ขนอาหารกลับวางค่า <code>1 − ก้าว/40</code> ในแต่ละช่อง ค่าจึงสูงสุดที่อาหารและลดลงเมื่อเข้าใกล้รัง มดสำรวจที่เจอเส้นนี้แค่ "เดินขึ้นเนิน" ก็จะไปถึงอาหารเอง ทำไมไม่ให้ชี้กลับรัง? เพราะมดรู้ทางกลับรังอยู่แล้วจาก A* — สัญญาณที่บอกสิ่งที่ผู้รับรู้อยู่แล้วคือสัญญาณที่ไม่มีข้อมูล</p></div>
+  <div class="en"><p>A returning ant lays <code>1 − steps/40</code> on each cell, so the trail is highest at the food and falls towards the nest. An explorer that hits the line only has to "walk uphill" to reach the food. Why not point home? Ants already know the way home from A* — a signal that tells the receiver what it already knows carries no information.</p></div>
+</div>
+
+<h3>3.2 · บั๊กที่สอนมากที่สุดของบทนี้: บวกสะสมทำลาย gradient <span class="en">The most instructive bug: accumulation destroys the gradient</span></h3>
+<div class="box warn">
+  <span class="tag">หลักฐานจาก decision log <span class="en">Evidence from the decision log</span></span>
+  <div class="bi">
+    <div class="th">
+      <p>รุ่นแรกให้ค่า<strong>บวกสะสม</strong>แล้วมีเพดาน 10 (แบบ ant colony optimization ในตำรา) พอเปิด <code>antkingdom explain --ant 7</code> ดู กลับเจอบรรทัดนี้กลางเส้นทาง:</p>
+      <p><code>trail here 9.8  uphill None</code></p>
+      <p>มดหลายสิบตัวเดินเส้นเดียวกัน ทุกช่องจึงถูกดันขึ้นจนชนเพดานเท่ากันหมด เนินกลายเป็นที่ราบ มดที่ตามมาคิดว่าถึง "ยอด" แล้วไม่เจออาหาร เลยเลิกตามกลางทาง</p>
+      <p><strong>แก้:</strong> ช่องเก็บค่า<em>สูงสุดที่เพิ่งวาง</em> ไม่ใช่ผลรวม เส้นทางที่คนใช้เยอะจะ "สดกว่า" (ถูกเติมบ่อย ระเหยช้า) แต่ไม่ "แรงกว่า" — ADR 0008 revision 1</p>
+    </div>
+    <div class="en">
+      <p>The first version <strong>added</strong> deposits with a cap of 10, the textbook ant-colony-optimisation way. <code>antkingdom explain --ant 7</code> then showed this, mid-path:</p>
+      <p><code>trail here 9.8  uphill None</code></p>
+      <p>Dozens of ants on one path pushed every cell to the same cap. The hill became a plateau; followers thought they had reached the top, found no food, and quit half-way.</p>
+      <p><strong>Fix:</strong> a cell keeps the <em>strongest recent deposit</em>, not the sum. Busy paths stay "fresher" (refreshed often, slow to fade) but not "stronger" — ADR 0008 revision 1.</p>
+    </div>
+  </div>
+</div>
+<div class="bi">
+  <div class="th"><p><strong>บทเรียน:</strong> สูตรจากตำราสมมติว่ามดเลือกเส้นทางตามความแรงแบบสุ่ม ของเราให้มด "ไต่เนิน" แบบ deterministic สิ่งที่สำคัญจึงต่างกัน — <em>ลอกกลไกมาโดยไม่ดูว่าผู้ใช้กลไกอ่านมันอย่างไร คือที่มาของบั๊กประเภทนี้</em> และ decision log ที่อธิบายได้คือสิ่งที่ทำให้เห็น ตัวเลขรวมอย่าง "เก็บอาหารได้เท่าไหร่" ไม่มีทางบอกสาเหตุนี้</p></div>
+  <div class="en"><p><strong>Lesson:</strong> the textbook formula assumes ants pick paths probabilistically by strength. Ours climb the gradient deterministically, so a different property matters. <em>Copying a mechanism without checking how its consumer reads it is how this class of bug happens</em> — and it was the explainable decision log that exposed it. An aggregate like "food collected" could never have told us why.</p></div>
+</div>
+
+<h3>3.3 · ข้อความต้องช้าไปหนึ่ง tick <span class="en">Messages must arrive one tick late</span></h3>
+<div class="cmd">
+  <div class="label">the tick, with messages</div>
+<pre class="out"><code>tick t     ACT     ant 3 finds food, says FOOD_FOUND(9,9)      -> queued
+tick t+1   SENSE   queue delivered: every ant within 6 cells of where ant 3 stood
+                   gets it in Observation.inbox
+           DECIDE  ant 7 (knows nothing) adopts (9,9) as memory, heads there</code></pre>
+</div>
+<div class="bi">
+  <div class="th"><p>ถ้าข้อความไปถึงทันทีใน ACT เดียวกัน มดตัวที่ 7 จะได้ยินมดตัวที่ 3 เฉพาะถ้า 3 ถูกประมวลผลก่อน 7 — ผลขึ้นกับลำดับ id ซึ่งเป็นเรื่องบังเอิญ นี่คือหลัก double buffering จาก Phase 1 ในรูปใหม่ และ policy ยังคงเป็นฟังก์ชันบริสุทธิ์ เพราะข้อความเข้ามาทาง Observation เหมือนสิ่งที่ "เห็น" อื่น ๆ</p></div>
+  <div class="en"><p>If messages arrived within the same ACT, ant 7 would hear ant 3 only if 3 happened to be processed first — results would depend on incidental id order. This is Phase 1's double-buffering rule in a new form. The policy stays pure: messages enter through the Observation like anything else the ant perceives.</p></div>
+</div>
+
+<h3>3.4 · กันข่าวลือแพร่ไม่จบ <span class="en">Stopping rumours from echoing forever</span></h3>
+<div class="bi">
+  <div class="th"><p>ถ้ามดที่ได้ยินข่าวประกาศต่อ ข่าวเดียวจะสะท้อนไปทั้งอาณานิคมไม่มีวันจบ กฎจึงเป็น: <strong>ประกาศเฉพาะการค้นพบด้วยตัวเอง ตอนที่ยังไม่รู้จักอาหารใดเลย</strong> รุ่นแรกผมประกาศทุกครั้งที่ตำแหน่งที่จำเปลี่ยน — รวมถึงขยับไปช่องข้าง ๆ ในกองเดิม ผล: 2,463 ข้อความใน 2,000 ticks มีผลจริง 0.5% หลังแก้: 180 ข้อความ มีผล 7.7%</p></div>
+  <div class="en"><p>If ants that heard news re-announced it, one discovery would echo around the colony forever. The rule: <strong>announce only a first-hand discovery made while knowing of no food at all</strong>. My first version announced whenever the remembered cell changed — including stepping to the next cell of a known cluster. Result: 2,463 messages in 2,000 ticks, 0.5% acted upon. After the fix: 180 messages, 7.7%.</p></div>
+</div>
+
+<h3>3.5 · กลุ่มควบคุม: ปิดแล้วต้องเท่ากับ Phase 1 ทุก bit <span class="en">The control group: switched off must equal Phase 1, bit for bit</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>ในการทดลองทางวิทยาศาสตร์ "กลุ่มควบคุม" ต้องไม่ถูกแตะ ที่นี่กลุ่มควบคุมคือเงื่อนไข "none" ซึ่งต้องเป็น Phase 1 จริง ๆ ไม่ใช่ "ประมาณ Phase 1"</p>
+    <p>ก่อนแก้โค้ดบรรทัดแรก ผมบันทึก hash ของ v1.0.0 ไว้ 4 ค่า แล้วออกแบบให้ฟีเจอร์ที่ปิด <strong>ไม่ดึงเลขสุ่มแม้แต่ตัวเดียว</strong> และสถานะใหม่เข้า hash เฉพาะเมื่อเปิด ผล: config ที่ปิดทุกอย่างให้ hash <strong>ตรงกับ v1.0.0 ทั้ง 4 กรณีตั้งแต่ครั้งแรกที่รัน</strong> และมี test ตรึงไว้ถาวร (ADR 0010)</p>
+  </div>
+  <div class="en">
+    <p>In a scientific experiment the control group must be untouched. Here the control is the "none" condition, which must be Phase 1 — not "roughly Phase 1".</p>
+    <p>Before changing a single line, I recorded four v1.0.0 hashes, then designed disabled features to <strong>draw no random numbers at all</strong>, with new state joining the hash only when enabled. Result: the all-off config matched <strong>all four v1.0.0 hashes on the first run</strong>, and a test pins them permanently (ADR 0010).</p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>4 · การตัดสินใจ <span class="en">Decisions</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>เรื่อง <span class="en">Decision</span></th><th>เลือก <span class="en">Chosen</span></th><th>โดย <span class="en">By</span></th></tr>
+  <tr><td>แบ่ง release / อันตราย / baseline<span class="en">Release split / danger / baseline</span></td><td>A A A — <a href="../../decisions/0007-phase2-scope.md">ADR 0007</a></td><td>คุณ · you</td></tr>
+  <tr><td>แบบจำลอง pheromone<span class="en">Pheromone model</span></td><td>ชั้นเดียว, gradient ชี้ไปอาหาร, เติมค่าสูงสุด, ตามแบบ deterministic — <a href="../../decisions/0008-pheromone-model.md">ADR 0008</a><span class="en">One layer, food-pointing gradient, refresh-max, deterministic following</span></td><td>Claude</td></tr>
+  <tr><td>ข้อความ<span class="en">Messages</span></td><td>ช้า 1 tick, เลือกผู้รับตอนส่งมอบ, ไม่ส่งต่อ — <a href="../../decisions/0009-messages.md">ADR 0009</a><span class="en">One-tick delay, receivers chosen at delivery, no re-broadcast</span></td><td>Claude</td></tr>
+  <tr><td>ความเท่ากับ Phase 1<span class="en">Phase 1 parity</span></td><td>hash แบบมีเงื่อนไข + test ตรึงค่า — <a href="../../decisions/0010-phase1-parity.md">ADR 0010</a><span class="en">Conditional hashing + pinned test</span></td><td>Claude</td></tr>
+  <tr><td>ค่าตั้งต้นของ <code>antkingdom run</code><span class="en">Default for <code>antkingdom run</code></span></td><td>เปิดทั้งสองฟีเจอร์; <code>configs/phase1_baseline.toml</code> สำหรับ Phase 1<span class="en">Both on; phase1_baseline.toml for Phase 1</span></td><td>Claude</td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>5 · แผนที่โค้ด <span class="en">Code map</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>ไฟล์ <span class="en">File</span></th><th>เพิ่มอะไร <span class="en">What changed</span></th></tr>
+  <tr><td><code>world/grid.py</code></td><td>ชั้น <code>trail</code>, <code>refresh_trail</code>, <code>evaporate</code>, <code>food_sources</code></td></tr>
+  <tr><td><code>communication/messages.py</code> <em>(ใหม่ · new)</em></td><td><code>Message</code>, <code>MessageBus</code> — คิว ส่งมอบ เลือกผู้รับ<span class="en">queue, delivery, receiver selection</span></td></tr>
+  <tr><td><code>behavior/perception.py</code></td><td>ดม trail (ค่าตรงนี้ + ช่องที่สูงกว่า), รับ inbox<span class="en">smell trail (here + uphill neighbour), carry the inbox</span></td></tr>
+  <tr><td><code>behavior/policy.py</code></td><td>กฎ 10 รับข่าว · 11 ไต่ trail · 12 ทางตัน → cooldown · <code>announce</code><span class="en">rule 10 adopt tip · 11 climb · 12 dead end → cooldown · announce</span></td></tr>
+  <tr><td><code>core/engine.py</code></td><td>ส่งมอบใน SENSE, วาง trail ใน ACT, ระเหยใน WORLD, metric 9 ตัว, hash มีเงื่อนไข, snapshot v2<span class="en">delivery in SENSE, laying in ACT, evaporation in WORLD, 9 metrics, conditional hash, snapshot v2</span></td></tr>
+  <tr><td><code>scripts/experiment_comm.py</code></td><td>การทดลอง 40 รันแบบขนาน วิเคราะห์แบบ paired<span class="en">40-run parallel experiment, paired analysis</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>6 · ผลการทดลอง <span class="en">Experiment results</span></h2>
+<div class="bi">
+  <div class="th"><p>4 เงื่อนไข × รัศมีการมองเห็น {2, 5} × 5 แผนที่ (seed 1–5) × 10,000 ticks = 40 รัน วิเคราะห์แบบ paired: เทียบแต่ละเงื่อนไขกับ "none" <em>บนแผนที่เดียวกัน</em> ข้อมูลดิบ: <a href="../../Project/results/comm-runs.csv">comm-runs.csv</a></p></div>
+  <div class="en"><p>4 conditions × perception radius {2, 5} × 5 maps (seeds 1–5) × 10,000 ticks = 40 runs. Paired analysis: each condition against "none" <em>on the same map</em>. Raw data: <a href="../../Project/results/comm-runs.csv">comm-runs.csv</a></p></div>
+</div>
+
+<div class="cmd">
+  <div class="label">change in ticks to collect half the food, vs none on the same map (mean ± sd, maps faster)</div>
+<pre class="out"><code>                  radius 2 (short sight)          radius 5 (default)
+  pheromone       -306 ± 135   5/5   -28%         -164 ± 117   5/5   -17%
+  signal           -68 ±  43   5/5    -6%          -14 ±  90   3/5    -1%   (no clear effect)
+  both            -312 ± 142   5/5   -29%         -174 ±  98   5/5   -18%</code></pre>
+</div>
+
+<div class="tablewrap">
+<table>
+  <tr><th>สมมติฐาน <span class="en">Hypothesis</span></th><th>ผล (paired t-test, 5 แผนที่, p &lt; 0.05) <span class="en">Result</span></th><th>หลักฐาน <span class="en">Evidence</span></th></tr>
+  <tr><td>H1 แบ่งปันข้อมูลแล้วเก็บครึ่งแรกเร็วขึ้น<span class="en">Sharing speeds up the first half</span></td><td>✅ pheromone ทั้งสองรัศมี · ข้อความเฉพาะ r2<span class="en">pheromone at both radii · signals at r2 only</span></td><td>pheromone t = −5.07 (r2), −3.14 (r5) · ข้อความ t = −3.52 (r2), −0.35 (r5)</td></tr>
+  <tr><td>H2 ประโยชน์มากขึ้นเมื่อมองเห็นน้อย<span class="en">Bigger benefit with short sight</span></td><td>✅ ทุกเงื่อนไข<span class="en">every condition</span></td><td>pheromone 306 vs 164 · ข้อความ 68 vs 14 · ทั้งคู่ 312 vs 174 ticks</td></tr>
+  <tr><td>H3 pheromone ทำให้สำรวจน้อยลงช่วงแรก<span class="en">Pheromone reduces early exploration</span></td><td>✅ r2 · <strong>ไม่มีนัยสำคัญที่ r5</strong><span class="en">r2 · not significant at r5</span></td><td>coverage@1000 −0.069 (t = −6.05) · −0.052 (t = −2.69, เกณฑ์ 2.776)</td></tr>
+  <tr><td>H4 ข้อความได้ผลใกล้เคียง pheromone<span class="en">Signals close to pheromone</span></td><td>❌ r2: ข้อความช้ากว่าชัดเจน · r5: <strong>สรุปไม่ได้</strong><span class="en">r2: clearly slower · r5: inconclusive</span></td><td>ช่องว่าง t = +3.55 (r2), +1.74 (r5) — 5 แผนที่น้อยเกินจะตัดสินที่ r5</td></tr>
+</table>
+</div>
+
+<div class="box warn">
+  <span class="tag">กฎที่ประกาศไว้ล่วงหน้า ไม่ผ่าน <span class="en">The pre-registered rule says "not supported"</span></span>
+  <div class="bi">
+    <div class="th">
+      <p>spec เขียนไว้ก่อนมีข้อมูลว่า H1 ผ่านเมื่อ "ค่าเฉลี่ยต่ำกว่า <em>และช่วง ±sd ไม่ซ้อนกัน</em>" ตามกฎนั้น <strong>H1 ไม่ผ่านเลยสักกรณี</strong> — ทั้งที่ pheromone เร็วขึ้นในทุกแผนที่</p>
+      <p>เหตุผลคือ ±sd วัดว่า<em>แผนที่ต่างกันเอง</em>แค่ไหน (ซึ่งมาก) ไม่ได้วัดผลของ pheromone บนแผนที่เดียวกัน กฎนั้นจึงตอบคำถามผิด ผมเปลี่ยนเป็น paired t-test <strong>หลังเห็นข้อมูลแล้ว</strong> ซึ่งในงานวิจัยถือเป็นเรื่องที่ต้องประกาศ จึงรายงานทั้งสองคำตัดสินคู่กันเสมอ และบันทึกเหตุผลไว้ใน <a href="../../decisions/0011-paired-analysis.md">ADR 0011</a> ครั้งหน้าจะประกาศ paired test ไว้ล่วงหน้า</p>
+      <p>ตัวสคริปต์ตัวแรกของผมก็ไม่ได้ใช้กฎใน spec ด้วย — reviewer อิสระเป็นคนจับได้</p>
+    </div>
+    <div class="en">
+      <p>The spec said, before any data, that H1 holds when the mean is lower <em>and the ±sd ranges do not overlap</em>. By that rule <strong>H1 fails in every case</strong> — although pheromone was faster on every map.</p>
+      <p>The ±sd measures how much <em>maps differ from each other</em> (a lot), not the effect on a given map, so the rule asks the wrong question. I switched to a paired t-test <strong>after seeing the data</strong>, which in research must be declared. Both verdicts are always reported side by side, with the reasoning in <a href="../../decisions/0011-paired-analysis.md">ADR 0011</a>; next time the paired test is pre-registered.</p>
+      <p>My first analysis script did not implement the spec's rule either — the independent reviewer caught it.</p>
+    </div>
+  </div>
+</div>
+<div class="box why">
+  <span class="tag">ตีความ <span class="en">Interpretation</span></span>
+  <div class="bi">
+    <div class="th">
+      <p><strong>การสื่อสารช่วยการระดมพล ไม่ใช่การค้นพบ:</strong> เวลาที่มดตัวแรกเจอแต่ละกองไม่เร็วขึ้น (pheromone มีอยู่ได้หลังจากเจออาหารแล้วเท่านั้น) และเวลาต่อเที่ยวเท่าเดิม (~122 ticks) สิ่งที่เปลี่ยนคือมดตัวอื่นไปถึงแหล่งที่รู้แล้วเร็วขึ้น</p>
+      <p><strong>แลกมาด้วยการสำรวจที่น้อยลง</strong> (H3, ชัดที่ r2) — ในโลกนี้ที่อาหารไม่งอกใหม่ยังไม่เป็นปัญหา แต่ในโลกที่อาหารเกิดใหม่ตลอดเวลา อาณานิคมที่ "ติด trail" อาจพลาดแหล่งใหม่ เป็นคำถามที่ดีสำหรับ Phase 6</p>
+      <p><strong>ทำไมข้อความอ่อน — สมมติฐานที่ยังไม่ได้ทดสอบ:</strong> ข้อความไปไกล 6 ช่อง แต่มดเห็นไกล 5 ช่อง ผู้ฟังส่วนใหญ่จึงอยู่ใกล้พอจะเห็นอาหารเองอยู่แล้ว ที่รัศมีสายตา 2 ข้อความช่วยได้ทุกแผนที่ ซึ่งสอดคล้องกับสมมติฐานนี้ ทดสอบได้โดยเพิ่มรัศมีข้อความ — แต่<em>ต้องทำเป็นการทดลองใหม่ที่ตั้งสมมติฐานล่วงหน้า</em> ไม่ใช่ปรับค่าแล้วรันใหม่จนได้ผลที่ต้องการ</p>
+    </div>
+    <div class="en">
+      <p><strong>Communication speeds recruitment, not discovery:</strong> the first find of each source is no earlier (trail can only exist after food has been found) and trip time is unchanged (~122 ticks). What changes is how fast other ants reach known sources.</p>
+      <p><strong>The price is less exploration</strong> (H3, clear at r2) — harmless here because food never regrows, but in a world with new food appearing, a trail-bound colony might miss it. A good question for Phase 6.</p>
+      <p><strong>Why signals are weak — an untested hypothesis:</strong> messages carry 6 cells, ants see 5, so most listeners are close enough to see the food themselves. With sight 2, signals helped on every map, consistent with this. Testable by widening the message radius — <em>as a new experiment with the hypothesis stated in advance</em>, not by tuning until the numbers look good.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>7 · ทดลองด้วยตัวเอง <span class="en">Try it yourself</span></h2>
+<div class="step">
+  <h3><span class="num">1</span> ดู pheromone <span class="en">&nbsp;· Watch the pheromone</span></h3>
+  <div class="cmd"><div class="label">PowerShell</div><pre><code>antkingdom run --explain 7</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>เส้นสีฟ้าคือ trail สังเกตว่ามันโผล่หลังจากมดเริ่มขนอาหาร ชี้จากกองอาหารเข้าหารัง และจางหายเมื่อกองอาหารหมด กด <code>P</code> เพื่อปิด/เปิด panel ด้านขวาจะเห็นบรรทัด "ant X heard Y" ทุกครั้งที่มีมดทำตามข้อความ</p></div>
+    <div class="en"><p>The blue lines are trail. Notice they appear once ants start hauling, run from food towards the nest, and fade when a source is exhausted. Press <code>P</code> to toggle. The panel shows "ant X heard Y" whenever an ant acts on a message.</p></div>
+  </div>
+</div>
+<div class="step">
+  <h3><span class="num">2</span> เทียบกับ Phase 1 <span class="en">&nbsp;· Compare with Phase 1</span></h3>
+  <div class="cmd"><div class="label">PowerShell — open two terminals</div><pre><code>antkingdom run --config configs/phase1_baseline.toml
+antkingdom run</code></pre></div>
+</div>
+<div class="step">
+  <h3><span class="num">3</span> อ่านความคิดของมดที่ตาม trail <span class="en">&nbsp;· Read a trail-follower's mind</span></h3>
+  <div class="cmd"><div class="label">PowerShell</div><pre><code>antkingdom explain --ant 7 --ticks 400 --every 20</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>หาบรรทัด <code>trail here … uphill …</code> — ค่าควรสูงขึ้นทีละก้าวจนเห็นอาหาร และหาบรรทัด <code>heard ant …</code> ที่มดได้รับข้อความ</p></div>
+    <div class="en"><p>Find <code>trail here … uphill …</code> lines — the value should rise step by step until food comes into view — and <code>heard ant …</code> lines where a message arrived.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>8 · คำถามเช็คความเข้าใจ <span class="en">Check your understanding</span></h2>
+
+<details class="filepreview">
+  <summary>Q1 · ทำไม pheromone ไม่ชี้กลับรัง?<span class="hint">Why doesn't the trail point home?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>มดรู้ทางกลับรังจาก A* อยู่แล้ว สัญญาณที่บอกสิ่งที่ผู้รับรู้อยู่แล้วไม่มีข้อมูล ข้อมูลที่หายากคือ "อาหารอยู่ทางไหน"</p></div>
+    <div class="en"><p>Ants already know the way home via A*. A signal telling the receiver what it already knows carries no information; the scarce knowledge is "which way is food".</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q2 · ทำไมการบวกสะสมพังในระบบนี้ แต่ใช้ได้ในตำรา ACO?<span class="hint">Why did accumulation fail here but works in textbook ACO?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ACO ให้มดเลือกเส้นทางแบบสุ่มตามความแรง เส้นที่แรงกว่าถูกเลือกบ่อยกว่า เพดานไม่ทำให้พัง ของเราให้มดไต่เนินแบบ deterministic ต้องการ "ความชัน" ไม่ใช่ "ความแรง" เมื่อทุกช่องชนเพดานเท่ากัน ความชันเป็นศูนย์</p></div>
+    <div class="en"><p>ACO picks paths probabilistically by strength, so a saturated path is still chosen often. Ours climbs deterministically and needs <em>slope</em>, not strength; when every cell hits the cap, the slope is zero.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q3 · ถ้ามดที่ได้ยินข่าวประกาศต่อ จะเกิดอะไรกับตัวเลข communication_success?<span class="hint">What would re-broadcasting do to communication_success?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>จำนวนข้อความจะพุ่งขึ้นมาก แต่ข้อความส่วนใหญ่ไปถึงมดที่รู้อยู่แล้ว success จะดิ่ง — และหนักกว่านั้น ข่าวเก่าของกองที่หมดไปแล้วจะยังวนอยู่ ส่งมดไปที่ว่างเปล่า</p></div>
+    <div class="en"><p>Message counts would explode while most reached ants that already knew, so success would plummet — worse, stale news about exhausted sources would keep circulating, sending ants to empty ground.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q4 · ทำไมวิเคราะห์แบบ paired ดีกว่าเทียบค่าเฉลี่ยรวม?<span class="hint">Why paired analysis rather than comparing means?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>Phase 1 แสดงว่าแผนที่ต่างกันให้ผลต่างกันมาก (greedy ตาย 6 ถึง 181 ตัว) ถ้าเทียบค่าเฉลี่ยรวม ความต่างของแผนที่จะกลบผลของการสื่อสาร การเทียบทีละแผนที่ (แผนที่เดียวกัน เปิด vs ปิด) ตัดความต่างนั้นออก เหลือแค่ผลของตัวแปรที่เราสนใจ</p></div>
+    <div class="en"><p>Phase 1 showed maps differ hugely (greedy deaths ranged 6 to 181). Comparing overall means, map variation would drown the effect. Comparing on the same map (on vs off) cancels it, leaving only the variable we care about.</p></div>
+  </div></div>
+</details>
+
+<nav class="pager">
+  <a href="02-world-grid.html">← M1.2 World grid</a>
+  <span style="color:var(--muted)">ถัดไป · Next: v1.2.0 — บทบาท ผู้ล่า ราชินี</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

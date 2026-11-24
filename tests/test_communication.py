@@ -404,3 +404,14 @@ def test_decision_log_shows_trail_and_inbox() -> None:
     perceived = [d["perceived"] for _, k, d in events.events if k == "DECISION"]
     assert any("trail_here" in p for p in perceived)
     assert any("inbox" in p for p in perceived)
+
+
+def test_adopting_a_tip_is_not_logged_as_finding_food() -> None:
+    """Review finding 4: tip adoption used to emit FOOD_FOUND too, over-counting discoveries."""
+    events = ListEventSink(capacity=100_000)
+    sim = Simulation(make_config(signals={"enabled": True}), events=events)
+    sim.run(800)
+    adopted = {(t, d["receiver"]) for t, k, d in events.events if k == "SIGNAL_ACTED"}
+    found = {(t, d["ant"]) for t, k, d in events.events if k == "FOOD_FOUND"}
+    assert adopted, "expected some tip adoptions"
+    assert not adopted & found

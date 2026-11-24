@@ -106,65 +106,81 @@ def fmt(values: list[float], digits: int = 0) -> str:
     return f"{mean:,.{digits}f} ± {sd:,.{digits}f}{note}"
 
 
-def paired(rows: list[dict], radius: int, condition: str, metric: str) -> list[float]:
-    """Per-seed difference (condition - none) on the same map; pairs with a NaN are dropped."""
+# Two-sided 5% critical values of Student's t, by degrees of freedom.
+T_CRIT_05 = {
+    1: 12.706,
+    2: 4.303,
+    3: 3.182,
+    4: 2.776,
+    5: 2.571,
+    6: 2.447,
+    7: 2.365,
+    8: 2.306,
+    9: 2.262,
+    10: 2.228,
+    15: 2.131,
+    20: 2.086,
+    30: 2.042,
+}
+
+
+def t_critical(df: int) -> float:
+    """5% two-sided critical t; for df between table rows, use the next lower row (stricter)."""
+    return T_CRIT_05[max(k for k in T_CRIT_05 if k <= df)]
+
+
+def paired(rows: list[dict], radius: int, condition: str, metric: str) -> tuple[list[float], int]:
+    """Per-seed difference (condition - none) on the same map.
+
+    Returns (differences, number of seeds dropped because a value was missing).
+    Dropped seeds are reported, never hidden: a condition that fails to reach a
+    milestone on some map would otherwise look better than it is.
+    """
     by_seed = {(r["condition"], r["seed"]): r[metric] for r in rows if r["radius"] == radius}
     seeds = sorted({r["seed"] for r in rows})
     diffs = [by_seed[(condition, s)] - by_seed[("none", s)] for s in seeds]
-    return [d for d in diffs if not math.isnan(d)]
+    clean = [d for d in diffs if not math.isnan(d)]
+    return clean, len(diffs) - len(clean)
 
 
-def safe_mean(values: list[float]) -> float:
-    """Mean, or NaN for an empty list."""
-    return statistics.fmean(values) if values else math.nan
-
-
-def safe_sd(values: list[float]) -> float:
-    """Sample standard deviation, or 0 for fewer than two values."""
-    return statistics.stdev(values) if len(values) > 1 else 0.0
-
-
-def main() -> None:
-    """Run the grid in parallel, then write the CSV and the markdown summary."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--seeds", type=int, default=5)
-    parser.add_argument("--ticks", type=int, default=10_000)
-    parser.add_argument("--workers", type=int, default=5)
-    parser.add_argument("--out", default="runs/comm")
-    args = parser.parse_args()
-
-    jobs = [
-        (c, r, s, args.ticks) for r in RADII for c in CONDITIONS for s in range(1, args.seeds + 1)
-    ]
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        rows = list(pool.map(run_one, jobs))
-    for row in rows:
-        print(
-            f"r={row['radius']} {row['condition']:<9} seed {row['seed']}: "
-            f"half {row['ticks_to_half_food']:>6.0f}  trip {row['avg_trip_ticks']:6.1f}  "
-            f"cov@1000 {row['coverage_at_1000']:.2f}  acted {row['signals_acted']:.0f}",
-            flush=True,
+def paired_t(diffs: list[float]) -> tuple[float, bool]:
+    """Paired t statistic and whether |t| exceeds the 5% two-sided critical value."""
+    if len(diffs) < 2:
+        return math.nan, False
+    sd = statistics.stdev(diffs)
+    if sd == 0:
+        return (
+            (math.copysign(math.inf, statistics.fmean(diffs)), True)
+            if any(diffs)
+            else (
+                0.0,
+                False,
+            )
         )
+    t = statistics.fmean(diffs) / (sd / math.sqrt(len(diffs)))
+    return t, abs(t) > t_critical(len(diffs) - 1)
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    with (out / "runs.csv").open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
 
-    seeds = args.seeds
+def cell(rows: list[dict], radius: int, condition: str, metric: str) -> list[float]:
+    """All values of one metric for one condition at one radius."""
+    return [r[metric] for r in rows if r["radius"] == radius and r["condition"] == condition]
+
+
+def analyse(rows: list[dict], out: Path, ticks: int) -> str:
+    """Write summary.md from the run rows and return its text."""
+    seeds = len({r["seed"] for r in rows})
     lines = [
         "# Phase 2 communication experiment",
         "",
-        f"antkingdom {__version__} · commit {_git_commit()} · base `{BASE}` · seeds 1-{seeds} · "
-        f"{args.ticks:,} ticks · metrics every 10 ticks",
+        f"antkingdom {__version__} · commit {_git_commit()} · base `{BASE}` · {seeds} seeds · "
+        f"{ticks:,} ticks · metrics every 10 ticks",
         "",
     ]
     metrics = (
         ("ticks_to_half_food", 0),
         ("ticks_to_all_food", 0),
         ("avg_trip_ticks", 1),
+        ("sources_found", 1),
         ("mean_discovery_tick", 0),
         ("coverage_at_1000", 3),
         ("deaths", 1),
@@ -179,79 +195,164 @@ def main() -> None:
             "|---|" + "---:|" * len(CONDITIONS),
         ]
         for metric, digits in metrics:
-            cells = [
-                fmt(
-                    [r[metric] for r in rows if r["radius"] == radius and r["condition"] == c],
-                    digits,
-                )
-                for c in CONDITIONS
-            ]
-            lines.append(f"| {metric} | " + " | ".join(cells) + " |")
+            values = [fmt(cell(rows, radius, c, metric), digits) for c in CONDITIONS]
+            lines.append(f"| {metric} | " + " | ".join(values) + " |")
         lines += [
             "",
-            f"**Paired change vs none (same map), ticks_to_half_food, radius {radius}:**",
+            f"**Paired change vs none on the same map — ticks_to_half_food, radius {radius}:**",
             "",
-            "| condition | mean change | sd | seeds faster |",
-            "|---|---:|---:|---:|",
+            "| condition | mean change | sd | maps faster | paired t | p < 0.05 | maps dropped |",
+            "|---|---:|---:|---:|---:|:-:|---:|",
         ]
         for c in ("pheromone", "signal", "both"):
-            diffs = paired(rows, radius, c, "ticks_to_half_food")
-            faster = sum(d < 0 for d in diffs)
+            diffs, dropped = paired(rows, radius, c, "ticks_to_half_food")
+            t, sig = paired_t(diffs)
             lines.append(
                 f"| {c} | {safe_mean(diffs):+,.0f} | {safe_sd(diffs):,.0f} | "
-                f"{faster}/{len(diffs)} |"
+                f"{sum(d < 0 for d in diffs)}/{len(diffs)} | {t:+.2f} | "
+                f"{'yes' if sig else 'no'} | {dropped} |"
             )
         lines.append("")
 
-    # ---- hypothesis verdicts (mechanical; interpretation goes in REPORT.md)
-    def mean_paired(radius: int, cond: str, metric: str) -> float:
-        return safe_mean(paired(rows, radius, cond, metric))
+    # ---------------------------------------------------------------- H1
+    lines += [
+        "## Hypotheses",
+        "",
+        "Two rules are reported for H1. The **pre-registered** rule is the one written in",
+        "PHASE2.md §4.4 before any data existed. The **paired** rule was adopted after the",
+        "independent review; it is the statistically appropriate test for this design and the",
+        "reason for the change is recorded in ADR 0011. Both are shown so the change is visible.",
+        "",
+        "| hypothesis | condition | radius | pre-registered rule | paired t-test |",
+        "|---|---|---:|---|---|",
+    ]
+    for radius in RADII:
+        none_vals = cell(rows, radius, "none", "ticks_to_half_food")
+        n_mean, n_sd = safe_mean(none_vals), safe_sd(none_vals)
+        for c in ("pheromone", "signal"):
+            vals = cell(rows, radius, c, "ticks_to_half_food")
+            mean, sd = safe_mean(vals), safe_sd(vals)
+            overlap = mean + sd >= n_mean - n_sd
+            pre = mean < n_mean and not overlap
+            diffs, _ = paired(rows, radius, c, "ticks_to_half_food")
+            t, sig = paired_t(diffs)
+            pre_text = (
+                f"{'supported' if pre else 'not supported'} "
+                f"({mean:,.0f}±{sd:,.0f} vs {n_mean:,.0f}±{n_sd:,.0f}, "
+                f"{'ranges overlap' if overlap else 'no overlap'})"
+            )
+            paired_text = (
+                f"{'supported' if sig and safe_mean(diffs) < 0 else 'not supported'} "
+                f"(t = {t:+.2f}, {sum(d < 0 for d in diffs)}/{len(diffs)} maps faster)"
+            )
+            lines.append(f"| H1 | {c} | {radius} | {pre_text} | {paired_text} |")
 
-    def all_faster(radius: int, cond: str) -> bool:
-        diffs = paired(rows, radius, cond, "ticks_to_half_food")
-        return bool(diffs) and all(d < 0 for d in diffs)
+    # ---------------------------------------------------------------- H2
+    lines += [
+        "",
+        "| hypothesis | condition | gain at r2 | gain at r5 | verdict |",
+        "|---|---|---:|---:|---|",
+    ]
+    for c in ("pheromone", "signal", "both"):
+        g2 = -safe_mean(paired(rows, 2, c, "ticks_to_half_food")[0])
+        g5 = -safe_mean(paired(rows, 5, c, "ticks_to_half_food")[0])
+        verdict = "supported" if g2 > 0 and g2 > g5 else "not supported"
+        lines.append(f"| H2 | {c} | {g2:+,.0f} | {g5:+,.0f} | {verdict} |")
 
-    h1 = {
-        r: {
-            c: (mean_paired(r, c, "ticks_to_half_food"), all_faster(r, c))
-            for c in ("pheromone", "signal", "both")
-        }
-        for r in RADII
-    }
-    lines += ["## Hypotheses", "", "| | verdict | evidence |", "|---|---|---|"]
-    h1_ok = any(ok for r in RADII for _, ok in h1[r].values())
-    lines.append(
-        f"| H1 sharing lowers time-to-half | {'supported' if h1_ok else 'not supported'} | "
-        + "; ".join(
-            f"r{r} {c} {d:+.0f} ({'all seeds faster' if ok else 'mixed'})"
-            for r in RADII
-            for c, (d, ok) in h1[r].items()
+    # ---------------------------------------------------------------- H3
+    lines += [
+        "",
+        "| hypothesis | radius | coverage@1000 change (pheromone vs none) | paired t | verdict |",
+        "|---|---:|---:|---:|---|",
+    ]
+    for radius in RADII:
+        diffs, _ = paired(rows, radius, "pheromone", "coverage_at_1000")
+        t, sig = paired_t(diffs)
+        verdict = "supported" if sig and safe_mean(diffs) < 0 else "not supported"
+        lines.append(f"| H3 | {radius} | {safe_mean(diffs):+.3f} | {t:+.2f} | {verdict} |")
+
+    # ---------------------------------------------------------------- H4
+    lines += [
+        "",
+        "| hypothesis | radius | pheromone change | signal change | signal vs pheromone |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for radius in RADII:
+        p_diffs, _ = paired(rows, radius, "pheromone", "ticks_to_half_food")
+        s_diffs, _ = paired(rows, radius, "signal", "ticks_to_half_food")
+        gap = [s - p for s, p in zip(s_diffs, p_diffs, strict=True)]
+        t, sig = paired_t(gap)
+        gap_text = "signal significantly slower" if sig and t > 0 else "no significant gap"
+        lines.append(
+            f"| H4 | {radius} | {safe_mean(p_diffs):+,.0f} | {safe_mean(s_diffs):+,.0f} | "
+            f"t = {t:+.2f}: {gap_text} |"
         )
-        + " |"
+
+    text = "\n".join(lines) + "\n"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.md").write_text(text, encoding="utf-8")
+    return text
+
+
+def load_rows(path: Path) -> list[dict]:
+    """Read runs.csv back, converting numbers."""
+    rows: list[dict] = []
+    with path.open(encoding="utf-8") as fh:
+        for raw in csv.DictReader(fh):
+            row: dict[str, Any] = {}
+            for key, value in raw.items():
+                if key in ("condition", "state_hash"):
+                    row[key] = value
+                elif key in ("radius", "seed", "ticks", "food_total"):
+                    row[key] = int(value)
+                else:
+                    row[key] = float(value)
+            rows.append(row)
+    return rows
+
+
+def main() -> None:
+    """Run the grid in parallel (or reload it), then write runs.csv and summary.md."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--seeds", type=int, default=5)
+    parser.add_argument("--ticks", type=int, default=10_000)
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--out", default="runs/comm")
+    parser.add_argument(
+        "--from-csv", action="store_true", help="re-analyse <out>/runs.csv without re-running"
     )
-    gain2 = -min(h1[2][c][0] for c in h1[2])
-    gain5 = -min(h1[5][c][0] for c in h1[5])
-    lines.append(
-        f"| H2 bigger benefit at radius 2 | {'supported' if gain2 > gain5 else 'not supported'} | "
-        f"best gain r2 {gain2:.0f} ticks vs r5 {gain5:.0f} ticks |"
-    )
-    cov = {r: mean_paired(r, "pheromone", "coverage_at_1000") for r in RADII}
-    lines.append(
-        f"| H3 pheromone lowers coverage@1000 | "
-        f"{'supported' if all(v < 0 for v in cov.values()) else 'not supported'} | "
-        + "; ".join(f"r{r} {v:+.3f}" for r, v in cov.items())
-        + " |"
-    )
-    lines.append(
-        "| H4 signal close to pheromone | see tables | "
-        + "; ".join(
-            f"r{r} pheromone {h1[r]['pheromone'][0]:+.0f} vs signal {h1[r]['signal'][0]:+.0f}"
+    args = parser.parse_args()
+    out = Path(args.out)
+
+    if args.from_csv:
+        rows = load_rows(out / "runs.csv")
+        ticks = rows[0]["ticks"]
+    else:
+        jobs = [
+            (c, r, s, args.ticks)
             for r in RADII
-        )
-        + " |"
-    )
-    (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines))
+            for c in CONDITIONS
+            for s in range(1, args.seeds + 1)
+        ]
+        with ProcessPoolExecutor(max_workers=args.workers) as pool:
+            rows = list(pool.map(run_one, jobs))
+        out.mkdir(parents=True, exist_ok=True)
+        with (out / "runs.csv").open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        ticks = args.ticks
+    print(analyse(rows, out, ticks))
+
+
+def safe_mean(values: list[float]) -> float:
+    """Mean, or NaN for an empty list."""
+    return statistics.fmean(values) if values else math.nan
+
+
+def safe_sd(values: list[float]) -> float:
+    """Sample standard deviation, or 0 for fewer than two values."""
+    return statistics.stdev(values) if len(values) > 1 else 0.0
 
 
 if __name__ == "__main__":

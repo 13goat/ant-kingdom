@@ -67,7 +67,8 @@ New-Item -ItemType Directory -Path $sandbox | Out-Null
 Push-Location $sandbox
 try {
     $version = & $exe --version
-    Check ($LASTEXITCODE -eq 0 -and $version -match "1\.0\.0") "version: $version"
+    $expected = (Select-String -Path (Join-Path $repo "pyproject.toml") -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+    Check ($LASTEXITCODE -eq 0 -and $version -match [regex]::Escape($expected)) "version: $version (expected $expected)"
 
     & $exe headless --ticks 300 --out run1 | Out-Host
     Check ($LASTEXITCODE -eq 0 -and (Test-Path run1/summary.json)) "headless run with the built-in default config"

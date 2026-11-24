@@ -5,6 +5,18 @@
 
 ---
 
+## [2.3.0] — 2026-11-24
+
+### เพิ่ม / Added
+
+- **StepByStep/03-communication.html** — Phase 2 v1.1.0: stigmergy และ gradient, บั๊กการบวกสะสม,
+  ข้อความช้า 1 tick, กลุ่มควบคุมที่เท่ากับ Phase 1 ทุก bit, ผลการทดลอง 40 รันด้วย paired t-test,
+  และกล่องอธิบายว่ากฎที่ประกาศล่วงหน้าไม่ผ่านเพราะอะไร
+- **Spec/PHASE2.md** — freeze พร้อมการตัดสินใจ A A A
+- **index.html** — หมวด Phase 2
+
+---
+
 ## [2.2.0] — 2026-11-24
 
 ### แก้ไข / Corrected

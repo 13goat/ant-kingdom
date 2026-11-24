@@ -1,6 +1,7 @@
-# Test Report — v1.0.0
+# Test Report
 
-> Written for: the project owner, to see how the release was verified and re-run any check.
+> Written for: the project owner, to see how each release was verified and re-run any check.
+> Sections 1–7: v1.0.0. Section 8: v1.1.0.
 > Raw evidence: [results/acceptance.md](results/acceptance.md) · [results/baseline-summary.md](results/baseline-summary.md) ·
 > [results/baseline-runs.csv](results/baseline-runs.csv) · screenshot [img/viewer.png](img/viewer.png)
 
@@ -108,3 +109,42 @@ uv run python scripts/acceptance.py            # writes runs/acceptance.md
 uv run python scripts/baseline.py              # ~5 min, writes runs/baseline/
 powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
 ```
+
+---
+
+## 8. v1.1.0 — Phase 2 communication
+
+| Check | Result |
+|-------|--------|
+| Automated tests | **214 passed** (+42) — `uv run pytest` |
+| Lint | clean |
+| v1.1.0 acceptance | **9 / 9** — `uv run python scripts/acceptance_v1_1.py` → [results/acceptance-v1.1.md](results/acceptance-v1.1.md) |
+| Independent review | no parity, determinism or save/load bugs; 7 low-severity findings |
+| Phase 1 parity | features off = v1.0.0 bit for bit: pinned hashes (4), all 5 baseline seeds over 10,000 ticks, reviewer's tick-by-tick comparison with extracted v1.0.0 source at radii 2 and 5 |
+
+### 8.1 New tests
+
+| File | Tests | What it guards |
+|------|------:|----------------|
+| `test_phase1_parity.py` | 5 | Phase 2 off reproduces v1.0.0 hashes; the two shipped configs differ only in the Phase 2 switches |
+| `test_communication.py` | 36 | Trail refresh/evaporation, gradient preserved on busy paths, smelling uphill (ties, walls, threshold, cooldown), every new policy rule and priority, message bus (range, timing, no self, no dead), trail fades per step from food, a tip reaches a neighbour and is adopted, every acted signal traced to its message, determinism and save/load with messages in flight (both nav modes), FOOD_FOUND not logged for tip adoption |
+| `test_viewer.py` | +1 | `P` toggles the pheromone overlay |
+
+### 8.2 Review findings and what happened
+
+| # | Finding | Action |
+|---|---------|--------|
+| 1 | H2 verdict could call two losses a win; compared different conditions across radii | Fixed: same condition, positive gain required |
+| 2 | H1 rule in the script was not the spec's pre-registered rule | Both rules now reported side by side; paired t-test adopted openly — ADR 0011 |
+| 3 | Paired analysis silently dropped maps with missing values | Dropped counts now shown per comparison (none occurred) |
+| 4 | Tip adoption also logged `FOOD_FOUND` (over-counted discoveries) | Fixed + regression test |
+| 5 | Rare re-announcement by former tip followers (2–5 of ~150) | Documented as a known limitation — ADR 0009 |
+| 6 | Overlapping food sources split discovery credit | Documented — REPORT §11 |
+| 7 | Trail gradient occasionally reverses (4% of steps) | Documented — REPORT §11 |
+
+None of the findings changed simulation behaviour, so the 40 experiment runs did not need repeating;
+the analysis was re-run from the saved CSV (`--from-csv`).
+
+### 8.3 Not verified automatically
+
+- The pheromone overlay and the new panel lines on a real display — **needs the owner's eyes**.
