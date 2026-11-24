@@ -18,6 +18,7 @@ import subprocess
 import sys
 import time
 from datetime import UTC, datetime
+from importlib.resources import as_file, files
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +30,9 @@ from antkingdom.metrics import CsvMetricSink, MemoryMetricSink
 from antkingdom.persistence import load_snapshot, save_snapshot
 from antkingdom.textmap import render_world
 
-DEFAULT_CONFIG = "configs/default.toml"
+# Shipped inside the package so an installed `antkingdom` works from any folder.
+# configs/default.toml in the repo is the editable copy; a test keeps them identical.
+PACKAGED_DEFAULT = ("configs", "default.toml")
 
 # Event kinds written to events.jsonl by default. FOOD_DEPOSITED fires ~once
 # per trip (thousands per run), so it is counted in the summary instead.
@@ -39,16 +42,50 @@ LOGGED_EVENTS = ("FOOD_FOUND", "ANT_DIED", "COLONY_COLLAPSED", "DECISION")
 # ---------------------------------------------------------------- helpers
 
 
+def default_config() -> SimulationConfig:
+    """The baseline experiment that ships with the program."""
+    with as_file(files("antkingdom").joinpath(*PACKAGED_DEFAULT)) as path:
+        return load_config(path)
+
+
+def with_overrides(
+    cfg: SimulationConfig, seed: int | None = None, mode: str | None = None
+) -> SimulationConfig:
+    """Apply command-line overrides, re-validating the result.
+
+    `model_copy(update=...)` skips validation, so `--seed -1` would slip past
+    the `ge=0` rule. Rebuilding through `model_validate` keeps every rule live.
+    """
+    data = cfg.model_dump()
+    if seed is not None:
+        data["seed"] = seed
+    if mode is not None:
+        data["colony"]["pathfinding"] = mode
+    return SimulationConfig.model_validate(data)
+
+
 def _load(args: argparse.Namespace) -> SimulationConfig:
     """Load the config named on the command line, applying --seed and --mode."""
-    cfg = load_config(args.config)
-    if getattr(args, "seed", None) is not None:
-        cfg = cfg.model_copy(update={"seed": args.seed})
-    if getattr(args, "mode", None) in ("astar", "greedy"):
-        cfg = cfg.model_copy(
-            update={"colony": cfg.colony.model_copy(update={"pathfinding": args.mode})}
+    cfg = load_config(args.config) if args.config else default_config()
+    return with_overrides(cfg, getattr(args, "seed", None), getattr(args, "mode", None))
+
+
+def _reject_overrides_with_load(args: argparse.Namespace) -> None:
+    """A snapshot already fixes config, seed and mode; silently ignoring flags is a lie.
+
+    Raises:
+        ValueError: if --load is combined with --config, --seed or --mode.
+    """
+    clashing = [
+        flag
+        for flag, value in (("--config", args.config), ("--seed", args.seed), ("--mode", args.mode))
+        if value is not None
+    ]
+    if args.load and clashing:
+        raise ValueError(
+            f"{', '.join(clashing)} cannot be combined with --load: "
+            "the snapshot already fixes the config, seed and mode"
         )
-    return cfg
 
 
 def _ant_ids(text: str | None) -> list[int]:
@@ -98,8 +135,12 @@ def _fmt(sample: dict[str, float]) -> str:
 def cmd_headless(args: argparse.Namespace) -> int:
     """Run without graphics and write metrics, events, summary and snapshot."""
     explain = _ant_ids(args.explain)
-    cfg_source = f"snapshot:{args.load}" if args.load else args.config
-    out = Path(args.out or f"runs/{datetime.now(UTC):%Y%m%d-%H%M%S}")
+    _reject_overrides_with_load(args)
+    if args.ticks is not None and args.ticks < 0:
+        raise ValueError(f"--ticks must be >= 0, got {args.ticks}")
+    cfg_source = f"snapshot:{args.load}" if args.load else (args.config or "built-in default")
+    # Microseconds: two runs started in the same second must not share a folder.
+    out = Path(args.out or f"runs/{datetime.now(UTC):%Y%m%d-%H%M%S-%f}")
     out.mkdir(parents=True, exist_ok=True)
 
     metrics = CsvMetricSink(out / "metrics.csv", extra_columns=("deaths_starvation",))
@@ -118,7 +159,8 @@ def cmd_headless(args: argparse.Namespace) -> int:
         )
         executed, seconds = _timed_run(sim, ticks)
         final = sim.sample()
-        metrics.record(sim.tick, final)
+        if sim.tick % sim.cfg.metrics.sample_interval:
+            metrics.record(sim.tick, final)  # the engine only samples on the interval
     finally:
         metrics.close()
         events.close()
@@ -159,9 +201,9 @@ def cmd_headless(args: argparse.Namespace) -> int:
 def cmd_bench(args: argparse.Namespace) -> int:
     """Time headless runs and compare navigation modes on the same world."""
     modes = ["astar", "greedy"] if args.mode == "both" else [args.mode]
-    base = load_config(args.config)
-    if args.seed is not None:
-        base = base.model_copy(update={"seed": args.seed})
+    base = with_overrides(
+        load_config(args.config) if args.config else default_config(), seed=args.seed
+    )
     ticks = args.ticks if args.ticks is not None else base.engine.max_ticks
 
     results: list[dict[str, Any]] = []
@@ -174,10 +216,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
         f"{'coverage':>10}{'deaths':>8}"
     )
     for mode in modes:
-        cfg = base.model_copy(
-            update={"colony": base.colony.model_copy(update={"pathfinding": mode})}
-        )
-        sim = Simulation(cfg)
+        sim = Simulation(with_overrides(base, mode=mode))
         executed, seconds = _timed_run(sim, ticks)
         sample = sim.sample()
         row = {
@@ -271,6 +310,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     from antkingdom.render.viewer import Viewer
 
     explain = _ant_ids(args.explain)
+    _reject_overrides_with_load(args)
     if args.load:
         sim = load_snapshot(args.load, metrics=MemoryMetricSink(), explain_ants=explain)
     else:
@@ -297,7 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     def common(p: argparse.ArgumentParser, ticks: int | None) -> None:
-        p.add_argument("--config", default=DEFAULT_CONFIG, help="TOML experiment file")
+        p.add_argument("--config", help="TOML experiment file (default: the built-in baseline)")
         p.add_argument("--seed", type=int, help="override the config seed")
         p.add_argument("--mode", choices=["astar", "greedy"], help="override the pathfinding mode")
         p.add_argument("--ticks", type=int, default=ticks, help="ticks to simulate")
@@ -319,7 +359,7 @@ def build_parser() -> argparse.ArgumentParser:
     headless.set_defaults(func=cmd_headless)
 
     bench = sub.add_parser("bench", help="measure speed and compare navigation modes")
-    bench.add_argument("--config", default=DEFAULT_CONFIG)
+    bench.add_argument("--config", help="TOML experiment file (default: built-in baseline)")
     bench.add_argument("--seed", type=int)
     bench.add_argument("--ticks", type=int)
     bench.add_argument("--mode", choices=["astar", "greedy", "both"], default="both")

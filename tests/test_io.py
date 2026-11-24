@@ -39,7 +39,7 @@ def test_csv_sink_rejects_unknown_late_columns(tmp_path: Path) -> None:
 def test_simulation_samples_at_the_configured_interval() -> None:
     sink = MemoryMetricSink()
     Simulation(make_config(metrics={"sample_interval": 25}), metrics=sink).run(100)
-    assert [tick for tick, _ in sink.samples] == [0, 25, 50, 75]
+    assert [tick for tick, _ in sink.samples] == [0, 25, 50, 75, 100]
 
 
 # -------------------------------------------------------------- events
@@ -220,3 +220,89 @@ def test_cli_seed_override_changes_the_world(tmp_path: Path) -> None:
     h2 = json.loads((tmp_path / "s2" / "summary.json").read_text(encoding="utf-8"))
     assert h1["seed"] == 1 and h2["seed"] == 2
     assert h1["state_hash"] != h2["state_hash"]
+
+
+# ------------------------------------------- regressions from the review
+
+
+def _metric_ticks(folder: Path) -> list[int]:
+    with (folder / "metrics.csv").open(encoding="utf-8") as fh:
+        return [int(float(row["tick"])) for row in csv.DictReader(fh)]
+
+
+def test_headless_writes_no_duplicate_final_row(tmp_path: Path) -> None:
+    """Review finding 1: the last row used to be written twice."""
+    cfg = _small_config_file(tmp_path)
+    main(["headless", "--config", str(cfg), "--ticks", "100", "--out", str(tmp_path / "even")])
+    main(["headless", "--config", str(cfg), "--ticks", "120", "--out", str(tmp_path / "odd")])
+    assert _metric_ticks(tmp_path / "even") == [0, 50, 100]
+    assert _metric_ticks(tmp_path / "odd") == [0, 50, 100, 120]
+
+
+def test_load_rejects_seed_mode_and_config(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Review finding 2: these flags used to be silently ignored with --load."""
+    cfg = _small_config_file(tmp_path)
+    main(["headless", "--config", str(cfg), "--ticks", "10", "--out", str(tmp_path / "a")])
+    snap = str(tmp_path / "a" / "snapshot.json")
+    for extra in (["--seed", "5"], ["--mode", "greedy"], ["--config", str(cfg)]):
+        out = tmp_path / f"b{extra[0]}"
+        assert main(["headless", "--load", snap, *extra, "--out", str(out)]) == 1
+        assert "cannot be combined with --load" in capsys.readouterr().err
+        assert not out.exists()
+
+
+def test_incomplete_snapshot_is_a_clean_error(tmp_path: Path) -> None:
+    """Review finding 3: valid JSON missing fields used to raise KeyError."""
+    bad = tmp_path / "partial.json"
+    bad.write_text('{"format": 1}', encoding="utf-8")
+    with pytest.raises(ValueError, match="malformed snapshot"):
+        load_snapshot(bad)
+
+
+def test_negative_seed_is_rejected_by_validation(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Review finding 4: model_copy skipped validation, so --seed -1 got through."""
+    cfg = _small_config_file(tmp_path)
+    assert main(["show-world", "--config", str(cfg), "--seed", "-1"]) == 1
+    assert "greater than or equal to 0" in capsys.readouterr().err
+
+
+def test_bad_ticks_leave_no_output_folder(tmp_path: Path) -> None:
+    """Review finding 5: an early failure used to leave empty files behind."""
+    out = tmp_path / "never"
+    assert (
+        main(
+            [
+                "headless",
+                "--config",
+                str(_small_config_file(tmp_path)),
+                "--ticks",
+                "-5",
+                "--out",
+                str(out),
+            ]
+        )
+        == 1
+    )
+    assert not out.exists()
+
+
+def test_packaged_default_config_matches_the_repo_copy() -> None:
+    """The installed program ships its own copy; it must never drift from the editable one."""
+    from importlib.resources import files
+
+    packaged = files("antkingdom").joinpath("configs", "default.toml").read_text(encoding="utf-8")
+    repo = Path("configs/default.toml").read_text(encoding="utf-8")
+    assert packaged.replace("\r\n", "\n") == repo.replace("\r\n", "\n")
+
+
+def test_cli_without_config_uses_the_built_in_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An installed command must work from any folder, not just the repo."""
+    monkeypatch.chdir(tmp_path)
+    assert main(["show-world"]) == 0
+    assert "size=100x100" in capsys.readouterr().out

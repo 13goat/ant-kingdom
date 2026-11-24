@@ -86,9 +86,31 @@ def test_metrics_receive_one_sample_per_tick() -> None:
     cfg = SimulationConfig(metrics={"sample_interval": 1})  # type: ignore[arg-type]
     sim = Simulation(cfg, metrics=Recorder())
     sim.run(10)
-    assert len(samples) == 10
-    assert samples[0][0] == 0  # labelled with the tick it describes
-    assert samples[-1][0] == 9
+    # Row k = the state after k completed ticks, so 0..10 inclusive: 11 rows.
+    assert [tick for tick, _ in samples] == list(range(11))
+
+
+def test_metric_row_k_describes_the_state_after_k_ticks() -> None:
+    """Regression (independent review, finding 1): rows used to be one tick ahead."""
+    samples: dict[int, dict[str, float]] = {}
+
+    class Recorder:
+        def record(self, tick: int, sample: dict[str, float]) -> None:
+            samples[tick] = sample
+
+    cfg = SimulationConfig(metrics={"sample_interval": 1})  # type: ignore[arg-type]
+    Simulation(cfg, metrics=Recorder()).run(30)
+    for k in (0, 1, 17, 30):
+        reference = Simulation(cfg)
+        reference.run(k)
+        assert samples[k] == reference.sample(), f"row {k} does not match tick {k}"
+
+
+def test_hash_covers_the_dynamics_config() -> None:
+    """Regression (review, minor): configs differing only in a rule used to hash equal."""
+    a = Simulation(SimulationConfig())
+    b = Simulation(SimulationConfig(colony={"energy_per_move": 0.5}))  # type: ignore[arg-type]
+    assert a.state_hash() != b.state_hash()
 
 
 def test_seed_also_fixes_the_map() -> None:

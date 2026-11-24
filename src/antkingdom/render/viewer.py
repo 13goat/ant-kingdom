@@ -1,9 +1,11 @@
 """The pygame-ce viewer: draws the simulation and turns keys into engine calls.
 
 Frame rate and tick rate are independent. Each frame, an accumulator adds
-`target_tps * speed / fps` ticks and runs the whole ticks it has saved up,
-then draws once. A slow frame never slows the simulation's notion of time,
-and the simulation's speed never depends on how fast the screen can draw.
+`target_tps * speed * seconds_since_last_frame` ticks and runs the whole ticks
+it has saved up, then draws once. Because it is driven by measured wall time,
+a frame that draws slowly does not slow the simulation's rate. A stall longer
+than MAX_FRAME_SECONDS is capped, so the simulation never tries to "catch up"
+thousands of ticks in one frame after, say, the window was dragged.
 
 Keys:
     Space        pause / resume
@@ -50,6 +52,7 @@ MUTED = (150, 144, 134)
 ACCENT = (224, 139, 77)
 
 PANEL_EVENTS = ("FOOD_FOUND", "ANT_DIED", "COLONY_COLLAPSED")
+MAX_FRAME_SECONDS = 0.25
 # ASCII only: the default pygame font has no arrow glyphs.
 KEY_HELP = ("Space pause   Right step   +/- speed", "S save   L load   Esc quit")
 
@@ -129,12 +132,13 @@ class Viewer:
         fps = self.sim.cfg.render.fps
         frames = 0
         running = True
+        seconds = 1.0 / fps
         while running:
             running = self._handle_events()
-            self._advance(fps)
+            self._advance(min(seconds, MAX_FRAME_SECONDS), fps)
             self._draw()
             pygame.display.flip()
-            self.clock.tick(fps)
+            seconds = self.clock.tick(fps) / 1000.0
             frames += 1
             if self.max_frames and frames >= self.max_frames:
                 running = False
@@ -172,8 +176,8 @@ class Viewer:
                 self._load()
         return True
 
-    def _advance(self, fps: int) -> None:
-        """Run however many whole ticks this frame has earned."""
+    def _advance(self, seconds: float, fps: int) -> None:
+        """Run however many whole ticks `seconds` of wall time has earned."""
         sim = self.sim
         if sim.paused or sim.finished:
             self._accumulator = 0.0
@@ -188,7 +192,7 @@ class Viewer:
                 ran += 1
             self._record_ticks(ran)
             return
-        self._accumulator += target * sim.speed / fps
+        self._accumulator += target * sim.speed * seconds
         whole = int(self._accumulator)
         if whole:
             self._accumulator -= whole
@@ -204,10 +208,11 @@ class Viewer:
             return 0.0
         now = time.perf_counter()
         recent = [(t, n) for t, n in self._tick_times if now - t <= 1.0]
-        if not recent:
+        if len(recent) < 2:
             return 0.0
-        span = max(now - recent[0][0], 1e-6)
-        return sum(n for _, n in recent) / max(span, 1.0 / 60)
+        # Ticks recorded at the first timestamp happened before the span began.
+        span = now - recent[0][0]
+        return sum(n for _, n in recent[1:]) / span if span > 0 else 0.0
 
     # -------------------------------------------------------- persistence
 

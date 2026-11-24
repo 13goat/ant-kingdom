@@ -1,0 +1,121 @@
+# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.0.0
+
+## 1. ติดตั้ง (ครั้งเดียว)
+
+ต้องมี [uv](https://docs.astral.sh/uv/) อยู่แล้ว (ติดตั้งไปตอน M1.0) จากนั้นที่โฟลเดอร์โปรเจกต์:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
+```
+
+สคริปต์จะ: ตรวจ lint → รัน test ทั้งหมด → build เป็นไฟล์ wheel → ติดตั้งเป็นคำสั่ง `antkingdom` แบบแยกสภาพแวดล้อม →
+ทดลองรันคำสั่งที่ติดตั้งแล้วจากโฟลเดอร์ชั่วคราวนอก repo หากขั้นใดล้ม สคริปต์จะหยุดทันทีและไม่ติดตั้งของที่ยังไม่ผ่าน
+
+หลังติดตั้ง **เปิด terminal ใหม่** แล้วพิมพ์ `antkingdom --version` ได้จากทุกโฟลเดอร์
+
+> ยังไม่อยากติดตั้ง? ในโฟลเดอร์โปรเจกต์ใช้ `uv run antkingdom ...` แทน `antkingdom ...` ได้ทุกคำสั่ง
+
+ถอนการติดตั้ง: `uv tool uninstall antkingdom`
+
+## 2. คำสั่งทั้งหมด
+
+| คำสั่ง | ทำอะไร |
+|--------|--------|
+| `antkingdom run` | เปิดหน้าต่างดู simulation แบบ real-time |
+| `antkingdom headless` | รันโดยไม่มีกราฟิก เขียนผลลงโฟลเดอร์ |
+| `antkingdom bench` | วัดความเร็ว และเทียบ A* กับ greedy บนแผนที่เดียวกัน |
+| `antkingdom explain --ant 5` | แสดงว่ามดตัวที่ 5 เห็นอะไร เลือกทำอะไร และเพราะอะไร ทุก tick |
+| `antkingdom show-world` | พิมพ์แผนที่เป็นตัวอักษร |
+
+ตัวเลือกที่ใช้ได้กับทุกคำสั่ง (ยกเว้น bench ที่มีของตัวเอง):
+
+| ตัวเลือก | ความหมาย |
+|---------|---------|
+| `--config FILE` | ไฟล์ TOML ของการทดลอง (ไม่ระบุ = ใช้ค่าตั้งต้นที่มากับโปรแกรม) |
+| `--seed N` | เปลี่ยน seed — แผนที่และเหตุการณ์ทั้งหมดจะต่างไป แต่ seed เดิมได้ผลเดิมเสมอ |
+| `--mode astar\|greedy` | เปลี่ยนวิธีหาเส้นทาง |
+| `--ticks N` | จำนวน tick ที่จะรัน |
+
+## 3. หน้าต่างกราฟิก (`antkingdom run`)
+
+```powershell
+antkingdom run                    # ค่าตั้งต้น
+antkingdom run --explain 5        # ไฮไลต์มดตัวที่ 5 และแสดงเหตุผลของมันใน panel
+antkingdom run --seed 7 --mode greedy
+antkingdom run --load saves/quicksave.json
+```
+
+| ปุ่ม | ทำอะไร |
+|------|--------|
+| `Space` | หยุด / เล่นต่อ |
+| `→` | เดินหน้า 1 tick (ใช้ได้ตอนหยุดอยู่) |
+| `+` / `-` | เร่ง / ลดความเร็ว (×2 / ÷2) |
+| `S` | บันทึกสถานะลง `saves/quicksave.json` |
+| `L` | โหลดสถานะจากไฟล์เดียวกัน |
+| `Esc` | ออก |
+
+**สีบนแผนที่:** พื้นสีน้ำตาลเข้ม · กำแพงสีเทา · รังสีม่วง · ราชินีสีชมพู · อาหารสีเขียว (ยิ่งสว่างยิ่งมาก)
+
+**สีของมด:** ขาว = กำลังสำรวจหรือเดินกลับ · ฟ้า = กำลังไปหาอาหาร · น้ำเงิน = กำลังพัก ·
+**ส้มตัวใหญ่ = แบกอาหารอยู่** · กรอบแดง = มดที่กำลังถูกอธิบาย
+
+**Panel ขวา:** tick, ประชากร, อาหารในคลัง, อาหารที่เหลือในโลก, จำนวนที่ตาย, TPS (tick ต่อวินาทีที่วัดได้จริง),
+เวลาเฉลี่ยต่อเที่ยว, จำนวนมดในแต่ละงาน, เหตุผลล่าสุดของมดที่ถูกอธิบาย, และเหตุการณ์ล่าสุด
+
+## 4. รันแบบไม่มีกราฟิก (`antkingdom headless`)
+
+```powershell
+antkingdom headless --ticks 10000 --out runs/exp1
+antkingdom headless --ticks 10000 --out runs/exp1 --explain 5,12   # บันทึกเหตุผลของมด 2 ตัว
+antkingdom headless --load runs/exp1/snapshot.json --ticks 5000 --out runs/exp1b   # รันต่อ
+```
+
+ไฟล์ที่ได้ในโฟลเดอร์ `--out`:
+
+| ไฟล์ | เนื้อหา |
+|------|--------|
+| `summary.json` | สรุป: ผลลัพธ์สุดท้าย, เวลาที่ใช้, TPS, state hash, git commit, config ทั้งหมด |
+| `metrics.csv` | ค่าทุก ๆ 50 tick: ประชากร, อาหาร, การตาย, พลังงานเฉลี่ย, เวลาต่อเที่ยว, coverage, จำนวนมดแต่ละงาน |
+| `events.jsonl` | เหตุการณ์ทีละบรรทัด: เจออาหาร, มดตาย, อาณานิคมล่ม, และ decision ของมดที่ถูกอธิบาย |
+| `snapshot.json` | สถานะเต็ม ใช้กับ `--load` เพื่อรันต่อได้ผลเหมือนไม่เคยหยุด |
+| `config.json` | config ที่ใช้จริง |
+
+เปิด `metrics.csv` ด้วย Excel ได้เลย หรือใน Python: `pandas.read_csv("runs/exp1/metrics.csv")`
+
+## 5. เปรียบเทียบ (`antkingdom bench`)
+
+```powershell
+antkingdom bench --ticks 10000                 # A* กับ greedy บนแผนที่เดียวกัน
+antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
+```
+
+## 6. ทำการทดลองของคุณเอง
+
+1. ก๊อป `configs/default.toml` เป็นไฟล์ใหม่ เช่น `configs/many_walls.toml`
+2. แก้ค่าที่อยากทดลอง เช่น `obstacle_density = 0.30`
+3. `antkingdom headless --config configs/many_walls.toml --out runs/many_walls`
+4. เทียบ `summary.json` กับรันของ config ตั้งต้น
+
+**กฎของไฟล์ config:** ต้องระบุ**ทุกฟิลด์** — ขาดฟิลด์ไหนโปรแกรมจะปฏิเสธพร้อมบอกชื่อ และพิมพ์ชื่อผิดก็จะปฏิเสธเช่นกัน
+นี่เป็นความตั้งใจ: ไฟล์ config คือบันทึกการทดลอง ต้องครบและถูกต้องเสมอ
+
+ค่าที่น่าลองเปลี่ยน:
+
+| ค่า | ผลที่คาดว่าจะเห็น |
+|-----|-----------------|
+| `obstacle_density` (0–0.35) | กำแพงมาก → เที่ยวยาวขึ้น, greedy ติดหลังกำแพงบ่อยขึ้น |
+| `pathfinding` | `greedy` = baseline ที่ไม่ฉลาด ใช้วัดว่า A* ช่วยได้แค่ไหน |
+| `perception_radius` | มองไกลขึ้น → เจออาหารเร็วขึ้น |
+| `energy_per_move`, `return_energy_ratio` | มดต้องกลับไปพักบ่อยขึ้น / เสี่ยงอดตาย |
+| `explore_persistence` | ใกล้ 1 = เดินตรงไกล ๆ, ใกล้ 0 = เดินวนอยู่แถวเดิม |
+| `initial_workers` | มดมากขึ้นหาอาหารได้เร็วขึ้น — แต่เร็วขึ้นเป็นเส้นตรงไหม? |
+
+## 7. แก้ปัญหา
+
+| อาการ | วิธีแก้ |
+|------|--------|
+| `antkingdom` not recognized | เปิด terminal ใหม่ หรือรัน `uv tool update-shell` แล้วเปิดใหม่ |
+| `config ... must specify every field explicitly; missing: ...` | เพิ่มฟิลด์ที่บอกชื่อลงในไฟล์ (ดูตัวอย่างใน `configs/default.toml`) |
+| `Input should be less than or equal to 0.35` | กำแพงเกินเพดาน — ดูเหตุผลใน `docs/decisions/0003-obstacle-density-cap.md` |
+| หน้าต่างไม่ขึ้นบนเครื่องที่ไม่มีจอ | ใช้ `antkingdom headless` แทน |
+| `load failed` ตอนกด L | ยังไม่เคยกด S บันทึก หรือไฟล์ `saves/quicksave.json` ถูกลบ |

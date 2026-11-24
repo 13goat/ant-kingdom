@@ -86,3 +86,12 @@ def test_load_without_a_save_reports_instead_of_crashing(tmp_path: Path) -> None
     _key(pygame.K_l)
     viewer.run()
     assert "load failed" in viewer.message
+
+
+def test_tick_rate_follows_wall_time_not_frame_count(tmp_path: Path) -> None:
+    """Review finding 6: slow frames used to slow the simulation down."""
+    viewer = _viewer(tmp_path, frames=1)
+    start = viewer.sim.tick
+    viewer._advance(0.5, fps=60)  # one slow half-second frame at target 60 TPS
+    assert viewer.sim.tick - start == 30
+    pygame.quit()

@@ -6,8 +6,13 @@ One tick is six fixed phases and the order never changes:
     2. DECIDE   the policy turns observations into decisions (nothing mutates)
     3. ACT      decisions are applied in ant-id order    (the only mutation point)
     4. WORLD    ageing, starvation, deaths, end conditions
-    5. COLLECT  metrics
-    6. tick += 1
+    5. tick += 1
+    6. COLLECT  metrics, labelled with the new tick
+
+A metric row labelled `tick=k` always describes the state after k completed
+ticks — the same meaning `Simulation.tick` has everywhere else. (An earlier
+version collected before the increment, so row k held the state after k+1
+ticks; the independent review caught it. See WORKLOG 2026-11-24.)
 
 Splitting SENSE/DECIDE from ACT is "double buffering": every ant decides from
 the same snapshot of the world, so no ant gains an edge from being processed
@@ -109,6 +114,8 @@ class Simulation:
         self._reachable_cells = max(
             1, int(self.world.reachable_from(*self.world.nest_position).sum())
         )
+        if state is None:
+            self._collect()  # the starting state is row 0; a resumed run already has it
 
     # ---------------------------------------------------------------- state
 
@@ -173,10 +180,10 @@ class Simulation:
         decided = self._decide(observed)
         self._act(decided)
         self._world_update()
+        self._tick += 1
         self._collect()
         if self.cfg.engine.check_invariants:
             self.check_invariants()
-        self._tick += 1
 
     def run(self, ticks: int) -> int:
         """Advance up to `ticks` ticks, stopping early if paused or finished.
@@ -299,7 +306,7 @@ class Simulation:
             self.events.emit(self._tick, "COLONY_COLLAPSED", {"reason": reason})
 
     def _collect(self) -> None:
-        """Phase 5: hand one sample to the metric sink, every sample_interval ticks."""
+        """Phase 6: hand one sample to the metric sink, every sample_interval ticks."""
         if self._tick % self.cfg.metrics.sample_interval == 0:
             self.metrics.record(self._tick, self.sample())
 
@@ -367,6 +374,12 @@ class Simulation:
         digest = hashlib.blake2b(digest_size=8)
         digest.update(f"tick:{self._tick}".encode())
         digest.update(f"seed:{self.cfg.seed}".encode())
+        # The settings that shape dynamics. Without them, two runs that differ
+        # only in, say, energy_per_move would share a hash at tick 0.
+        # path_cache_size is excluded: it changes speed, never results.
+        digest.update(b"world_cfg:" + self.cfg.world.model_dump_json().encode())
+        colony_rules = self.cfg.colony.model_dump_json(exclude={"path_cache_size"})
+        digest.update(b"colony_cfg:" + colony_rules.encode())
         digest.update(b"rng:" + json.dumps(self.rng.get_state(), sort_keys=True).encode())
         digest.update(b"world:" + self.world.fingerprint())
         digest.update(b"colony:" + self.colony.fingerprint())
@@ -417,8 +430,12 @@ class Simulation:
             raise ValueError(
                 f"unsupported snapshot format {state.get('format')!r}; expected {STATE_FORMAT}"
             )
-        cfg = SimulationConfig(**state["config"])
-        return cls(cfg, metrics=metrics, events=events, explain_ants=explain_ants, state=state)
+        try:
+            cfg = SimulationConfig(**state["config"])
+            return cls(cfg, metrics=metrics, events=events, explain_ants=explain_ants, state=state)
+        except (KeyError, TypeError, IndexError) as exc:
+            # ValueError (including pydantic's ValidationError) already reads well.
+            raise ValueError(f"malformed snapshot: missing or invalid field {exc}") from exc
 
     def _restore(self, state: dict[str, Any]) -> None:
         """Load world, colony, clock and random stream from a state dict."""
