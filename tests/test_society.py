@@ -1,0 +1,378 @@
+"""v1.2.0: roles, predators, and the queen.
+
+Unit tests first (role dealing, policies per role, the predator pack), then
+whole-simulation guarantees (determinism, save/load, conservation, the queen).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import numpy as np
+import pytest
+from numpy.random import PCG64, Generator
+from pydantic import ValidationError
+
+from antkingdom.behavior import Action, MemoryOp, Observation, RuleBasedPolicy
+from antkingdom.communication import Message, MessageKind
+from antkingdom.config import ColonyConfig, DangerConfig, RolesConfig
+from antkingdom.core.engine import Simulation
+from antkingdom.core.protocols import ListEventSink
+from antkingdom.danger import PredatorPack
+from antkingdom.entities import Ant, Role, Task, deal_roles, even_picks, rebalance_roles
+from antkingdom.world import TileType, World
+from helpers import make_config
+
+ALL_ON = {
+    "pheromone": {"enabled": True},
+    "signals": {"enabled": True},
+    "roles": {"scout_ratio": 0.1, "soldier_ratio": 0.2},
+    "danger": {"enabled": True, "first_spawn": 20, "spawn_interval": 40, "max_predators": 2},
+    "queen": {"enabled": True, "decision_interval": 10},
+}
+
+
+def _ant(ant_id: int, x: int = 5, y: int = 5, **kw: Any) -> Ant:
+    return Ant(
+        id=ant_id,
+        role=kw.pop("role", Role.WORKER),
+        x=x,
+        y=y,
+        home=(15, 15),
+        energy=100.0,
+        health=100.0,
+        **kw,
+    )
+
+
+# ============================================================ role dealing
+
+
+def test_even_picks_spread_across_the_range() -> None:
+    assert even_picks(2, 10) == [2, 7]
+    assert even_picks(0, 10) == []
+    assert even_picks(20, 10) == list(range(10))
+
+
+def test_roles_are_dealt_by_ratio_without_overlap() -> None:
+    ants = [_ant(i) for i in range(1, 101)]
+    deal_roles(ants, scout_ratio=0.1, soldier_ratio=0.2)
+    roles = [a.role for a in ants]
+    assert roles.count(Role.SCOUT) == 10
+    assert roles.count(Role.SOLDIER) == 20
+    assert roles.count(Role.WORKER) == 70
+    scouts = [a.id for a in ants if a.role is Role.SCOUT]
+    assert scouts[0] < 15 and scouts[-1] > 85  # spread out, not bunched at one end
+
+
+def test_zero_ratios_keep_everyone_a_worker() -> None:
+    ants = [_ant(i) for i in range(1, 21)]
+    deal_roles(ants, 0.0, 0.0)
+    assert {a.role for a in ants} == {Role.WORKER}
+
+
+def test_role_ratios_cannot_exceed_the_colony() -> None:
+    with pytest.raises(ValidationError):
+        RolesConfig(scout_ratio=0.6, soldier_ratio=0.5)
+
+
+def test_rebalance_changes_only_eligible_ants() -> None:
+    ants = [_ant(i) for i in range(1, 11)]
+    ants[0].role = Role.SOLDIER  # id 1
+    changes = rebalance_roles(ants, {Role.SOLDIER: 3, Role.SCOUT: 0}, eligible={2, 3, 9})
+    assert [a.id for a in ants if a.role is Role.SOLDIER] == [1, 2, 3]
+    assert changes == [(2, Role.WORKER, Role.SOLDIER), (3, Role.WORKER, Role.SOLDIER)]
+
+
+def test_rebalance_removes_surplus_before_filling() -> None:
+    ants = [_ant(i, role=Role.SCOUT) for i in range(1, 6)]
+    rebalance_roles(ants, {Role.SCOUT: 2, Role.SOLDIER: 1}, eligible={1, 2, 3, 4, 5})
+    roles = {a.id: a.role for a in ants}
+    assert sum(r is Role.SCOUT for r in roles.values()) == 2
+    assert sum(r is Role.SOLDIER for r in roles.values()) == 1
+
+
+# =================================================================== policy
+
+
+def _obs(**overrides: Any) -> Observation:
+    base: dict[str, Any] = {
+        "ant_id": 1,
+        "x": 5,
+        "y": 5,
+        "energy_ratio": 0.9,
+        "health_ratio": 1.0,
+        "carrying": 0,
+        "task": Task.EXPLORING,
+        "at_nest": False,
+        "food_here": 0,
+        "visible_food": None,
+        "memory": None,
+        "home": (15, 15),
+    }
+    base.update(overrides)
+    return Observation(**base)
+
+
+def _msg(kind: MessageKind, payload: tuple[int, int] | None, sender: int = 9) -> Message:
+    return Message(sender, kind, payload, (0, 0), sent_tick=0)
+
+
+POLICY = RuleBasedPolicy(
+    ColonyConfig(), roles=RolesConfig(patrol_radius=8), danger=DangerConfig(avoid_radius=8)
+)
+
+
+def test_worker_flees_a_predator_and_raises_the_alarm() -> None:
+    d = POLICY.decide(_obs(predator=(7, 5), visible_food=(4, 5)))
+    assert d.action is Action.MOVE_TO and d.goal == (15, 15)
+    assert d.alarm == (7, 5)
+
+
+def test_worker_on_the_nest_does_not_flee() -> None:
+    d = POLICY.decide(_obs(predator=(7, 5), at_nest=True))
+    assert d.alarm is None
+
+
+def test_worker_heeds_nearby_danger_but_not_distant_danger() -> None:
+    near = POLICY.decide(_obs(inbox=(_msg(MessageKind.DANGER, (9, 9)),)))
+    assert near.goal == (15, 15) and near.heeded is not None
+    far = POLICY.decide(_obs(inbox=(_msg(MessageKind.DANGER, (40, 40)),)))
+    assert far.heeded is None and far.action is Action.EXPLORE
+
+
+def test_return_home_sends_workers_home_and_rests_them_there() -> None:
+    out = POLICY.decide(_obs(inbox=(_msg(MessageKind.RETURN_HOME, None, 0),)))
+    assert out.goal == (15, 15)
+    home = POLICY.decide(
+        _obs(at_nest=True, energy_ratio=0.8, inbox=(_msg(MessageKind.RETURN_HOME, None, 0),))
+    )
+    assert home.action is Action.REST and home.task is Task.RESTING
+
+
+def test_conserve_threshold_override_sends_ants_home_earlier() -> None:
+    assert POLICY.decide(_obs(energy_ratio=0.45)).action is Action.EXPLORE
+    d = POLICY.decide(_obs(energy_ratio=0.45, return_ratio=0.5))
+    assert d.goal == (15, 15)
+
+
+def test_scout_never_collects_and_announces_only_new_sites() -> None:
+    underfoot = POLICY.decide(_obs(role=Role.SCOUT, food_here=5))
+    assert underfoot.action is Action.EXPLORE
+    new_site = POLICY.decide(_obs(role=Role.SCOUT, visible_food=(30, 30)))
+    assert new_site.announce and new_site.memory == (30, 30)
+    assert new_site.memory_op is MemoryOp.SET
+    same_site = POLICY.decide(_obs(role=Role.SCOUT, visible_food=(31, 30), memory=(30, 30)))
+    assert not same_site.announce
+
+
+def test_soldier_attacks_adjacent_and_chases_visible_predators() -> None:
+    adjacent = POLICY.decide(_obs(role=Role.SOLDIER, x=15, y=15, predator=(16, 15)))
+    assert adjacent.action is Action.ATTACK and adjacent.call_for_help == (16, 15)
+    visible = POLICY.decide(_obs(role=Role.SOLDIER, x=15, y=15, predator=(19, 15)))
+    assert visible.action is Action.MOVE_TO and visible.goal == (19, 15)
+    assert visible.task is Task.FIGHTING
+
+
+def test_soldier_answers_calls_and_keeps_to_its_patrol() -> None:
+    call = POLICY.decide(
+        _obs(role=Role.SOLDIER, x=15, y=15, inbox=(_msg(MessageKind.NEED_HELP, (20, 12)),))
+    )
+    assert call.goal == (20, 12) and call.heeded is not None
+    far = POLICY.decide(_obs(role=Role.SOLDIER, x=30, y=15))
+    assert far.goal == (15, 15) and far.task is Task.GUARDING
+    near = POLICY.decide(_obs(role=Role.SOLDIER, x=17, y=15))
+    assert near.action is Action.EXPLORE and near.task is Task.GUARDING
+
+
+def test_soldier_never_forages() -> None:
+    d = POLICY.decide(_obs(role=Role.SOLDIER, x=15, y=15, food_here=3, visible_food=(16, 16)))
+    assert d.action is not Action.COLLECT and d.memory_op is MemoryOp.KEEP
+
+
+# ============================================================ predator pack
+
+
+def _world(size: int = 12) -> World:
+    terrain = np.zeros((size, size), np.int8)
+    terrain[5:8, 5:8] = TileType.NEST
+    return World(terrain, np.zeros((size, size), np.int32), (6, 6))
+
+
+def test_spawn_follows_the_schedule_and_the_cap() -> None:
+    pack = PredatorPack(
+        DangerConfig(enabled=True, first_spawn=10, spawn_interval=5, max_predators=2), _world()
+    )
+    gen = Generator(PCG64(1))
+    assert pack.spawn_if_due(9, gen) is None
+    first = pack.spawn_if_due(10, gen)
+    assert first is not None
+    assert first.x in (0, 11) or first.y in (0, 11)  # on the edge
+    assert pack.spawn_if_due(12, gen) is None  # off schedule
+    assert pack.spawn_if_due(15, gen) is not None
+    assert pack.spawn_if_due(20, gen) is None  # at the cap
+
+
+def test_predators_never_enter_the_nest() -> None:
+    world = _world()
+    pack = PredatorPack(DangerConfig(enabled=True, chase_radius=20), world)
+    pack.spawn_if_due(500, Generator(PCG64(3)))
+    bait = [_ant(1, 6, 6)]  # sitting in the nest
+    gen = Generator(PCG64(4))
+    for _ in range(200):
+        pack.move(bait, gen)
+        p = pack.alive()[0]
+        assert not world.is_nest(p.x, p.y)
+
+
+def test_predator_chases_and_catches_the_lowest_id_on_its_cell() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, chase_radius=6), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    p.x, p.y = 1, 1
+    prey = [_ant(4, 3, 1), _ant(2, 3, 1)]
+    gen = Generator(PCG64(5))
+    pack.move(prey, gen)
+    assert (p.x, p.y) == (2, 1)  # one step closer
+    pack.move(prey, gen)
+    caught = pack.victims(sorted(prey, key=lambda a: a.id))
+    assert [(c[0].id, c[1].id) for c in caught] == [(p.id, 2)]
+
+
+def test_every_move_draws_exactly_two_numbers_chasing_or_not() -> None:
+    """The random stream must not depend on where ants happen to be."""
+    for prey in ([], [_ant(1, 2, 0)]):
+        pack = PredatorPack(DangerConfig(enabled=True, chase_radius=5), _world())
+        gen = Generator(PCG64(9))
+        pack.spawn_if_due(500, gen)
+        pack.alive()[0].x, pack.alive()[0].y = 0, 0
+        pack.move(prey, gen)
+        reference = Generator(PCG64(9))
+        reference.integers(len(pack._edges))
+        reference.random(2)
+        assert gen.random() == reference.random()
+
+
+def test_wounds_kill_at_zero_health() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, predator_health=10), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    assert not pack.wound(p, 6)
+    assert pack.wound(p, 6)
+    assert not p.alive and pack.killed_total == 1
+
+
+# ======================================================= whole simulation
+
+
+@pytest.mark.parametrize("mode", ["astar", "greedy"])
+def test_all_on_same_seed_same_hash_every_tick(mode: str) -> None:
+    a = Simulation(make_config(colony={"pathfinding": mode}, **ALL_ON))
+    b = Simulation(make_config(colony={"pathfinding": mode}, **ALL_ON))
+    for _ in range(300):
+        a.step()
+        b.step()
+        assert a.state_hash() == b.state_hash(), f"diverged at tick {a.tick}"
+
+
+@pytest.mark.parametrize("mode", ["astar", "greedy"])
+def test_all_on_save_resume_equals_straight_run(mode: str) -> None:
+    """Includes live predators, alarm cooldowns, roles and the queen's state."""
+    cfg = make_config(colony={"pathfinding": mode}, **ALL_ON)
+    straight = Simulation(cfg)
+    straight.run(400)
+    half = Simulation(cfg)
+    half.run(60)
+    while not half.pack.alive():
+        half.step()
+    cut = half.tick
+    resumed = Simulation.from_state(json.loads(json.dumps(half.to_state())))
+    assert resumed.state_hash() == half.state_hash()
+    resumed.run(400 - cut)
+    assert resumed.state_hash() == straight.state_hash()
+
+
+def test_predation_kills_drop_food_and_conservation_holds() -> None:
+    """make_config turns invariant checks on, so any leak raises mid-run."""
+    events = ListEventSink(capacity=100_000)
+    sim = Simulation(make_config(**ALL_ON), events=events)
+    sim.run(600)
+    deaths = [d for _, k, d in events.events if k == "ANT_DIED" and d["cause"] == "predation"]
+    assert deaths, "expected predators to catch someone in 600 ticks"
+    assert sim.sample()["deaths_predation"] == len(deaths)
+    assert sim.world.food_total() + sim.colony.carried_total() + sim.colony.stored == 60
+
+
+def test_soldiers_can_kill_predators() -> None:
+    sim = Simulation(make_config(**ALL_ON))
+    soldier = next(a for a in sim.colony.workers if a.role is Role.SOLDIER)
+    sim.pack.spawn_if_due(20, sim.rng.gen)
+    predator = sim.pack.alive()[0]
+    predator.x, predator.y = soldier.x + 1, soldier.y
+    hits = int(np.ceil(sim.cfg.danger.predator_health / sim.cfg.danger.soldier_damage))
+    for _ in range(hits):
+        sim._attack(soldier)
+    assert not predator.alive
+
+
+def test_queen_moves_through_priorities() -> None:
+    events = ListEventSink(capacity=100_000)
+    sim = Simulation(make_config(**ALL_ON), events=events)
+    sim.run(600)
+    seen = {d["priority"] for _, k, d in events.events if k == "QUEEN_PRIORITY"}
+    assert "EXPLORE" in seen  # nobody knows any food at the start
+    assert "DEFEND" in seen  # predators arrive from tick 20
+    assert 0.0 <= sim.priority_compliance() <= 1.0
+
+
+def test_queen_defend_recruits_soldiers_from_ants_at_the_nest() -> None:
+    sim = Simulation(make_config(**ALL_ON))
+    nest = sim.world.nest_cells()
+    for i, ant in enumerate(sim.colony.workers):  # everyone home, empty-handed
+        ant.x, ant.y = nest[i % len(nest)]
+        ant.memory = (1, 1)  # someone knows food: not EXPLORE
+    sim.pack.last_seen_tick = sim.tick  # a predator was just seen
+    before = sim.colony.role_counts()["SOLDIER"]
+    sim._queen_decides()
+    target = round(sim.colony.living_count() * sim.cfg.queen.defend_soldier_ratio)
+    assert sim.priority == "DEFEND"
+    assert before < target
+    assert sim.colony.role_counts()["SOLDIER"] == target
+
+
+def test_queen_conserve_lowers_the_bar_for_going_home() -> None:
+    sim = Simulation(make_config(**ALL_ON))
+    for ant in sim.colony.workers:
+        ant.memory = (1, 1)
+    for ant in sim.colony.workers[:5]:
+        sim.colony.kill(ant, "test")  # five deaths since the last check
+    sim._queen_decides()
+    assert sim.priority == "CONSERVE"
+    assert sim.return_override == sim.cfg.queen.conserve_return_ratio
+
+
+def test_priority_ticks_account_for_every_tick_run() -> None:
+    sim = Simulation(make_config(**ALL_ON))
+    sim.run(300)
+    assert sum(sim.priority_ticks.values()) == sim.tick  # may end early if the colony falls
+
+
+def test_scout_messages_carry_the_scout_radius() -> None:
+    events = ListEventSink(capacity=100_000)
+    cfg = make_config(
+        signals={"enabled": True}, roles={"scout_ratio": 0.3, "scout_signal_radius": 20}
+    )
+    sim = Simulation(cfg, events=events)
+    scouts = {a.id for a in sim.colony.workers if a.role is Role.SCOUT}
+    sim.run(400)
+    sent = [d for _, k, d in events.events if k == "SIGNAL_SENT" and d["sender"] in scouts]
+    assert sent, "expected a scout to announce food"
+    assert all(d["kind"] == "FOOD_FOUND" for d in sent)
+
+
+def test_v1_1_snapshot_is_rejected_with_a_hint() -> None:
+    state = Simulation(make_config()).to_state()
+    state["format"] = 2
+    with pytest.raises(ValueError, match=r"v1\.1\.0"):
+        Simulation.from_state(state)

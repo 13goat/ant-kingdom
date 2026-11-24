@@ -6,8 +6,8 @@ import numpy as np
 
 from antkingdom.behavior.decision import Observation
 from antkingdom.communication.messages import Message
-from antkingdom.config.models import ColonyConfig, PheromoneConfig
-from antkingdom.entities.ant import Ant, Cell, Task
+from antkingdom.config.models import ColonyConfig, PheromoneConfig, RolesConfig
+from antkingdom.entities.ant import Ant, Cell, Role, Task
 from antkingdom.pathfinding.astar import NEIGHBOURS
 from antkingdom.world.grid import World
 
@@ -21,7 +21,11 @@ class Perception:
     """
 
     def __init__(
-        self, world: World, cfg: ColonyConfig, pheromone: PheromoneConfig | None = None
+        self,
+        world: World,
+        cfg: ColonyConfig,
+        pheromone: PheromoneConfig | None = None,
+        roles: RolesConfig | None = None,
     ) -> None:
         """Bind to one world and one colony's sensing parameters.
 
@@ -34,19 +38,29 @@ class Perception:
         self._smell = pheromone is not None and pheromone.enabled
         self._trail_threshold = pheromone.follow_threshold if pheromone is not None else 0.0
         self._radius = cfg.perception_radius
+        self._scout_radius = roles.scout_perception_radius if roles is not None else self._radius
         self._energy_max = cfg.energy_max
         self._health_max = cfg.health_max
         self._capacity = cfg.carry_capacity
 
-    def observe(self, ant: Ant, inbox: tuple[Message, ...] = ()) -> Observation:
+    def observe(
+        self,
+        ant: Ant,
+        inbox: tuple[Message, ...] = (),
+        predators: tuple[Cell, ...] = (),
+        return_ratio: float | None = None,
+    ) -> Observation:
         """Snapshot what `ant` can perceive right now.
 
         Args:
             ant: the observer.
             inbox: messages delivered to this ant this tick (empty when signals are off).
+            predators: positions of living predators (empty when danger is off).
+            return_ratio: the queen's energy threshold override, if any.
         """
         world = self._world
         x, y = ant.x, ant.y
+        radius = self._scout_radius if ant.role is Role.SCOUT else self._radius
         # Looking for food is the expensive part, so skip it when the answer
         # cannot matter: a full or resting ant is not going to chase food.
         looking = ant.carrying < self._capacity and ant.task is not Task.RESTING
@@ -64,13 +78,28 @@ class Perception:
             task=ant.task,
             at_nest=world.is_nest(x, y),
             food_here=int(world.food[y, x]),
-            visible_food=self.nearest_food(x, y) if looking else None,
+            visible_food=self.nearest_food(x, y, radius) if looking else None,
             memory=ant.memory,
             home=ant.home,
             trail_here=trail_here,
             trail_step=trail_step,
             inbox=inbox,
+            role=ant.role,
+            predator=self._nearest(x, y, predators, radius) if predators else None,
+            return_ratio=return_ratio,
         )
+
+    @staticmethod
+    def _nearest(x: int, y: int, cells: tuple[Cell, ...], radius: int) -> Cell | None:
+        """Closest cell within the perception square; ties on (y, x)."""
+        best: tuple[int, int, int] | None = None
+        for cx, cy in cells:
+            if max(abs(cx - x), abs(cy - y)) > radius:
+                continue
+            key = (abs(cx - x) + abs(cy - y), cy, cx)
+            if best is None or key < best:
+                best = key
+        return (best[2], best[1]) if best is not None else None
 
     def _sniff(self, x: int, y: int) -> tuple[float, Cell | None]:
         """Trail on this cell, and the neighbour to step to if the trail rises there.
@@ -96,13 +125,13 @@ class Perception:
                 best = (nx, ny)
         return here, best
 
-    def nearest_food(self, x: int, y: int) -> Cell | None:
+    def nearest_food(self, x: int, y: int, radius: int | None = None) -> Cell | None:
         """Closest food cell within the perception square, or None.
 
         "Closest" is Manhattan distance; ties break on (y, x) so the answer
         never depends on iteration order.
         """
-        r = self._radius
+        r = self._radius if radius is None else radius
         food = self._world.food
         y0, x0 = max(y - r, 0), max(x - r, 0)
         window = food[y0 : y + r + 1, x0 : x + r + 1]

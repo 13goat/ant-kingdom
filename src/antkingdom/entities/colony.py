@@ -14,6 +14,7 @@ from numpy.random import Generator
 
 from antkingdom.config.models import ColonyConfig
 from antkingdom.entities.ant import Ant, Cell, Role, Task
+from antkingdom.entities.roles import deal_roles
 from antkingdom.world.grid import World
 
 _HEADINGS: tuple[Cell, ...] = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -38,11 +39,15 @@ class Colony:
 
     # ------------------------------------------------------------ creation
 
-    def spawn_initial(self, gen: Generator) -> None:
+    def spawn_initial(
+        self, gen: Generator, scout_ratio: float = 0.0, soldier_ratio: float = 0.0
+    ) -> None:
         """Create the queen and the configured number of workers on the nest.
 
         Workers are dealt round-robin across the nest tiles and given a random
         initial heading, so they fan out instead of marching in one line.
+        Roles are then dealt by id (no random draws), so the random stream is
+        identical whatever the role ratios are.
         """
         cfg = self.cfg
         home = self.world.nest_position
@@ -75,6 +80,8 @@ class Colony:
                 )
             )
             self.visited[y, x] = True
+        if scout_ratio or soldier_ratio:
+            deal_roles(self.workers, scout_ratio, soldier_ratio)
 
     # ------------------------------------------------------------- actions
 
@@ -117,6 +124,24 @@ class Colony:
     def start_trail_cooldown(self, ant: Ant, ticks: int) -> None:
         """Make the ant ignore trail for `ticks` ticks (it just hit a dead end)."""
         ant.trail_cooldown = ticks
+
+    def start_alarm_cooldown(self, ant: Ant, ticks: int) -> None:
+        """Stop the ant raising DANGER again for `ticks` ticks."""
+        ant.alarm_cooldown = ticks
+
+    def tick_alarm_cooldowns(self) -> None:
+        """Count every living worker's alarm cooldown down by one."""
+        for ant in self.workers:
+            if ant.alive and ant.alarm_cooldown > 0:
+                ant.alarm_cooldown -= 1
+
+    def role_counts(self) -> dict[str, int]:
+        """Living workers by role."""
+        counts = {Role.WORKER.name: 0, Role.SCOUT.name: 0, Role.SOLDIER.name: 0}
+        for ant in self.workers:
+            if ant.alive:
+                counts[ant.role.name] += 1
+        return counts
 
     def tick_trail_cooldowns(self) -> None:
         """Count every living worker's trail cooldown down by one."""

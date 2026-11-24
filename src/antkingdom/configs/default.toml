@@ -45,6 +45,35 @@ cooldown = 20             # ticks to ignore trail after reaching a dead end
 enabled = true
 radius = 6                # cells (Chebyshev distance)
 
+[roles]                      # scouts and soldiers (ADR 0012); 0 = everyone is a worker
+scout_ratio = 0.0
+soldier_ratio = 0.0
+scout_perception_radius = 8
+scout_signal_radius = 15
+patrol_radius = 8            # soldiers stay within this distance of the nest
+
+[danger]                     # predators (ADR 0013)
+enabled = false
+first_spawn = 500            # tick of the first possible spawn
+spawn_interval = 300
+max_predators = 3
+predator_health = 30.0
+soldier_damage = 5.0         # per soldier attack
+chase_radius = 6
+alarm_cooldown = 30          # ticks between one ant's DANGER calls
+avoid_radius = 8             # ants heed DANGER this close to the threat
+
+[queen]                      # colony priorities (ADR 0014)
+enabled = false
+decision_interval = 50
+defend_window = 100
+guard_radius = 10
+conserve_deaths = 5
+conserve_energy_ratio = 0.4
+conserve_return_ratio = 0.5
+explore_scout_ratio = 0.25
+defend_soldier_ratio = 0.3
+
 [engine]
 max_ticks = 10000
 target_tps = 60.0           # 0.0 means "as fast as possible"

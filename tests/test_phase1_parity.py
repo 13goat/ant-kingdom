@@ -41,6 +41,27 @@ def test_baseline_and_default_differ_only_in_phase2_switches() -> None:
     """The two shipped configs describe the same world and colony."""
     base = load_config("configs/phase1_baseline.toml").model_dump()
     default = load_config("configs/default.toml").model_dump()
-    for section in ("pheromone", "signals"):
+    for section in ("pheromone", "signals"):  # the only difference between the two files
         base[section]["enabled"] = default[section]["enabled"] = None
     assert base == default
+
+
+# v1.1.0 (commit d3fae2b): configs/default.toml with pheromone and signals on,
+# before any v1.2.0 code existed. v1.2.0 features (roles, danger, queen) are off
+# in that file, so it must still reproduce these exactly.
+V1_1_0_HASHES = {
+    (42, "astar"): "00993c1fd16394a0",
+    (42, "greedy"): "7af70672521ce295",
+    (3, "astar"): "1a4480a374acdba5",
+    (3, "greedy"): "bd4acb00a4a35ba6",
+}
+
+
+@pytest.mark.parametrize(("seed", "mode"), sorted(V1_1_0_HASHES))
+def test_v1_2_features_off_reproduce_v1_1_0(seed: int, mode: str) -> None:
+    cfg = with_overrides(load_config("configs/default.toml"), seed=seed, mode=mode)
+    assert not cfg.danger.enabled and not cfg.queen.enabled
+    assert cfg.roles.scout_ratio == 0 and cfg.roles.soldier_ratio == 0
+    sim = Simulation(cfg)
+    sim.run(1000)
+    assert sim.state_hash() == V1_1_0_HASHES[(seed, mode)]

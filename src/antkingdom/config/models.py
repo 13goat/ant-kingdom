@@ -112,6 +112,58 @@ class SignalsConfig(_Base):
     radius: int = Field(default=6, ge=1, le=64)  # Chebyshev distance a message carries
 
 
+class RolesConfig(_Base):
+    """Worker specialisation. See docs/decisions/0012-roles.md.
+
+    Ratios of 0 mean every ant is a plain worker, exactly as in v1.1.0.
+    Roles are dealt by ant id (no randomness).
+    """
+
+    scout_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    soldier_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    scout_perception_radius: int = Field(default=8, ge=1, le=64)
+    scout_signal_radius: int = Field(default=15, ge=1, le=4096)
+    patrol_radius: int = Field(default=8, ge=1, le=4096)
+
+    @model_validator(mode="after")
+    def _ratios_must_leave_room_for_workers(self) -> RolesConfig:
+        """Scouts and soldiers together cannot exceed the whole colony."""
+        if self.scout_ratio + self.soldier_ratio > 1.0:
+            raise ValueError(
+                f"scout_ratio ({self.scout_ratio}) + soldier_ratio ({self.soldier_ratio}) "
+                "exceeds 1.0"
+            )
+        return self
+
+
+class DangerConfig(_Base):
+    """Predators. See docs/decisions/0013-predators.md."""
+
+    enabled: bool = False
+    first_spawn: int = Field(default=500, ge=0)
+    spawn_interval: int = Field(default=300, ge=1)
+    max_predators: int = Field(default=3, ge=0, le=1000)
+    predator_health: float = Field(default=30.0, gt=0.0)
+    soldier_damage: float = Field(default=5.0, ge=0.0)
+    chase_radius: int = Field(default=6, ge=0, le=4096)
+    alarm_cooldown: int = Field(default=30, ge=0)  # ticks between one ant's DANGER calls
+    avoid_radius: int = Field(default=8, ge=0, le=4096)  # heed DANGER this close to the threat
+
+
+class QueenConfig(_Base):
+    """Colony priorities. See docs/decisions/0014-queen.md."""
+
+    enabled: bool = False
+    decision_interval: int = Field(default=50, ge=1)
+    defend_window: int = Field(default=100, ge=0)
+    guard_radius: int = Field(default=10, ge=0, le=4096)
+    conserve_deaths: int = Field(default=5, ge=1)
+    conserve_energy_ratio: float = Field(default=0.4, ge=0.0, le=1.0)
+    conserve_return_ratio: float = Field(default=0.5, ge=0.0, le=1.0)
+    explore_scout_ratio: float = Field(default=0.25, ge=0.0, le=1.0)
+    defend_soldier_ratio: float = Field(default=0.3, ge=0.0, le=1.0)
+
+
 class EngineConfig(_Base):
     """How time advances."""
 
@@ -143,6 +195,9 @@ class SimulationConfig(_Base):
     colony: ColonyConfig = ColonyConfig()
     pheromone: PheromoneConfig = PheromoneConfig()
     signals: SignalsConfig = SignalsConfig()
+    roles: RolesConfig = RolesConfig()
+    danger: DangerConfig = DangerConfig()
+    queen: QueenConfig = QueenConfig()
     engine: EngineConfig = EngineConfig()
     metrics: MetricsConfig = MetricsConfig()
     render: RenderConfig = RenderConfig()

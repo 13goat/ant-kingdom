@@ -49,7 +49,8 @@ from antkingdom.core.protocols import (
     NullMetricSink,
 )
 from antkingdom.core.rng import RandomSource
-from antkingdom.entities import Ant, Colony, Task
+from antkingdom.danger import PredatorPack
+from antkingdom.entities import Ant, Colony, Role, Task, rebalance_roles
 from antkingdom.world import World, generate_world
 from antkingdom.world.generator import CLUSTER_RADIUS
 
@@ -57,8 +58,10 @@ from antkingdom.world.generator import CLUSTER_RADIUS
 MIN_SPEED = 0.25
 MAX_SPEED = 64.0
 
-# 2: Phase 2 (trail layer, message queue, new ant fields). 1 was v1.0.0.
-STATE_FORMAT = 2
+# 3: v1.2.0 (predators, queen, roles, alarm cooldowns). 2 was v1.1.0, 1 was v1.0.0.
+STATE_FORMAT = 3
+
+PRIORITY_CODES = {"GATHER": 1, "EXPLORE": 2, "DEFEND": 3, "CONSERVE": 4}
 
 
 class Simulation:
@@ -112,18 +115,33 @@ class Simulation:
         # food source index -> tick it was first found by an ant's own senses
         self.discoveries: dict[int, int] = {}
 
+        # v1.2.0 machinery: roles, predators, queen. Same rule as above.
+        self._roles_on = (
+            cfg.roles.scout_ratio > 0 or cfg.roles.soldier_ratio > 0 or cfg.queen.enabled
+        )
+        self._danger = cfg.danger.enabled
+        self._queen = cfg.queen.enabled
+        self.alarms_sent = 0
+        self.priority = "GATHER"  # the queen's current priority
+        self.priority_ticks: dict[str, int] = {}
+        self.return_override: float | None = None  # set by CONSERVE
+        self._deaths_at_check = 0
+
         if state is None:
             # World first, then ants: both draw from the same stream, so the
             # seed fixes the map and the starting headings together.
             self.world: World = generate_world(cfg.world, self.rng.gen)
             self.colony = Colony(cfg.colony, self.world)
-            self.colony.spawn_initial(self.rng.gen)
+            self.colony.spawn_initial(self.rng.gen, cfg.roles.scout_ratio, cfg.roles.soldier_ratio)
+            self.pack = PredatorPack(cfg.danger, self.world)
             self._food_at_start = self.world.food_total()
         else:
             self._restore(state)
 
-        self.perception = Perception(self.world, cfg.colony, cfg.pheromone)
-        self.policy: Policy = policy or RuleBasedPolicy(cfg.colony, cfg.pheromone)
+        self.perception = Perception(self.world, cfg.colony, cfg.pheromone, cfg.roles)
+        self.policy: Policy = policy or RuleBasedPolicy(
+            cfg.colony, cfg.pheromone, cfg.roles, cfg.danger
+        )
         self.navigator = Navigator(self.world, cfg.colony)
         self._reachable_cells = max(
             1, int(self.world.reachable_from(*self.world.nest_position).sum())
@@ -193,6 +211,8 @@ class Simulation:
         observed = self._sense()
         decided = self._decide(observed)
         self._act(decided)
+        if self._danger:
+            self._predators()
         self._world_update()
         self._tick += 1
         self._collect()
@@ -231,10 +251,13 @@ class Simulation:
         ant's inbox reflects one consistent snapshot of positions.
         """
         observe = self.perception.observe
-        if not self._talk:
+        if not self._talk and not self._danger and self.return_override is None:
             return [(ant, observe(ant)) for ant in self.colony.workers if ant.alive]
 
-        inbox, deliveries = self.bus.deliver(self.colony.workers)
+        if self._talk:
+            inbox, deliveries = self.bus.deliver(self.colony.workers)
+        else:
+            inbox, deliveries = {}, []
         for delivery in deliveries:
             message = delivery.message
             self.events.emit(
@@ -249,9 +272,15 @@ class Simulation:
                     "receivers": list(delivery.receivers),
                 },
             )
-        return [
-            (ant, observe(ant, inbox.get(ant.id, ()))) for ant in self.colony.workers if ant.alive
+        predators = tuple(cell for _, cell in self.pack.positions()) if self._danger else ()
+        observed = [
+            (ant, observe(ant, inbox.get(ant.id, ()), predators, self.return_override))
+            for ant in self.colony.workers
+            if ant.alive
         ]
+        if predators and any(obs.predator is not None for _, obs in observed):
+            self.pack.last_seen_tick = self._tick
+        return observed
 
     def _decide(self, observed: list[tuple[Ant, Observation]]) -> list[tuple[Ant, Decision]]:
         """Phase 2: the policy chooses. Explained ants also get a log entry."""
@@ -290,6 +319,8 @@ class Simulation:
         smell, talk = self._smell, self._talk
         if smell:
             colony.tick_trail_cooldowns()
+        if self._danger:
+            colony.tick_alarm_cooldowns()
 
         for ant, decision in decided:
             action = decision.action
@@ -316,6 +347,8 @@ class Simulation:
                 emit(tick, "FOOD_DEPOSITED", {"ant": ant.id, "amount": amount})
             elif action is Action.REST:
                 colony.rest(ant)
+            elif action is Action.ATTACK:
+                self._attack(ant)
 
             if target is not None:
                 colony.move(ant, *target)
@@ -338,7 +371,10 @@ class Simulation:
             if smell and decision.start_cooldown:
                 colony.start_trail_cooldown(ant, self.cfg.pheromone.cooldown)
             if talk and decision.announce and decision.memory is not None:
-                self.bus.send(ant, MessageKind.FOOD_FOUND, decision.memory, tick)
+                reach = self.cfg.roles.scout_signal_radius if ant.role is Role.SCOUT else None
+                self.bus.send(ant, MessageKind.FOOD_FOUND, decision.memory, tick, reach)
+            if (decision.alarm or decision.call_for_help) and ant.alarm_cooldown == 0:
+                self._raise_alarm(ant, decision, tick)
             if decision.heeded is not None:
                 self.signals_acted += 1
                 heard = decision.heeded
@@ -358,6 +394,123 @@ class Simulation:
             if ant.task is Task.RESTING and task is not Task.RESTING:
                 ant.trip_start = tick  # a fresh trip begins when rest ends
             ant.task = task
+
+    # ------------------------------------------------------------- danger
+
+    def _raise_alarm(self, ant: Ant, decision: Decision, tick: int) -> None:
+        """DANGER (anyone who saw a predator) or NEED_HELP (a soldier in a fight)."""
+        if decision.call_for_help is not None:
+            kind, where = MessageKind.NEED_HELP, decision.call_for_help
+        else:
+            assert decision.alarm is not None
+            kind, where = MessageKind.DANGER, decision.alarm
+        if self._talk:
+            self.bus.send(ant, kind, where, tick)
+        self.colony.start_alarm_cooldown(ant, self.cfg.danger.alarm_cooldown)
+        self.alarms_sent += 1
+        self.events.emit(tick, "ALARM", {"ant": ant.id, "kind": kind.name, "at": list(where)})
+
+    def _attack(self, ant: Ant) -> None:
+        """A soldier strikes a predator on or next to its cell, if one is still there."""
+        predator = self.pack.adjacent_to(ant.x, ant.y)
+        if predator is None:
+            return
+        if self.pack.wound(predator, self.cfg.danger.soldier_damage):
+            self.events.emit(
+                self._tick,
+                "PREDATOR_KILLED",
+                {"predator": predator.id, "by": ant.id, "at": [predator.x, predator.y]},
+            )
+
+    def _predators(self) -> None:
+        """PREDATORS phase (between ACT and WORLD): spawn, move, kill."""
+        pack, colony, gen, tick = self.pack, self.colony, self.rng.gen, self._tick
+        spawned = pack.spawn_if_due(tick, gen)
+        if spawned is not None:
+            self.events.emit(
+                tick, "PREDATOR_SPAWNED", {"predator": spawned.id, "at": [spawned.x, spawned.y]}
+            )
+        pack.move(colony.workers, gen)
+        for predator, ant in pack.victims(colony.workers):
+            colony.kill(ant, "predation")
+            self.events.emit(
+                tick,
+                "ANT_DIED",
+                {
+                    "ant": ant.id,
+                    "cause": "predation",
+                    "at": [ant.x, ant.y],
+                    "age": ant.age,
+                    "predator": predator.id,
+                },
+            )
+
+    # -------------------------------------------------------------- queen
+
+    def _queen_decides(self) -> None:
+        """Every decision_interval ticks the queen picks a priority (ADR 0014)."""
+        q, colony, tick = self.cfg.queen, self.colony, self._tick
+        deaths_now = colony.deaths_total()
+        recent_deaths = deaths_now - self._deaths_at_check
+        self._deaths_at_check = deaths_now
+        seen = self.pack.last_seen_tick
+
+        if self._danger and seen is not None and tick - seen <= q.defend_window:
+            priority = "DEFEND"
+        elif recent_deaths >= q.conserve_deaths or colony.average_energy() < (
+            q.conserve_energy_ratio * self.cfg.colony.energy_max
+        ):
+            priority = "CONSERVE"
+        elif not any(a.alive and a.memory is not None for a in colony.workers):
+            priority = "EXPLORE"
+        else:
+            priority = "GATHER"
+
+        changed = priority != self.priority
+        self.priority = priority
+        self.return_override = q.conserve_return_ratio if priority == "CONSERVE" else None
+
+        roles = self.cfg.roles
+        scout_ratio = q.explore_scout_ratio if priority == "EXPLORE" else roles.scout_ratio
+        soldier_ratio = q.defend_soldier_ratio if priority == "DEFEND" else roles.soldier_ratio
+        living = colony.living_count()
+        targets = {
+            Role.SCOUT: round(living * scout_ratio),
+            Role.SOLDIER: round(living * soldier_ratio),
+        }
+        eligible = {
+            a.id
+            for a in colony.workers
+            if a.alive and not a.carrying and self.world.is_nest(a.x, a.y)
+        }
+        changes = rebalance_roles(colony.workers, targets, eligible)
+
+        queen = colony.queen
+        if queen is not None and self._talk:
+            everyone = self.world.width + self.world.height
+            if changed and priority == "CONSERVE":
+                self.bus.send(queen, MessageKind.RETURN_HOME, None, tick, everyone)
+            if priority == "DEFEND":
+                threat = self._threat_near_nest(q.guard_radius)
+                if threat is not None:
+                    self.bus.send(queen, MessageKind.PROTECT_QUEEN, threat, tick, everyone)
+        if changed or changes:
+            self.events.emit(
+                tick,
+                "QUEEN_PRIORITY",
+                {"priority": priority, "changed": changed, "role_changes": len(changes)},
+            )
+
+    def _threat_near_nest(self, radius: int) -> tuple[int, int] | None:
+        """Nearest living predator within `radius` of the nest centre (ties: lower id)."""
+        nx, ny = self.world.nest_position
+        best_key: tuple[int, int] | None = None
+        best_cell: tuple[int, int] | None = None
+        for pid, (x, y) in self.pack.positions():
+            distance = max(abs(x - nx), abs(y - ny))
+            if distance <= radius and (best_key is None or (distance, pid) < best_key):
+                best_key, best_cell = (distance, pid), (x, y)
+        return best_cell
 
     def _lay_trail(self, ant: Ant, amount: float) -> None:
         """Put pheromone on the ant's cell; keep a running total for efficiency metrics."""
@@ -380,7 +533,11 @@ class Simulation:
                 return
 
     def _world_update(self) -> None:
-        """Phase 4: evaporation, ageing, starvation, and the conditions that end the run."""
+        """Phase 4: queen, evaporation, ageing, starvation, and the end conditions."""
+        if self._queen:
+            self.priority_ticks[self.priority] = self.priority_ticks.get(self.priority, 0) + 1
+            if self._tick % self.cfg.queen.decision_interval == 0:
+                self._queen_decides()
         if self._smell:
             pher = self.cfg.pheromone
             # Anything below a tenth of the follow threshold is invisible to ants
@@ -430,6 +587,8 @@ class Simulation:
         }
         for name, count in colony.task_counts().items():
             sample[f"task_{name.lower()}"] = float(count)
+        for cause in ("starvation", "predation"):  # always present: fixed CSV columns
+            sample[f"deaths_{cause}"] = float(colony.deaths.get(cause, 0))
         for cause, count in sorted(colony.deaths.items()):
             sample[f"deaths_{cause}"] = float(count)
 
@@ -449,7 +608,40 @@ class Simulation:
             "signals_acted": float(self.signals_acted),
             "communication_success": self.signals_acted / delivered if delivered else 0.0,
         }
+
+        # v1.2.0 — likewise present in every run.
+        roles = colony.role_counts()
+        sample |= {
+            "role_worker": float(roles["WORKER"]),
+            "role_scout": float(roles["SCOUT"]),
+            "role_soldier": float(roles["SOLDIER"]),
+            "predators_alive": float(len(self.pack.alive())),
+            "predators_killed": float(self.pack.killed_total),
+            "alarms_sent": float(self.alarms_sent),
+            "queen_priority": float(PRIORITY_CODES[self.priority]) if self._queen else 0.0,
+            "priority_compliance": self.priority_compliance() if self._queen else 0.0,
+        }
         return sample
+
+    def priority_compliance(self) -> float:
+        """Share of living ants doing what the queen's priority asks (ADR 0014)."""
+        living = [a for a in self.colony.workers if a.alive]
+        if not living:
+            return 0.0
+        guard = self.cfg.queen.guard_radius
+        nx, ny = self.world.nest_position
+
+        def complies(a: Ant) -> bool:
+            if self.priority == "GATHER":
+                return a.role is Role.WORKER and (a.carrying > 0 or a.task is Task.GOING_TO_FOOD)
+            if self.priority == "EXPLORE":
+                return a.role is Role.SCOUT or (a.role is Role.WORKER and a.task is Task.EXPLORING)
+            if self.priority == "DEFEND":
+                near = max(abs(a.x - nx), abs(a.y - ny)) <= guard
+                return a.role is Role.SOLDIER and (a.task is Task.FIGHTING or near)
+            return a.task in (Task.RESTING, Task.RETURNING)  # CONSERVE
+
+        return sum(complies(a) for a in living) / len(living)
 
     # ----------------------------------------------------------- invariants
 
@@ -515,6 +707,22 @@ class Simulation:
             digest.update(b"signals_cfg:" + self.cfg.signals.model_dump_json().encode())
             digest.update(b"bus:" + self.bus.fingerprint())
             digest.update(f"acted:{self.signals_acted}".encode())
+        # v1.2.0 state, again only when its feature is on (v1.1.0 parity).
+        if self._roles_on:
+            digest.update(b"roles_cfg:" + self.cfg.roles.model_dump_json().encode())
+            digest.update(bytes(int(a.role) for a in self.colony.workers))
+        if self._danger:
+            digest.update(b"danger_cfg:" + self.cfg.danger.model_dump_json().encode())
+            digest.update(b"pack:" + self.pack.fingerprint())
+            alarms = ",".join(str(a.alarm_cooldown) for a in self.colony.workers)
+            digest.update(f"alarms:{alarms};sent:{self.alarms_sent}".encode())
+        if self._queen:
+            digest.update(b"queen_cfg:" + self.cfg.queen.model_dump_json().encode())
+            digest.update(
+                f"priority:{self.priority};override:{self.return_override};"
+                f"deaths_at_check:{self._deaths_at_check};"
+                f"ticks:{sorted(self.priority_ticks.items())}".encode()
+            )
         return digest.hexdigest()
 
     # ---------------------------------------------------------- persistence
@@ -549,6 +757,14 @@ class Simulation:
                 "trail_deposited": self.trail_deposited,
                 "signals_acted": self.signals_acted,
                 "discoveries": {str(k): v for k, v in self.discoveries.items()},
+                "pack": self.pack.to_dict(),
+                "alarms_sent": self.alarms_sent,
+                "queen": {
+                    "priority": self.priority,
+                    "priority_ticks": self.priority_ticks,
+                    "return_override": self.return_override,
+                    "deaths_at_check": self._deaths_at_check,
+                },
             },
         }
 
@@ -567,10 +783,9 @@ class Simulation:
             ValueError: if the state was written by an incompatible version.
         """
         if state.get("format") != STATE_FORMAT:
+            written_by = {1: "v1.0.0", 2: "v1.1.0"}.get(state.get("format"))
             hint = (
-                " (written by v1.0.0; re-run to create a new snapshot)"
-                if state.get("format") == 1
-                else ""
+                f" (written by {written_by}; re-run to create a new snapshot)" if written_by else ""
             )
             raise ValueError(
                 f"unsupported snapshot format {state.get('format')!r}; "
@@ -611,6 +826,14 @@ class Simulation:
         self.trail_deposited = phase2["trail_deposited"]
         self.signals_acted = phase2["signals_acted"]
         self.discoveries = {int(k): v for k, v in phase2["discoveries"].items()}
+        self.pack = PredatorPack(self.cfg.danger, self.world)
+        self.pack.load_dict(phase2["pack"])
+        self.alarms_sent = phase2["alarms_sent"]
+        queen = phase2["queen"]
+        self.priority = queen["priority"]
+        self.priority_ticks = dict(queen["priority_ticks"])
+        self.return_override = queen["return_override"]
+        self._deaths_at_check = queen["deaths_at_check"]
 
         self.rng.set_state(state["rng"])
         self._tick = state["tick"]

@@ -1,0 +1,186 @@
+"""The predator pack (ADR 0013).
+
+Order inside one tick (the engine's PREDATORS phase, after ACT):
+
+    1. spawn   on the spawn schedule, at a random walkable edge cell
+    2. move    chase the nearest ant within chase_radius, else wander
+    3. kill    an ant sharing a predator's cell dies (lowest id first, one per predator)
+
+Rules that keep the experiment clean:
+- Predators never step onto nest tiles: the nest is a safe burrow.
+- Every predator draws exactly two random numbers per move, chasing or not,
+  so the random stream's position does not depend on where ants happen to be.
+- Nothing here runs, and nothing is drawn, while danger is disabled.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from numpy.random import Generator
+
+from antkingdom.config.models import DangerConfig
+from antkingdom.entities.ant import Ant, Cell
+from antkingdom.entities.predator import Predator
+from antkingdom.pathfinding.astar import NEIGHBOURS
+from antkingdom.world.grid import World
+
+
+class PredatorPack:
+    """Owns every predator in one simulation."""
+
+    def __init__(self, cfg: DangerConfig, world: World) -> None:
+        """Bind to a world. No predators exist until the first spawn."""
+        self.cfg = cfg
+        self.world = world
+        self.predators: list[Predator] = []
+        self.next_id = 1
+        self.killed_total = 0  # predators killed by soldiers
+        self.last_seen_tick: int | None = None  # last tick any ant saw a predator
+        self._edges = self._edge_cells()
+
+    # ------------------------------------------------------------- queries
+
+    def alive(self) -> list[Predator]:
+        """Living predators in id order."""
+        return [p for p in self.predators if p.alive]
+
+    def positions(self) -> list[tuple[int, Cell]]:
+        """(id, cell) of every living predator."""
+        return [(p.id, (p.x, p.y)) for p in self.predators if p.alive]
+
+    def adjacent_to(self, x: int, y: int) -> Predator | None:
+        """A living predator on or next to (x, y): lowest id wins."""
+        for p in self.predators:
+            if p.alive and abs(p.x - x) + abs(p.y - y) <= 1:
+                return p
+        return None
+
+    def _walkable(self, x: int, y: int) -> bool:
+        return self.world.is_walkable(x, y) and not self.world.is_nest(x, y)
+
+    def _edge_cells(self) -> list[Cell]:
+        w, h = self.world.width, self.world.height
+        cells = {(x, 0) for x in range(w)} | {(x, h - 1) for x in range(w)}
+        cells |= {(0, y) for y in range(h)} | {(w - 1, y) for y in range(h)}
+        return sorted((c for c in cells if self._walkable(*c)), key=lambda c: (c[1], c[0]))
+
+    # ----------------------------------------------------------- the phase
+
+    def spawn_if_due(self, tick: int, gen: Generator) -> Predator | None:
+        """Spawn one predator if the schedule says so and there is room."""
+        cfg = self.cfg
+        if tick < cfg.first_spawn or (tick - cfg.first_spawn) % cfg.spawn_interval:
+            return None
+        if len(self.alive()) >= cfg.max_predators or not self._edges:
+            return None
+        x, y = self._edges[int(gen.integers(len(self._edges)))]
+        predator = Predator(id=self.next_id, x=x, y=y, health=cfg.predator_health)
+        self.next_id += 1
+        self.predators.append(predator)
+        return predator
+
+    def move(self, ants: list[Ant], gen: Generator) -> None:
+        """Every living predator takes one step: chase if prey is near, else wander."""
+        radius = self.cfg.chase_radius
+        for p in self.predators:
+            if not p.alive:
+                continue
+            keep_roll, turn_roll = gen.random(), gen.random()  # always two draws
+            prey = self._nearest_prey(p, ants, radius)
+            target = self._chase_step(p, prey) if prey is not None else None
+            if target is None:
+                target = self._wander_step(p, keep_roll, turn_roll)
+            if target is not None:
+                p.dx, p.dy = target[0] - p.x, target[1] - p.y
+                p.x, p.y = target
+
+    def _nearest_prey(self, p: Predator, ants: list[Ant], radius: int) -> Ant | None:
+        best: tuple[int, int] | None = None
+        prey: Ant | None = None
+        for ant in ants:
+            if not ant.alive or self.world.is_nest(ant.x, ant.y):
+                continue
+            if max(abs(ant.x - p.x), abs(ant.y - p.y)) > radius:
+                continue
+            key = (abs(ant.x - p.x) + abs(ant.y - p.y), ant.id)
+            if best is None or key < best:
+                best, prey = key, ant
+        return prey
+
+    def _chase_step(self, p: Predator, prey: Ant) -> Cell | None:
+        """The neighbour that most reduces distance to the prey; None if none does."""
+        best_distance = abs(prey.x - p.x) + abs(prey.y - p.y)
+        best: Cell | None = None
+        for dx, dy in NEIGHBOURS:
+            nx, ny = p.x + dx, p.y + dy
+            if not self._walkable(nx, ny):
+                continue
+            distance = abs(prey.x - nx) + abs(prey.y - ny)
+            if distance < best_distance:
+                best_distance, best = distance, (nx, ny)
+        return best
+
+    def _wander_step(self, p: Predator, keep_roll: float, turn_roll: float) -> Cell | None:
+        forward = (p.x + p.dx, p.y + p.dy)
+        if keep_roll < 0.8 and self._walkable(*forward):
+            return forward
+        options = [
+            (p.x + dx, p.y + dy) for dx, dy in NEIGHBOURS if self._walkable(p.x + dx, p.y + dy)
+        ]
+        if not options:
+            return None
+        return options[min(int(turn_roll * len(options)), len(options) - 1)]
+
+    def victims(self, ants: list[Ant]) -> list[tuple[Predator, Ant]]:
+        """Which ant each predator catches this tick (lowest id on its cell)."""
+        caught: list[tuple[Predator, Ant]] = []
+        taken: set[int] = set()
+        for p in self.predators:
+            if not p.alive:
+                continue
+            for ant in ants:  # id order
+                if ant.alive and ant.id not in taken and (ant.x, ant.y) == (p.x, p.y):
+                    caught.append((p, ant))
+                    taken.add(ant.id)
+                    p.kills += 1
+                    break
+        return caught
+
+    def wound(self, p: Predator, damage: float) -> bool:
+        """Apply soldier damage. Returns True if this blow killed it."""
+        if not p.alive:
+            return False
+        p.health -= damage
+        if p.health <= 0:
+            p.alive = False
+            self.killed_total += 1
+            return True
+        return False
+
+    # ------------------------------------------------------------ identity
+
+    def fingerprint(self) -> bytes:
+        """Everything about the pack that affects the future."""
+        parts = [f"next:{self.next_id};killed:{self.killed_total};seen:{self.last_seen_tick}"]
+        parts += [
+            f"{p.id}|{p.x},{p.y}|{p.health!r}|{p.dx},{p.dy}|{p.alive}|{p.kills}"
+            for p in self.predators
+        ]
+        return "\n".join(parts).encode()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Snapshot form."""
+        return {
+            "predators": [p.to_dict() for p in self.predators],
+            "next_id": self.next_id,
+            "killed_total": self.killed_total,
+            "last_seen_tick": self.last_seen_tick,
+        }
+
+    def load_dict(self, data: dict[str, Any]) -> None:
+        """Restore from to_dict."""
+        self.predators = [Predator.from_dict(item) for item in data["predators"]]
+        self.next_id = data["next_id"]
+        self.killed_total = data["killed_total"]
+        self.last_seen_tick = data["last_seen_tick"]

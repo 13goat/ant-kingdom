@@ -1,8 +1,13 @@
-"""The rule-based worker brain: a fixed priority list, evaluated top to bottom.
+"""Rule-based brains: a fixed priority list per role, evaluated top to bottom.
 
-The first rule whose condition holds wins. Reading order *is* priority order:
+The first rule whose condition holds wins. Reading order *is* priority order.
+
+WORKER (Phase 1 rules 1-9, Phase 2 rules 10-13, v1.2.0 danger rules D1-D3):
 
     1. carrying food and standing on the nest      -> DEPOSIT
+   D1. a predator in sight, not on the nest         -> run home, raise DANGER
+   D2. DANGER heard about a spot nearby             -> run home
+   D3. the queen called RETURN_HOME                 -> go home (rest when there)
     2. resting and not yet recovered               -> REST
     3. low on energy                               -> REST if home, else go home
     4. carrying a full load                        -> go home
@@ -11,36 +16,72 @@ The first rule whose condition holds wins. Reading order *is* priority order:
     7. food in sight                               -> go to it (and remember it)
     8. arrived at a remembered spot that is empty  -> forget it, explore
     9. remembers food somewhere                    -> go there
-   10. otherwise                                   -> explore
+   10. a nearby ant announced food (signals)        -> adopt it as memory, go there
+   11. pheromone rises on a neighbouring cell       -> step uphill
+   12. standing on a trail peak with no food        -> ignore trail for a while, explore
+   13. otherwise                                   -> explore
 
-This policy is pure: same Observation in, same Decision out, every time.
+SCOUT and SOLDIER: see `_scout` and `_soldier` below (ADR 0012).
+
+Every rule beyond Phase 1 fires only when its sense is switched on. With all of
+Phase 2 off, the observation carries no trail, no inbox, no predator and the
+WORKER role, and the policy makes exactly the Phase 1 decisions.
+
+Announcing: rules 5 and 7 mark `announce=True` only when the ant knew of no
+food at all and found some with its own senses (ADR 0009).
+
+These policies are pure: same Observation in, same Decision out, every time.
 """
 
 from __future__ import annotations
 
 from antkingdom.behavior.decision import Action, Decision, MemoryOp, Observation
 from antkingdom.communication.messages import Message, MessageKind
-from antkingdom.config.models import ColonyConfig, PheromoneConfig
-from antkingdom.entities.ant import Task
+from antkingdom.config.models import ColonyConfig, DangerConfig, PheromoneConfig, RolesConfig
+from antkingdom.entities.ant import Role, Task
+
+# Messages a soldier answers by going to the payload cell.
+SOLDIER_CALLS = (MessageKind.PROTECT_QUEEN, MessageKind.NEED_HELP, MessageKind.DANGER)
 
 
 class RuleBasedPolicy:
     """Deterministic priority rules for worker ants. The Phase 1 baseline brain."""
 
-    def __init__(self, cfg: ColonyConfig, pheromone: PheromoneConfig | None = None) -> None:
+    def __init__(
+        self,
+        cfg: ColonyConfig,
+        pheromone: PheromoneConfig | None = None,
+        roles: RolesConfig | None = None,
+        danger: DangerConfig | None = None,
+    ) -> None:
         """Capture the thresholds the rules compare against."""
         self._return_ratio = cfg.return_energy_ratio
         self._capacity = cfg.carry_capacity
         self._trail_threshold = pheromone.follow_threshold if pheromone is not None else 0.0
+        roles = roles or RolesConfig()
+        self._scout_radius = roles.scout_perception_radius
+        self._patrol_radius = roles.patrol_radius
+        self._avoid_radius = danger.avoid_radius if danger is not None else 0
 
     def decide(self, obs: Observation, explain: bool = False) -> Decision:
-        """Pick this tick's action for one worker.
+        """Pick this tick's action for one ant.
 
         Args:
             obs: what the ant perceives.
             explain: when True, attach human-readable reasons to the decision.
         """
-        low_energy = obs.energy_ratio < self._return_ratio
+        if obs.role is Role.SCOUT:
+            return self._scout(obs, explain)
+        if obs.role is Role.SOLDIER:
+            return self._soldier(obs, explain)
+        return self._worker(obs, explain)
+
+    # ================================================================ worker
+
+    def _worker(self, obs: Observation, explain: bool) -> Decision:
+        """The forager: Phase 1 rules plus communication and danger."""
+        threshold = self._return_ratio if obs.return_ratio is None else obs.return_ratio
+        low_energy = obs.energy_ratio < threshold
         here = (obs.x, obs.y)
 
         # 1. deliver
@@ -60,6 +101,11 @@ class RuleBasedPolicy:
                 ),
             )
 
+        # D1-D3. danger and recall
+        safety = self._safety(obs, explain)
+        if safety is not None:
+            return safety
+
         # 2. keep resting until recovered
         if obs.task is Task.RESTING and obs.at_nest and obs.energy_ratio < 1.0:
             return Decision(
@@ -77,7 +123,7 @@ class RuleBasedPolicy:
 
         # 3. low energy overrides foraging
         if low_energy:
-            why = f"energy {obs.energy_ratio:.0%} < return threshold {self._return_ratio:.0%}"
+            why = f"energy {obs.energy_ratio:.0%} < return threshold {threshold:.0%}"
             if obs.at_nest:
                 return Decision(
                     Action.REST,
@@ -288,3 +334,195 @@ class RuleBasedPolicy:
             if best_key is None or key < best_key:
                 best, best_key = message, key
         return best
+
+    # ================================================= shared: danger, recall
+
+    def _safety(self, obs: Observation, explain: bool) -> Decision | None:
+        """Rules D1-D3, shared by workers and scouts. None when nothing applies."""
+        if obs.at_nest:
+            recall = self._first(obs, (MessageKind.RETURN_HOME,))
+            if recall is not None and obs.energy_ratio < 1.0:
+                return Decision(
+                    Action.REST,
+                    Task.RESTING,
+                    heeded=recall,
+                    reasons=(("the queen called everyone home", "resting") if explain else ()),
+                )
+            return None
+
+        # D1. a predator in sight: run, and warn the others
+        if obs.predator is not None:
+            return Decision(
+                Action.MOVE_TO,
+                Task.RETURNING,
+                goal=obs.home,
+                alarm=obs.predator,
+                reasons=(
+                    (f"predator in sight at {obs.predator}", "running home, raising DANGER")
+                    if explain
+                    else ()
+                ),
+            )
+
+        # D2. a warning about a threat close by
+        warning = self._nearest_call(obs, (MessageKind.DANGER,), self._avoid_radius)
+        if warning is not None:
+            return Decision(
+                Action.MOVE_TO,
+                Task.RETURNING,
+                goal=obs.home,
+                heeded=warning,
+                reasons=(
+                    (
+                        f"ant {warning.sender} warned of a predator at {warning.payload}",
+                        "going home",
+                    )
+                    if explain
+                    else ()
+                ),
+            )
+
+        # D3. recalled by the queen
+        recall = self._first(obs, (MessageKind.RETURN_HOME,))
+        if recall is not None:
+            return Decision(
+                Action.MOVE_TO,
+                Task.RETURNING,
+                goal=obs.home,
+                heeded=recall,
+                reasons=(("the queen called everyone home",) if explain else ()),
+            )
+        return None
+
+    @staticmethod
+    def _first(obs: Observation, kinds: tuple[MessageKind, ...]) -> Message | None:
+        """The first message of the given kinds in the inbox."""
+        return next((m for m in obs.inbox if m.kind in kinds), None)
+
+    @staticmethod
+    def _nearest_call(
+        obs: Observation, kinds: tuple[MessageKind, ...], within: int | None = None
+    ) -> Message | None:
+        """The message of these kinds whose payload is nearest; ties (y, x), then sender."""
+        best: Message | None = None
+        best_key: tuple[int, int, int, int] | None = None
+        for message in obs.inbox:
+            if message.kind not in kinds or message.payload is None:
+                continue
+            px, py = message.payload
+            distance = abs(px - obs.x) + abs(py - obs.y)
+            if within is not None and max(abs(px - obs.x), abs(py - obs.y)) > within:
+                continue
+            key = (distance, py, px, message.sender)
+            if best_key is None or key < best_key:
+                best, best_key = message, key
+        return best
+
+    def _tired(self, obs: Observation, explain: bool) -> Decision | None:
+        """Rest / low-energy rules shared by scouts and soldiers."""
+        threshold = self._return_ratio if obs.return_ratio is None else obs.return_ratio
+        if obs.task is Task.RESTING and obs.at_nest and obs.energy_ratio < 1.0:
+            return Decision(
+                Action.REST, Task.RESTING, reasons=(("resting on the nest",) if explain else ())
+            )
+        if obs.energy_ratio < threshold:
+            why = f"energy {obs.energy_ratio:.0%} < return threshold {threshold:.0%}"
+            if obs.at_nest:
+                return Decision(Action.REST, Task.RESTING, reasons=((why,) if explain else ()))
+            return Decision(
+                Action.MOVE_TO,
+                Task.RETURNING,
+                goal=obs.home,
+                reasons=((why, "going home") if explain else ()),
+            )
+        return None
+
+    # ================================================================= scout
+
+    def _scout(self, obs: Observation, explain: bool) -> Decision:
+        """Explore, announce new food far and wide, never carry (ADR 0012)."""
+        safety = self._safety(obs, explain)
+        if safety is not None:
+            return safety
+        tired = self._tired(obs, explain)
+        if tired is not None:
+            return tired
+        food = obs.visible_food
+        if food is not None and (
+            obs.memory is None
+            or abs(food[0] - obs.memory[0]) + abs(food[1] - obs.memory[1]) > self._scout_radius
+        ):
+            return Decision(
+                Action.EXPLORE,
+                Task.EXPLORING,
+                memory_op=MemoryOp.SET,
+                memory=food,
+                announce=True,
+                reasons=(
+                    (f"scout sees new food at {food}", "announcing it, then exploring on")
+                    if explain
+                    else ()
+                ),
+            )
+        return Decision(
+            Action.EXPLORE,
+            Task.EXPLORING,
+            reasons=(("scouting",) if explain else ()),
+        )
+
+    # =============================================================== soldier
+
+    def _soldier(self, obs: Observation, explain: bool) -> Decision:
+        """Guard the nest, answer calls, fight predators (ADR 0012)."""
+        tired = self._tired(obs, explain)
+        if tired is not None:
+            return tired
+
+        if obs.predator is not None:
+            px, py = obs.predator
+            if abs(px - obs.x) + abs(py - obs.y) <= 1:
+                return Decision(
+                    Action.ATTACK,
+                    Task.FIGHTING,
+                    goal=obs.predator,
+                    call_for_help=obs.predator,
+                    reasons=(
+                        (f"predator adjacent at {obs.predator}", "attacking, calling for help")
+                        if explain
+                        else ()
+                    ),
+                )
+            return Decision(
+                Action.MOVE_TO,
+                Task.FIGHTING,
+                goal=obs.predator,
+                reasons=((f"predator in sight at {obs.predator}", "closing in") if explain else ()),
+            )
+
+        call = self._nearest_call(obs, SOLDIER_CALLS)
+        if call is not None and call.payload is not None and call.payload != (obs.x, obs.y):
+            return Decision(
+                Action.MOVE_TO,
+                Task.FIGHTING,
+                goal=call.payload,
+                heeded=call,
+                reasons=(
+                    (f"{call.kind.name} from ant {call.sender} at {call.payload}", "responding")
+                    if explain
+                    else ()
+                ),
+            )
+
+        home = obs.home
+        if max(abs(obs.x - home[0]), abs(obs.y - home[1])) > self._patrol_radius:
+            return Decision(
+                Action.MOVE_TO,
+                Task.GUARDING,
+                goal=home,
+                reasons=(
+                    (f"more than {self._patrol_radius} cells from the nest", "returning to patrol")
+                    if explain
+                    else ()
+                ),
+            )
+        return Decision(Action.EXPLORE, Task.GUARDING, reasons=(("patrolling",) if explain else ()))

@@ -10,10 +10,12 @@ Cell = tuple[int, int]
 
 
 class Role(IntEnum):
-    """What kind of ant this is. Scouts, nurses and soldiers arrive in Phase 2."""
+    """What kind of ant this is. Nurses arrive in Phase 6."""
 
     QUEEN = 0
     WORKER = 1
+    SCOUT = 2  # explores and announces food; never carries (ADR 0012)
+    SOLDIER = 3  # patrols the nest and fights predators (ADR 0012)
 
 
 class Task(IntEnum):
@@ -24,6 +26,8 @@ class Task(IntEnum):
     RETURNING = 2
     RESTING = 3
     DEAD = 4
+    GUARDING = 5  # soldier patrolling near the nest
+    FIGHTING = 6  # soldier heading for, or striking, a predator
 
 
 @dataclass(slots=True)
@@ -57,6 +61,7 @@ class Ant:
     trip_start: int = 0  # tick this foraging trip began
     trail_steps: int = 0  # steps walked since picking up food (pheromone gradient)
     trail_cooldown: int = 0  # ticks left ignoring trail after a dead end
+    alarm_cooldown: int = 0  # ticks before this ant may raise DANGER again
     alive: bool = True
     death_cause: str | None = None
 
@@ -83,6 +88,7 @@ class Ant:
             "trip_start": self.trip_start,
             "trail_steps": self.trail_steps,
             "trail_cooldown": self.trail_cooldown,
+            "alarm_cooldown": self.alarm_cooldown,
             "alive": self.alive,
             "death_cause": self.death_cause,
         }
@@ -111,6 +117,7 @@ class Ant:
             trip_start=data["trip_start"],
             trail_steps=data["trail_steps"],
             trail_cooldown=data["trail_cooldown"],
+            alarm_cooldown=data["alarm_cooldown"],
             alive=data["alive"],
             death_cause=data["death_cause"],
         )

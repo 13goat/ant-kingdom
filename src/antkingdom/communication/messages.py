@@ -43,16 +43,20 @@ class Message:
     payload: Cell | None  # e.g. the food location for FOOD_FOUND
     origin: Cell  # where the sender stood when it spoke
     sent_tick: int
+    radius: int | None = None  # None: the bus default (scouts and the queen reach further)
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-friendly form, for snapshots and logs."""
-        return {
+        data: dict[str, Any] = {
             "sender": self.sender,
             "kind": int(self.kind),
             "payload": list(self.payload) if self.payload is not None else None,
             "origin": list(self.origin),
             "sent_tick": self.sent_tick,
         }
+        if self.radius is not None:
+            data["radius"] = self.radius
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Message:
@@ -63,6 +67,7 @@ class Message:
             payload=tuple(data["payload"]) if data["payload"] is not None else None,
             origin=tuple(data["origin"]),
             sent_tick=data["sent_tick"],
+            radius=data.get("radius"),
         )
 
 
@@ -84,9 +89,20 @@ class MessageBus:
         self.sent_total = 0
         self.delivered_total = 0  # receiver count, summed over messages
 
-    def send(self, sender: Ant, kind: MessageKind, payload: Cell | None, tick: int) -> None:
-        """Queue a message spoken by `sender` at its current position."""
-        self.pending.append(Message(sender.id, kind, payload, (sender.x, sender.y), tick))
+    def send(
+        self,
+        sender: Ant,
+        kind: MessageKind,
+        payload: Cell | None,
+        tick: int,
+        radius: int | None = None,
+    ) -> None:
+        """Queue a message spoken by `sender` at its current position.
+
+        Args:
+            radius: reach in cells; None uses the bus default.
+        """
+        self.pending.append(Message(sender.id, kind, payload, (sender.x, sender.y), tick, radius))
         self.sent_total += 1
 
     def deliver(self, ants: list[Ant]) -> tuple[dict[int, tuple[Message, ...]], list[Delivery]]:
@@ -101,8 +117,8 @@ class MessageBus:
         """
         inbox: dict[int, list[Message]] = {}
         deliveries: list[Delivery] = []
-        r = self.radius
         for message in self.pending:
+            r = self.radius if message.radius is None else message.radius
             ox, oy = message.origin
             receivers = tuple(
                 ant.id
@@ -122,8 +138,12 @@ class MessageBus:
     def fingerprint(self) -> bytes:
         """Queue contents and counters, for the state hash."""
         parts = [f"sent:{self.sent_total};delivered:{self.delivered_total}"]
+        # The radius is appended only when it differs from the default, so v1.1.0
+        # queues hash exactly as they did before per-message radii existed.
         parts.extend(
-            f"{m.sender}|{int(m.kind)}|{m.payload}|{m.origin}|{m.sent_tick}" for m in self.pending
+            f"{m.sender}|{int(m.kind)}|{m.payload}|{m.origin}|{m.sent_tick}"
+            + (f"|r{m.radius}" if m.radius is not None else "")
+            for m in self.pending
         )
         return "\n".join(parts).encode()
 

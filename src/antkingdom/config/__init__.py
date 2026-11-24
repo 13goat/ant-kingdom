@@ -3,10 +3,13 @@
 from antkingdom.config.loader import load_config
 from antkingdom.config.models import (
     ColonyConfig,
+    DangerConfig,
     EngineConfig,
     MetricsConfig,
     PheromoneConfig,
+    QueenConfig,
     RenderConfig,
+    RolesConfig,
     SignalsConfig,
     SimulationConfig,
     WorldConfig,
@@ -14,10 +17,13 @@ from antkingdom.config.models import (
 
 __all__ = [
     "ColonyConfig",
+    "DangerConfig",
     "EngineConfig",
     "MetricsConfig",
     "PheromoneConfig",
+    "QueenConfig",
     "RenderConfig",
+    "RolesConfig",
     "SignalsConfig",
     "SimulationConfig",
     "WorldConfig",

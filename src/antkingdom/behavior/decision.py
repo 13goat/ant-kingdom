@@ -14,7 +14,7 @@ from enum import IntEnum
 from typing import Any, Protocol
 
 from antkingdom.communication.messages import Message
-from antkingdom.entities.ant import Cell, Task
+from antkingdom.entities.ant import Cell, Role, Task
 
 
 class Action(IntEnum):
@@ -26,6 +26,7 @@ class Action(IntEnum):
     DEPOSIT = 3  # put carried food into the colony store
     REST = 4  # recover energy on the nest
     FOLLOW_TRAIL = 5  # step onto the adjacent cell in `goal` (uphill on the pheromone)
+    ATTACK = 6  # soldier strikes the predator next to it
 
 
 class MemoryOp(IntEnum):
@@ -57,6 +58,10 @@ class Observation:
     trail_here: float | None = None  # pheromone on this cell
     trail_step: Cell | None = None  # neighbour with the strongest trail, if uphill
     inbox: tuple[Message, ...] = ()  # messages delivered this tick
+    # v1.2.0 senses. Defaults reproduce v1.1.0 exactly when the features are off.
+    role: Role = Role.WORKER
+    predator: Cell | None = None  # nearest predator in sight
+    return_ratio: float | None = None  # the queen's energy threshold override (CONSERVE)
 
     def to_dict(self) -> dict[str, Any]:
         """Flatten for the decision log."""
@@ -64,6 +69,10 @@ class Observation:
         if self.trail_here is not None:
             extra["trail_here"] = round(self.trail_here, 4)
             extra["trail_step"] = list(self.trail_step) if self.trail_step else None
+        if self.role is not Role.WORKER:
+            extra["role"] = self.role.name
+        if self.predator is not None:
+            extra["predator"] = list(self.predator)
         if self.inbox:
             extra["inbox"] = [
                 {"from": m.sender, "kind": m.kind.name, "payload": m.payload} for m in self.inbox
@@ -98,6 +107,8 @@ class Decision:
     announce: bool = False  # tell nearby ants about the food just found (FOOD_FOUND)
     start_cooldown: bool = False  # ignore trail for a while: it led nowhere
     heeded: Message | None = None  # the message this decision acted on, if any
+    alarm: Cell | None = None  # raise DANGER about a predator at this cell
+    call_for_help: Cell | None = None  # soldier: NEED_HELP at this cell
 
 
 class Policy(Protocol):
