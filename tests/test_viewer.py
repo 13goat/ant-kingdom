@@ -105,3 +105,23 @@ def test_p_toggles_the_trail_overlay(tmp_path: Path) -> None:
     viewer.run()
     assert not viewer.show_trail
     assert sim.world.trail_total() >= 0.0
+
+
+def test_every_drawn_colour_is_explained_in_the_legend() -> None:
+    """The legend must never drift from what is actually drawn."""
+    from antkingdom.render import viewer as v
+
+    legend = {item.colour for _, items in v.LEGEND for item in items}
+    legend |= {item.colour_to for _, items in v.LEGEND for item in items if item.colour_to}
+    drawn = {v.FLOOR, v.WALL, v.NEST, v.QUEEN, v.CARRYING, v.HIGHLIGHT}
+    drawn |= set(v.TASK_COLOURS.values())
+    drawn |= {v._rgb(v.FOOD_HIGH), v._rgb(v.TRAIL)}
+    assert drawn <= legend, f"colours drawn but not in the legend: {drawn - legend}"
+
+
+def test_h_toggles_the_legend(tmp_path: Path) -> None:
+    viewer = _viewer(tmp_path, frames=3)
+    assert viewer.show_legend
+    _key(pygame.K_h)
+    viewer.run()
+    assert not viewer.show_legend

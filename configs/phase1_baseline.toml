@@ -56,4 +56,5 @@ sample_interval = 50        # ticks between metric samples
 [render]
 cell_size = 7
 panel_width = 300
+legend_width = 230         # colour key column; 0 hides it
 fps = 60

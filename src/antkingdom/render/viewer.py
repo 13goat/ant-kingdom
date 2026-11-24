@@ -13,6 +13,7 @@ Keys:
     + / -        double / halve speed
     S / L        save / load a snapshot
     P            show / hide the pheromone trail overlay
+    H            show / hide the colour legend
     Esc          quit
 """
 
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import time
 from collections import deque
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -51,12 +53,60 @@ PANEL_BG = (22, 20, 17)
 TEXT = (230, 226, 218)
 MUTED = (150, 144, 134)
 ACCENT = (224, 139, 77)
+SWATCH_EDGE = (110, 104, 94)
 
 TRAIL = np.array([70, 150, 255], dtype=np.float32)  # pheromone overlay tint
 
 MAX_FRAME_SECONDS = 0.25
 # ASCII only: the default pygame font has no arrow glyphs.
-KEY_HELP = ("Space pause   Right step   +/- speed", "S save  L load  P trail  Esc quit")
+KEY_HELP = ("Space pause   Right step   +/- speed", "S save  L load  P trail  H legend  Esc")
+
+
+@dataclass(frozen=True)
+class LegendItem:
+    """One row of the colour legend.
+
+    shape: how the swatch is drawn — "cell" (a map tile), "ramp" (a gradient
+    from `colour` to `colour_to`), "small" / "big" (an ant), "frame" (outline),
+    "queen" (a larger square).
+    """
+
+    label: str
+    colour: tuple[int, int, int]
+    shape: str = "cell"
+    colour_to: tuple[int, int, int] | None = None
+
+
+def _rgb(array: np.ndarray) -> tuple[int, int, int]:
+    return (int(array[0]), int(array[1]), int(array[2]))
+
+
+# The single source of truth for what every colour means. tests/test_viewer.py
+# checks that every colour the map and ants are drawn with appears here.
+LEGEND: tuple[tuple[str, tuple[LegendItem, ...]], ...] = (
+    (
+        "Map",
+        (
+            LegendItem("floor", FLOOR),
+            LegendItem("wall", WALL),
+            LegendItem("nest", NEST),
+            LegendItem("food (brighter = more)", _rgb(FOOD_LOW), "ramp", _rgb(FOOD_HIGH)),
+            LegendItem("pheromone trail", FLOOR, "ramp", _rgb(TRAIL)),
+            LegendItem("  (brighter = nearer food)", PANEL_BG, "none"),
+        ),
+    ),
+    (
+        "Ants",
+        (
+            LegendItem("queen", QUEEN, "queen"),
+            LegendItem("exploring / going home", TASK_COLOURS[Task.EXPLORING], "small"),
+            LegendItem("going to food", TASK_COLOURS[Task.GOING_TO_FOOD], "small"),
+            LegendItem("resting", TASK_COLOURS[Task.RESTING], "small"),
+            LegendItem("carrying food", CARRYING, "big"),
+            LegendItem("ant being explained", HIGHLIGHT, "frame"),
+        ),
+    ),
+)
 
 
 class _PanelLog:
@@ -116,6 +166,7 @@ class Viewer:
         self._accumulator = 0.0
         self._tick_times: deque[tuple[float, int]] = deque(maxlen=120)
         self.show_trail = True
+        self.show_legend = True
 
         pygame.init()
         pygame.display.set_caption("Ant Kingdom AI Sandbox")
@@ -135,7 +186,8 @@ class Viewer:
         self.map_w = sim.world.width * self.cell
         self.map_h = sim.world.height * self.cell
         self.panel_w = cfg.panel_width
-        size = (self.map_w + self.panel_w, max(self.map_h, 560))
+        self.legend_w = cfg.legend_width
+        size = (self.map_w + self.panel_w + self.legend_w, max(self.map_h, 560))
         if pygame.display.get_surface() is None or pygame.display.get_surface().get_size() != size:
             self.screen = pygame.display.set_mode(size)
         else:
@@ -191,6 +243,9 @@ class Viewer:
                 self.message = f"speed x{self.sim.speed:g}"
             elif key == pygame.K_s:
                 self._save()
+            elif key == pygame.K_h:
+                self.show_legend = not self.show_legend
+                self.message = f"legend {'on' if self.show_legend else 'off'}"
             elif key == pygame.K_p:
                 self.show_trail = not self.show_trail
                 self.message = f"trail overlay {'on' if self.show_trail else 'off'}"
@@ -270,6 +325,56 @@ class Viewer:
         self._draw_map()
         self._draw_ants()
         self._draw_panel()
+        if self.show_legend and self.legend_w:
+            self._draw_legend()
+
+    def _draw_legend(self) -> None:
+        """The colour key, in its own column to the right of the panel."""
+        screen = self.screen
+        x0 = self.map_w + self.panel_w
+        pygame.draw.line(screen, (60, 55, 48), (x0, 0), (x0, screen.get_height()), 1)
+        x = x0 + 12
+        y = 14
+        screen.blit(self.font_big.render("Legend", True, ACCENT), (x, y))
+        y += 30
+        for title, items in LEGEND:
+            screen.blit(self.font.render(title, True, TEXT), (x, y))
+            y += 20
+            for item in items:
+                self._swatch(item, x, y + 2)
+                screen.blit(self.font.render(item.label, True, MUTED), (x + 24, y))
+                y += 19
+            y += 10
+
+    def _swatch(self, item: LegendItem, x: int, y: int) -> None:
+        """Draw one legend swatch the way that thing looks on the map."""
+        screen, size = self.screen, 14
+        if item.shape == "none":
+            return
+        if item.shape == "cell":
+            pygame.draw.rect(screen, item.colour, (x, y, size, size))
+        elif item.shape == "ramp" and item.colour_to is not None:
+            for i in range(size):
+                t = i / (size - 1)
+                colour = tuple(
+                    int(a + (b - a) * t) for a, b in zip(item.colour, item.colour_to, strict=True)
+                )
+                pygame.draw.line(screen, colour, (x + i, y), (x + i, y + size - 1))
+        elif item.shape == "small":
+            pygame.draw.rect(screen, FLOOR, (x, y, size, size))
+            pygame.draw.rect(screen, item.colour, (x + 4, y + 4, 6, 6))
+        elif item.shape == "big":
+            pygame.draw.rect(screen, FLOOR, (x, y, size, size))
+            pygame.draw.rect(screen, item.colour, (x + 2, y + 2, 10, 10))
+        elif item.shape == "frame":
+            pygame.draw.rect(screen, FLOOR, (x, y, size, size))
+            pygame.draw.rect(screen, item.colour, (x, y, size, size), 2)
+        elif item.shape == "queen":
+            pygame.draw.rect(screen, NEST, (x, y, size, size))
+            pygame.draw.rect(screen, item.colour, (x + 2, y + 2, 10, 10))
+        if item.shape != "frame":
+            # thin outline so dark swatches (floor) stay visible on the dark panel
+            pygame.draw.rect(screen, SWATCH_EDGE, (x - 1, y - 1, size + 2, size + 2), 1)
 
     def _draw_map(self) -> None:
         """Terrain and food in one vectorised pass, scaled up to cell size."""

@@ -131,6 +131,7 @@ class RenderConfig(_Base):
 
     cell_size: int = Field(default=7, ge=2, le=32)
     panel_width: int = Field(default=300, ge=200, le=800)
+    legend_width: int = Field(default=230, ge=0, le=600)  # 0 hides the colour legend column
     fps: int = Field(default=60, ge=1, le=240)
 
 
