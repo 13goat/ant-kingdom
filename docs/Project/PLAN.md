@@ -49,7 +49,28 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 | M1.5 | พฤติกรรม rule-based + ความจำ + พลังงาน/ตาย + decision log | มดขนอาหารกลับรังได้ครบวงจร |
 | M1.6 | Metrics, event log, save/load, CLI, headless | รัน headless ได้ไฟล์ผลลัพธ์, save/load ให้ผลเท่ารันรวดเดียว |
 | M1.7 | กราฟิก pygame-ce + side panel + คีย์ลัด | เปิดหน้าต่างดูและควบคุมได้ |
-| M1.8 | ตรวจรับ, benchmark, baseline, รายงาน, deploy | เกณฑ์ 11 ข้อผ่านพร้อมหลักฐาน, tag `v1.0.0` |
+| M1.8 | ตรวจรับ, benchmark, baseline, รายงาน, deploy | ✅ เสร็จ — 11/11, tag `v1.0.0` (commit `7dd7ebe`) |
+
+### Phase 2 — การสื่อสารและสังคม (spec: [Spec/PHASE2.md](../Learn/Spec/PHASE2.md), สถานะ: ร่าง)
+
+ปล่อยเป็น 2 release เพื่อเปลี่ยนทีละตัวแปร: **v1.1.0** เพิ่มเฉพาะ "การแบ่งปันข้อมูล" บนโลกเดิม
+(pheromone + สัญญาณ) แล้ววัดเทียบ baseline ของ Phase 1 บน seed เดียวกัน; **v1.2.0** จึงเปลี่ยนโลกและประชากร
+(ผู้ล่า, บทบาท, ราชินี)
+
+| ID | เนื้อหา | release |
+|----|--------|---------|
+| M2.1 | ชั้น pheromone: วาง/ระเหย/hash/snapshot/overlay | v1.1.0 |
+| M2.2 | วาง trail ขณะขนกลับ + ตาม trail; ปิดแล้วเท่ากับ Phase 1 ทุก bit | v1.1.0 |
+| M2.3 | ระบบข้อความ: คิว → inbox, FOOD_FOUND, บันทึกทุกสัญญาณ, metric | v1.1.0 |
+| M2.4 | การทดลอง 4 เงื่อนไข × 5 seeds × 2 รัศมี, review, acceptance, release | v1.1.0 |
+| M2.5 | บทบาท scout / soldier + quota | v1.2.0 |
+| M2.6 | ผู้ล่า + DANGER / NEED_HELP / PROTECT_QUEEN | v1.2.0 |
+| M2.7 | ราชินี: กฎ priority + compliance metric | v1.2.0 |
+| M2.8 | viewer ครบ, การทดลอง, review, acceptance, release | v1.2.0 |
+
+**ความเสี่ยงเฉพาะ Phase 2:** (1) baseline ของ Phase 1 แข็งแรงมาก (A\* + ความจำสมบูรณ์) pheromone อาจไม่แสดงประโยชน์ —
+เป็นข้อค้นพบที่ต้องรายงานตรง ๆ ไม่ใช่ปรับจนได้ผล; (2) ฟีเจอร์ที่ "ปิด" แอบดึงเลขสุ่มแล้วทำให้ Phase 1 reproduce ไม่ได้ —
+กันด้วย test เทียบกับ hash ของ `7dd7ebe`; (3) มดตามแต่ trail จนไม่สำรวจ — วัดด้วย coverage ที่ tick 1,000
 
 ## 5. สถาปัตยกรรม
 
