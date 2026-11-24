@@ -37,7 +37,6 @@ explore_persistence = 0.85  # chance per step to keep the current heading
 enabled = true
 deposit = 1.0             # laid on the food cell; fades with every step towards home
 trail_length = 40         # steps over which the deposit fades to zero
-max_level = 10.0          # cap per cell
 evaporation = 0.02        # fraction lost per tick
 follow_threshold = 0.05   # weaker trail is ignored
 cooldown = 20             # ticks to ignore trail after reaching a dead end

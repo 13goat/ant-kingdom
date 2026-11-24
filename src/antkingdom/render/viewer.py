@@ -12,6 +12,7 @@ Keys:
     Right arrow  advance one tick (works while paused)
     + / -        double / halve speed
     S / L        save / load a snapshot
+    P            show / hide the pheromone trail overlay
     Esc          quit
 """
 
@@ -51,10 +52,11 @@ TEXT = (230, 226, 218)
 MUTED = (150, 144, 134)
 ACCENT = (224, 139, 77)
 
-PANEL_EVENTS = ("FOOD_FOUND", "ANT_DIED", "COLONY_COLLAPSED")
+TRAIL = np.array([70, 150, 255], dtype=np.float32)  # pheromone overlay tint
+
 MAX_FRAME_SECONDS = 0.25
 # ASCII only: the default pygame font has no arrow glyphs.
-KEY_HELP = ("Space pause   Right step   +/- speed", "S save   L load   Esc quit")
+KEY_HELP = ("Space pause   Right step   +/- speed", "S save  L load  P trail  Esc quit")
 
 
 class _PanelLog:
@@ -67,9 +69,24 @@ class _PanelLog:
     def emit(self, tick: int, kind: str, data: dict[str, Any]) -> None:
         if kind == "DECISION":
             self.decisions[data["ant"]] = {"tick": tick, **data}
-        elif kind in PANEL_EVENTS:
-            detail = ", ".join(f"{k}={v}" for k, v in data.items())
-            self.events.appendleft(f"{tick:>6}  {kind}  {detail}")
+            return
+        text = _describe(kind, data)
+        if text is not None:
+            self.events.appendleft(f"{tick:>6}  {text}")
+
+
+def _describe(kind: str, data: dict[str, Any]) -> str | None:
+    """A short panel line for the events worth showing; None for the rest."""
+    if kind == "SIGNAL_ACTED":
+        goal = tuple(data["goal"]) if data["goal"] else ""
+        return f"ant {data['receiver']} heard {data['sender']}: {data['kind']} {goal}"
+    if kind == "FOOD_SOURCE_DISCOVERED":
+        return f"source {data['source']} found by ant {data['ant']}"
+    if kind == "ANT_DIED":
+        return f"ant {data['ant']} died ({data['cause']})"
+    if kind == "COLONY_COLLAPSED":
+        return f"COLONY COLLAPSED: {data['reason']}"
+    return None
 
 
 class Viewer:
@@ -97,6 +114,7 @@ class Viewer:
         self._panel_log = _PanelLog()
         self._accumulator = 0.0
         self._tick_times: deque[tuple[float, int]] = deque(maxlen=120)
+        self.show_trail = True
 
         pygame.init()
         pygame.display.set_caption("Ant Kingdom AI Sandbox")
@@ -172,6 +190,9 @@ class Viewer:
                 self.message = f"speed x{self.sim.speed:g}"
             elif key == pygame.K_s:
                 self._save()
+            elif key == pygame.K_p:
+                self.show_trail = not self.show_trail
+                self.message = f"trail overlay {'on' if self.show_trail else 'off'}"
             elif key == pygame.K_l:
                 self._load()
         return True
@@ -261,6 +282,11 @@ class Viewer:
         if has_food.any():
             level = np.clip(food[has_food] / 20.0, 0.0, 1.0)[:, None]
             rgb[has_food] = (FOOD_LOW + (FOOD_HIGH - FOOD_LOW) * level).astype(np.uint8)
+        if self.show_trail and self.sim.cfg.pheromone.enabled:
+            # Blend towards blue by trail strength; full tint at the deposit level.
+            strength = np.clip(world.trail / self.sim.cfg.pheromone.deposit, 0.0, 1.0)[..., None]
+            blended = rgb.astype(np.float32) * (1.0 - 0.7 * strength) + TRAIL * 0.7 * strength
+            rgb = blended.astype(np.uint8)
         # surfarray expects [x, y], our arrays are [y, x] (ADR 0001)
         surface = pygame.surfarray.make_surface(rgb.swapaxes(0, 1))
         self.screen.blit(pygame.transform.scale(surface, (self.map_w, self.map_h)), (0, 0))
@@ -316,6 +342,11 @@ class Viewer:
         line(f"Deaths          {colony.deaths_total():>8}")
         line(f"TPS             {self._measured_tps():>8.0f}")
         line(f"Avg trip ticks  {colony.average_trip_ticks():>8.1f}")
+        line(f"Sources found   {len(sim.discoveries):>4}/{len(sim.world.food_sources)}")
+        if sim.cfg.pheromone.enabled:
+            line(f"Trail total     {sim.world.trail_total():>8.1f}")
+        if sim.cfg.signals.enabled:
+            line(f"Signals  sent {sim.bus.sent_total:>5} acted {sim.signals_acted:>5}")
         y += 8
         line("Active tasks", ACCENT)
         for name, count in colony.task_counts().items():

@@ -91,15 +91,15 @@ class ColonyConfig(_Base):
 class PheromoneConfig(_Base):
     """Food-trail pheromone (stigmergy). See docs/decisions/0008-pheromone-model.md.
 
-    Ants carrying food lay trail on every step home. The amount laid fades with
-    distance from the food, so the trail forms a gradient that points *towards*
-    food. Exploring ants climb that gradient. Trail evaporates every tick.
+    Ants carrying food refresh the trail on every step home. The strength laid
+    fades with distance from the food, so the trail forms a gradient that points
+    *towards* food. Exploring ants climb that gradient. Trail evaporates every tick.
+    A cell keeps the strongest recent deposit; deposits never add up.
     """
 
     enabled: bool = False
     deposit: float = Field(default=1.0, gt=0.0)  # laid at the food cell
     trail_length: int = Field(default=40, ge=1)  # steps over which the deposit fades to 0
-    max_level: float = Field(default=10.0, gt=0.0)  # cap per cell
     evaporation: float = Field(default=0.02, ge=0.0, le=1.0)  # fraction lost per tick
     follow_threshold: float = Field(default=0.05, gt=0.0)  # weaker trail is ignored
     cooldown: int = Field(default=20, ge=0)  # ticks to ignore trail after a dead end

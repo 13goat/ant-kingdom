@@ -36,7 +36,15 @@ PACKAGED_DEFAULT = ("configs", "default.toml")
 
 # Event kinds written to events.jsonl by default. FOOD_DEPOSITED fires ~once
 # per trip (thousands per run), so it is counted in the summary instead.
-LOGGED_EVENTS = ("FOOD_FOUND", "ANT_DIED", "COLONY_COLLAPSED", "DECISION")
+LOGGED_EVENTS = (
+    "FOOD_FOUND",
+    "FOOD_SOURCE_DISCOVERED",
+    "ANT_DIED",
+    "COLONY_COLLAPSED",
+    "DECISION",
+    "SIGNAL_SENT",
+    "SIGNAL_ACTED",
+)
 
 
 # ---------------------------------------------------------------- helpers
@@ -276,6 +284,10 @@ def cmd_explain(args: argparse.Namespace) -> int:
             f"  at {tuple(p['position'])}  energy {p['energy_ratio']:.0%}  "
             f"carrying {p['carrying']}  remembered food {p['remembered_food']}"
         )
+        if "trail_here" in p:
+            print(f"  trail here {p['trail_here']}  uphill {p['trail_step']}")
+        for msg in p.get("inbox", []):
+            print(f"  heard ant {msg['from']}: {msg['kind']} {msg['payload']}")
         for reason in data["reasons"]:
             print(f"    - {reason}")
         shown += 1

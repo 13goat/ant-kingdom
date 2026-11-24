@@ -360,9 +360,7 @@ class Simulation:
     def _lay_trail(self, ant: Ant, amount: float) -> None:
         """Put pheromone on the ant's cell; keep a running total for efficiency metrics."""
         if amount > 0.0:
-            self.trail_deposited += self.world.add_trail(
-                ant.x, ant.y, amount, self.cfg.pheromone.max_level
-            )
+            self.trail_deposited += self.world.refresh_trail(ant.x, ant.y, amount)
 
     def _note_discovery(self, ant: Ant, location: tuple[int, int]) -> None:
         """Record the first tick any ant found each food source by its own senses."""

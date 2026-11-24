@@ -36,17 +36,31 @@ def _ant(ant_id: int = 1, x: int = 4, y: int = 4, **kw: Any) -> Ant:
 # ======================================================== world: trail layer
 
 
-def test_trail_is_capped_and_reports_what_was_added() -> None:
+def test_trail_refreshes_to_the_strongest_deposit_and_never_adds_up() -> None:
+    """ADR 0008 rev 1: accumulation saturated busy paths and erased the gradient."""
     world = _open_world()
-    assert world.add_trail(1, 1, 6.0, cap=10.0) == pytest.approx(6.0)
-    assert world.add_trail(1, 1, 6.0, cap=10.0) == pytest.approx(4.0)  # only 4 fit
-    assert world.trail_at(1, 1) == pytest.approx(10.0)
+    assert world.refresh_trail(1, 1, 0.6) == pytest.approx(0.6)
+    assert world.refresh_trail(1, 1, 0.6) == 0.0  # same strength again: no change
+    assert world.refresh_trail(1, 1, 0.4) == 0.0  # weaker: no change
+    assert world.refresh_trail(1, 1, 0.9) == pytest.approx(0.3)  # stronger: rises to 0.9
+    assert world.trail_at(1, 1) == pytest.approx(0.9)
+
+
+def test_busy_path_keeps_its_gradient() -> None:
+    """Many ants laying the same fading trail must leave it fading, not flat."""
+    world = _open_world(12)
+    for _ in range(50):  # fifty ants walk home along row 5, food at x=0
+        for x in range(10):
+            world.refresh_trail(x, 5, 1.0 - x / 40)
+    row = [world.trail_at(x, 5) for x in range(10)]
+    assert row == sorted(row, reverse=True)
+    assert row[0] > row[-1]
 
 
 def test_evaporation_is_exponential_and_clears_residue() -> None:
     world = _open_world()
-    world.add_trail(2, 2, 1.0, cap=10.0)
-    world.add_trail(3, 3, 0.011, cap=10.0)
+    world.refresh_trail(2, 2, 1.0)
+    world.refresh_trail(3, 3, 0.011)
     world.evaporate(rate=0.5, floor=0.01)
     assert world.trail_at(2, 2) == pytest.approx(0.5)
     assert world.trail_at(3, 3) == 0.0  # 0.0055 fell below the floor and vanished
@@ -54,7 +68,7 @@ def test_evaporation_is_exponential_and_clears_residue() -> None:
 
 def test_out_of_bounds_trail_is_ignored() -> None:
     world = _open_world()
-    assert world.add_trail(-1, 0, 1.0, cap=10.0) == 0.0
+    assert world.refresh_trail(-1, 0, 1.0) == 0.0
     assert world.trail_at(99, 99) == 0.0
 
 
@@ -67,9 +81,9 @@ def _perception(world: World, **pher: Any) -> Perception:
 
 def test_sniff_points_uphill_to_the_strongest_neighbour() -> None:
     world = _open_world()
-    world.add_trail(4, 4, 0.2, cap=10)  # here
-    world.add_trail(5, 4, 0.5, cap=10)  # east
-    world.add_trail(4, 3, 0.9, cap=10)  # north: strongest
+    world.refresh_trail(4, 4, 0.2)  # here
+    world.refresh_trail(5, 4, 0.5)  # east
+    world.refresh_trail(4, 3, 0.9)  # north: strongest
     obs = _perception(world).observe(_ant())
     assert obs.trail_here == pytest.approx(0.2)
     assert obs.trail_step == (4, 3)
@@ -77,16 +91,16 @@ def test_sniff_points_uphill_to_the_strongest_neighbour() -> None:
 
 def test_sniff_ties_go_to_the_first_neighbour_in_fixed_order() -> None:
     world = _open_world()
-    world.add_trail(3, 4, 0.7, cap=10)  # west
-    world.add_trail(4, 5, 0.7, cap=10)  # south
+    world.refresh_trail(3, 4, 0.7)  # west
+    world.refresh_trail(4, 5, 0.7)  # south
     assert _perception(world).observe(_ant()).trail_step == (3, 4)  # order is E, W, S, N
 
 
 def test_no_step_at_a_peak_or_below_threshold() -> None:
     world = _open_world()
-    world.add_trail(4, 4, 0.8, cap=10)
-    world.add_trail(5, 4, 0.5, cap=10)  # downhill
-    world.add_trail(3, 4, 0.04, cap=10)  # under the 0.05 threshold
+    world.refresh_trail(4, 4, 0.8)
+    world.refresh_trail(5, 4, 0.5)  # downhill
+    world.refresh_trail(3, 4, 0.04)  # under the 0.05 threshold
     obs = _perception(world).observe(_ant())
     assert obs.trail_step is None
     assert obs.trail_here == pytest.approx(0.8)
@@ -94,14 +108,14 @@ def test_no_step_at_a_peak_or_below_threshold() -> None:
 
 def test_walls_are_never_a_trail_step() -> None:
     world = _open_world()
-    world.add_trail(5, 4, 0.9, cap=10)
+    world.refresh_trail(5, 4, 0.9)
     world.set_tile(5, 4, TileType.OBSTACLE)
     assert _perception(world).observe(_ant()).trail_step is None
 
 
 def test_cooldown_and_disabled_both_mean_no_smell() -> None:
     world = _open_world()
-    world.add_trail(5, 4, 0.9, cap=10)
+    world.refresh_trail(5, 4, 0.9)
     cooling = _perception(world).observe(_ant(trail_cooldown=3))
     assert cooling.trail_here is None and cooling.trail_step is None
     off = Perception(world, ColonyConfig(), PheromoneConfig(enabled=False)).observe(_ant())
@@ -346,7 +360,7 @@ def test_features_on_hash_sees_trail_and_queue() -> None:
     a, b = Simulation(make_config(**ON)), Simulation(make_config(**ON))
     a.run(50)
     b.run(50)
-    b.world.add_trail(0, 0, 0.5, cap=10)
+    b.world.refresh_trail(0, 0, 0.5)
     assert a.state_hash() != b.state_hash()
 
 

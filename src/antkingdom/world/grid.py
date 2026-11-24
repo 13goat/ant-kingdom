@@ -158,16 +158,23 @@ class World:
         """Trail strength on (x, y); zero when out of bounds."""
         return float(self.trail[y, x]) if self.in_bounds(x, y) else 0.0
 
-    def add_trail(self, x: int, y: int, amount: float, cap: float) -> float:
-        """Lay up to `amount` of trail on (x, y), never exceeding `cap`.
+    def refresh_trail(self, x: int, y: int, amount: float) -> float:
+        """Raise the trail on (x, y) to at least `amount`; never add on top.
+
+        Refreshing instead of accumulating keeps the gradient intact: the trail
+        along a busy path stays highest near the food however many ants pass.
+        (Accumulation saturated every cell of a busy path at the cap and left
+        followers stranded mid-path — see ADR 0008, revision 1.)
 
         Returns:
-            How much was actually added (less than `amount` near the cap).
+            How much the cell actually rose (0 if it was already that strong).
         """
         if amount <= 0.0 or not self.in_bounds(x, y):
             return 0.0
         before = float(self.trail[y, x])
-        self.trail[y, x] = min(cap, before + amount)
+        if amount <= before:
+            return 0.0
+        self.trail[y, x] = amount
         return float(self.trail[y, x]) - before
 
     def evaporate(self, rate: float, floor: float) -> None:
