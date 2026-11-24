@@ -40,6 +40,7 @@ from antkingdom.behavior import (
     Policy,
     RuleBasedPolicy,
 )
+from antkingdom.communication import MessageBus, MessageKind
 from antkingdom.config.models import SimulationConfig
 from antkingdom.core.protocols import (
     EventSink,
@@ -50,12 +51,14 @@ from antkingdom.core.protocols import (
 from antkingdom.core.rng import RandomSource
 from antkingdom.entities import Ant, Colony, Task
 from antkingdom.world import World, generate_world
+from antkingdom.world.generator import CLUSTER_RADIUS
 
 # Speed is a display concern only: it never affects simulation results.
 MIN_SPEED = 0.25
 MAX_SPEED = 64.0
 
-STATE_FORMAT = 1
+# 2: Phase 2 (trail layer, message queue, new ant fields). 1 was v1.0.0.
+STATE_FORMAT = 2
 
 
 class Simulation:
@@ -98,6 +101,17 @@ class Simulation:
         self._speed = 1.0
         self.finished_reason: str | None = None
 
+        # Phase 2 machinery. It always exists, but does nothing (and draws no
+        # random numbers) while its feature is switched off — see ADR 0010.
+        self._smell = cfg.pheromone.enabled
+        self._talk = cfg.signals.enabled
+        self.bus = MessageBus(cfg.signals.radius)
+        self.trail_follow_steps = 0
+        self.trail_deposited = 0.0
+        self.signals_acted = 0
+        # food source index -> tick it was first found by an ant's own senses
+        self.discoveries: dict[int, int] = {}
+
         if state is None:
             # World first, then ants: both draw from the same stream, so the
             # seed fixes the map and the starting headings together.
@@ -108,8 +122,8 @@ class Simulation:
         else:
             self._restore(state)
 
-        self.perception = Perception(self.world, cfg.colony)
-        self.policy: Policy = policy or RuleBasedPolicy(cfg.colony)
+        self.perception = Perception(self.world, cfg.colony, cfg.pheromone)
+        self.policy: Policy = policy or RuleBasedPolicy(cfg.colony, cfg.pheromone)
         self.navigator = Navigator(self.world, cfg.colony)
         self._reachable_cells = max(
             1, int(self.world.reachable_from(*self.world.nest_position).sum())
@@ -211,9 +225,33 @@ class Simulation:
     # --------------------------------------------------------------- phases
 
     def _sense(self) -> list[tuple[Ant, Observation]]:
-        """Phase 1: every living worker observes the same, unchanged world."""
+        """Phase 1: every living worker observes the same, unchanged world.
+
+        With signals on, last tick's messages are delivered first, so every
+        ant's inbox reflects one consistent snapshot of positions.
+        """
         observe = self.perception.observe
-        return [(ant, observe(ant)) for ant in self.colony.workers if ant.alive]
+        if not self._talk:
+            return [(ant, observe(ant)) for ant in self.colony.workers if ant.alive]
+
+        inbox, deliveries = self.bus.deliver(self.colony.workers)
+        for delivery in deliveries:
+            message = delivery.message
+            self.events.emit(
+                self._tick,
+                "SIGNAL_SENT",
+                {
+                    "sender": message.sender,
+                    "kind": message.kind.name,
+                    "payload": list(message.payload) if message.payload else None,
+                    "origin": list(message.origin),
+                    "sent_tick": message.sent_tick,
+                    "receivers": list(delivery.receivers),
+                },
+            )
+        return [
+            (ant, observe(ant, inbox.get(ant.id, ()))) for ant in self.colony.workers if ant.alive
+        ]
 
     def _decide(self, observed: list[tuple[Ant, Observation]]) -> list[tuple[Ant, Decision]]:
         """Phase 2: the policy chooses. Explained ants also get a log entry."""
@@ -249,43 +287,105 @@ class Simulation:
         gen = self.rng.gen
         tick = self._tick
         emit = self.events.emit
+        smell, talk = self._smell, self._talk
+        if smell:
+            colony.tick_trail_cooldowns()
 
         for ant, decision in decided:
             action = decision.action
             task = decision.task
+            target = None
 
             if action is Action.MOVE_TO:
                 assert decision.goal is not None
                 target = navigator.step_towards(ant, decision.goal, gen)
-                if target is not None:
-                    colony.move(ant, *target)
             elif action is Action.EXPLORE:
                 target = navigator.explore_step(ant, gen)
-                if target is not None:
-                    colony.move(ant, *target)
+            elif action is Action.FOLLOW_TRAIL:
+                assert decision.goal is not None
+                target = decision.goal
+                self.trail_follow_steps += 1
             elif action is Action.COLLECT:
                 if colony.collect(ant) == 0:
                     # Another ant emptied this cell earlier in the same tick.
                     task = Task.EXPLORING
+                elif smell:
+                    self._lay_trail(ant, self.cfg.pheromone.deposit)
             elif action is Action.DEPOSIT:
                 amount = colony.deposit(ant, tick)
                 emit(tick, "FOOD_DEPOSITED", {"ant": ant.id, "amount": amount})
             elif action is Action.REST:
                 colony.rest(ant)
 
+            if target is not None:
+                colony.move(ant, *target)
+                if smell and ant.carrying:
+                    steps = colony.count_trail_step(ant)
+                    pher = self.cfg.pheromone
+                    self._lay_trail(ant, pher.deposit * (1.0 - steps / pher.trail_length))
+
             if decision.memory_op is MemoryOp.SET:
                 if ant.memory is None:
                     emit(tick, "FOOD_FOUND", {"ant": ant.id, "at": list(decision.memory or ())})
+                if decision.heeded is None and decision.memory is not None:
+                    self._note_discovery(ant, decision.memory)
                 ant.memory = decision.memory
             elif decision.memory_op is MemoryOp.FORGET:
                 ant.memory = None
+
+            if smell and decision.start_cooldown:
+                colony.start_trail_cooldown(ant, self.cfg.pheromone.cooldown)
+            if talk and decision.announce and decision.memory is not None:
+                self.bus.send(ant, MessageKind.FOOD_FOUND, decision.memory, tick)
+            if decision.heeded is not None:
+                self.signals_acted += 1
+                heard = decision.heeded
+                emit(
+                    tick,
+                    "SIGNAL_ACTED",
+                    {
+                        "receiver": ant.id,
+                        "sender": heard.sender,
+                        "kind": heard.kind.name,
+                        "sent_tick": heard.sent_tick,
+                        "action": action.name,
+                        "goal": list(decision.goal) if decision.goal else None,
+                    },
+                )
 
             if ant.task is Task.RESTING and task is not Task.RESTING:
                 ant.trip_start = tick  # a fresh trip begins when rest ends
             ant.task = task
 
+    def _lay_trail(self, ant: Ant, amount: float) -> None:
+        """Put pheromone on the ant's cell; keep a running total for efficiency metrics."""
+        if amount > 0.0:
+            self.trail_deposited += self.world.add_trail(
+                ant.x, ant.y, amount, self.cfg.pheromone.max_level
+            )
+
+    def _note_discovery(self, ant: Ant, location: tuple[int, int]) -> None:
+        """Record the first tick any ant found each food source by its own senses."""
+        x, y = location
+        for index, (sx, sy) in enumerate(self.world.food_sources):
+            if index in self.discoveries:
+                continue
+            if abs(x - sx) <= CLUSTER_RADIUS and abs(y - sy) <= CLUSTER_RADIUS:
+                self.discoveries[index] = self._tick
+                self.events.emit(
+                    self._tick,
+                    "FOOD_SOURCE_DISCOVERED",
+                    {"source": index, "centre": [sx, sy], "ant": ant.id, "at": [x, y]},
+                )
+                return
+
     def _world_update(self) -> None:
-        """Phase 4: ageing, starvation, and the conditions that end the run."""
+        """Phase 4: evaporation, ageing, starvation, and the conditions that end the run."""
+        if self._smell:
+            pher = self.cfg.pheromone
+            # Anything below a tenth of the follow threshold is invisible to ants
+            # anyway; clearing it stops decayed residue lingering forever.
+            self.world.evaporate(pher.evaporation, pher.follow_threshold * 0.1)
         colony = self.colony
         for ant in colony.end_of_tick():
             self.events.emit(
@@ -332,6 +432,23 @@ class Simulation:
             sample[f"task_{name.lower()}"] = float(count)
         for cause, count in sorted(colony.deaths.items()):
             sample[f"deaths_{cause}"] = float(count)
+
+        # Phase 2 — present in every run (zeros when a feature is off) so CSV
+        # columns are identical across experimental conditions.
+        delivered = self.bus.delivered_total
+        sample |= {
+            "sources_discovered": float(len(self.discoveries)),
+            "trail_total": self.world.trail_total(),
+            "trail_deposited": self.trail_deposited,
+            "trail_follow_steps": float(self.trail_follow_steps),
+            "pheromone_efficiency": (
+                colony.collected_total / self.trail_deposited if self.trail_deposited else 0.0
+            ),
+            "signals_sent": float(self.bus.sent_total),
+            "signals_delivered": float(delivered),
+            "signals_acted": float(self.signals_acted),
+            "communication_success": self.signals_acted / delivered if delivered else 0.0,
+        }
         return sample
 
     # ----------------------------------------------------------- invariants
@@ -384,6 +501,20 @@ class Simulation:
         digest.update(b"world:" + self.world.fingerprint())
         digest.update(b"colony:" + self.colony.fingerprint())
         digest.update(f"finished:{self.finished_reason}".encode())
+        # Phase 2 state joins the digest only when its feature is on, so a run
+        # with every Phase 2 feature off hashes exactly like v1.0.0 (ADR 0010).
+        if self._smell:
+            digest.update(b"pheromone_cfg:" + self.cfg.pheromone.model_dump_json().encode())
+            digest.update(b"trail:" + self.world.trail.tobytes())
+            counters = ";".join(
+                f"{a.id}:{a.trail_steps}:{a.trail_cooldown}" for a in self.colony.workers
+            )
+            digest.update(f"trailants:{counters};follow:{self.trail_follow_steps}".encode())
+            digest.update(f"deposited:{self.trail_deposited!r}".encode())
+        if self._talk:
+            digest.update(b"signals_cfg:" + self.cfg.signals.model_dump_json().encode())
+            digest.update(b"bus:" + self.bus.fingerprint())
+            digest.update(f"acted:{self.signals_acted}".encode())
         return digest.hexdigest()
 
     # ---------------------------------------------------------- persistence
@@ -410,6 +541,15 @@ class Simulation:
             },
             "colony": self.colony.to_dict(),
             "visited": base64.b64encode(np.packbits(self.colony.visited).tobytes()).decode("ascii"),
+            "trail": base64.b64encode(world.trail.tobytes()).decode("ascii"),
+            "food_sources": [list(s) for s in world.food_sources],
+            "phase2": {
+                "bus": self.bus.to_dict(),
+                "trail_follow_steps": self.trail_follow_steps,
+                "trail_deposited": self.trail_deposited,
+                "signals_acted": self.signals_acted,
+                "discoveries": {str(k): v for k, v in self.discoveries.items()},
+            },
         }
 
     @classmethod
@@ -427,8 +567,14 @@ class Simulation:
             ValueError: if the state was written by an incompatible version.
         """
         if state.get("format") != STATE_FORMAT:
+            hint = (
+                " (written by v1.0.0; re-run to create a new snapshot)"
+                if state.get("format") == 1
+                else ""
+            )
             raise ValueError(
-                f"unsupported snapshot format {state.get('format')!r}; expected {STATE_FORMAT}"
+                f"unsupported snapshot format {state.get('format')!r}; "
+                f"expected {STATE_FORMAT}{hint}"
             )
         try:
             cfg = SimulationConfig(**state["config"])
@@ -455,6 +601,16 @@ class Simulation:
             np.frombuffer(base64.b64decode(state["visited"]), dtype=np.uint8), count=cells
         )
         self.colony.visited = visited.astype(bool).reshape(shape)
+        self.world.trail = (
+            np.frombuffer(base64.b64decode(state["trail"]), dtype=np.float32).reshape(shape).copy()
+        )
+        self.world.food_sources = [(int(s[0]), int(s[1])) for s in state["food_sources"]]
+        phase2 = state["phase2"]
+        self.bus.load_dict(phase2["bus"])
+        self.trail_follow_steps = phase2["trail_follow_steps"]
+        self.trail_deposited = phase2["trail_deposited"]
+        self.signals_acted = phase2["signals_acted"]
+        self.discoveries = {int(k): v for k, v in phase2["discoveries"].items()}
 
         self.rng.set_state(state["rng"])
         self._tick = state["tick"]

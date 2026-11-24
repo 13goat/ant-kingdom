@@ -19,17 +19,19 @@ This policy is pure: same Observation in, same Decision out, every time.
 from __future__ import annotations
 
 from antkingdom.behavior.decision import Action, Decision, MemoryOp, Observation
-from antkingdom.config.models import ColonyConfig
+from antkingdom.communication.messages import Message, MessageKind
+from antkingdom.config.models import ColonyConfig, PheromoneConfig
 from antkingdom.entities.ant import Task
 
 
 class RuleBasedPolicy:
     """Deterministic priority rules for worker ants. The Phase 1 baseline brain."""
 
-    def __init__(self, cfg: ColonyConfig) -> None:
+    def __init__(self, cfg: ColonyConfig, pheromone: PheromoneConfig | None = None) -> None:
         """Capture the thresholds the rules compare against."""
         self._return_ratio = cfg.return_energy_ratio
         self._capacity = cfg.carry_capacity
+        self._trail_threshold = pheromone.follow_threshold if pheromone is not None else 0.0
 
     def decide(self, obs: Observation, explain: bool = False) -> Decision:
         """Pick this tick's action for one worker.
@@ -127,6 +129,7 @@ class RuleBasedPolicy:
                 Task.RETURNING if fills_up >= self._capacity else Task.GOING_TO_FOOD,
                 memory_op=MemoryOp.SET,
                 memory=here,
+                announce=obs.memory is None,
                 reasons=(
                     (
                         f"{obs.food_here} food on this cell",
@@ -162,6 +165,7 @@ class RuleBasedPolicy:
                 goal=obs.visible_food,
                 memory_op=MemoryOp.SET,
                 memory=obs.visible_food,
+                announce=obs.memory is None,
                 reasons=((f"food visible at {obs.visible_food}",) if explain else ()),
             )
 
@@ -197,7 +201,60 @@ class RuleBasedPolicy:
                 ),
             )
 
-        # 10. nothing known: wander
+        #         # 10. someone nearby announced food
+        tip = self._best_tip(obs)
+        if tip is not None and tip.payload is not None:
+            return Decision(
+                Action.MOVE_TO,
+                Task.GOING_TO_FOOD,
+                goal=tip.payload,
+                memory_op=MemoryOp.SET,
+                memory=tip.payload,
+                heeded=tip,
+                reasons=(
+                    (
+                        f"ant {tip.sender} announced food at {tip.payload}",
+                        "no food in sight and nothing remembered",
+                        "adopting it as memory",
+                    )
+                    if explain
+                    else ()
+                ),
+            )
+
+        # 11. the trail rises next door: climb towards the food that laid it
+        if obs.trail_step is not None:
+            return Decision(
+                Action.FOLLOW_TRAIL,
+                Task.EXPLORING,
+                goal=obs.trail_step,
+                reasons=(
+                    (
+                        f"pheromone {obs.trail_here or 0.0:.2f} here, stronger at {obs.trail_step}",
+                        "no food in sight and nothing remembered",
+                    )
+                    if explain
+                    else ()
+                ),
+            )
+
+        # 12. top of a trail with no food: it is stale, stop sniffing for a while
+        if obs.trail_here is not None and obs.trail_here >= self._trail_threshold > 0.0:
+            return Decision(
+                Action.EXPLORE,
+                Task.EXPLORING,
+                start_cooldown=True,
+                reasons=(
+                    (
+                        f"at the top of a trail ({obs.trail_here:.2f}) but no food here",
+                        "trail is stale: ignoring trail for a while",
+                    )
+                    if explain
+                    else ()
+                ),
+            )
+
+        # 13. nothing known: wander
         return Decision(
             Action.EXPLORE,
             Task.EXPLORING,
@@ -210,3 +267,24 @@ class RuleBasedPolicy:
                 else ()
             ),
         )
+
+    @staticmethod
+    def _best_tip(obs: Observation) -> Message | None:
+        """The most useful FOOD_FOUND message: nearest food, then lowest (y, x), then sender.
+
+        Tips pointing at the ant's own cell are skipped — if there were food here,
+        rule 5 would already have fired, so such a tip is stale.
+        """
+        here = (obs.x, obs.y)
+        best: Message | None = None
+        best_key: tuple[int, int, int, int] | None = None
+        for message in obs.inbox:
+            if message.kind is not MessageKind.FOOD_FOUND or message.payload is None:
+                continue
+            if message.payload == here:
+                continue
+            px, py = message.payload
+            key = (abs(px - obs.x) + abs(py - obs.y), py, px, message.sender)
+            if best_key is None or key < best_key:
+                best, best_key = message, key
+        return best

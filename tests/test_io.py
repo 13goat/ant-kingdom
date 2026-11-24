@@ -255,8 +255,10 @@ def test_load_rejects_seed_mode_and_config(
 
 def test_incomplete_snapshot_is_a_clean_error(tmp_path: Path) -> None:
     """Review finding 3: valid JSON missing fields used to raise KeyError."""
+    from antkingdom.core.engine import STATE_FORMAT
+
     bad = tmp_path / "partial.json"
-    bad.write_text('{"format": 1}', encoding="utf-8")
+    bad.write_text(json.dumps({"format": STATE_FORMAT}), encoding="utf-8")
     with pytest.raises(ValueError, match="malformed snapshot"):
         load_snapshot(bad)
 

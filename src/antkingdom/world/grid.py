@@ -52,6 +52,11 @@ class World:
         self.terrain = terrain
         self.food = food
         self.nest_position = nest_position
+        # Third layer (Phase 2): food-trail pheromone. Stays all-zero when unused.
+        self.trail = np.zeros(terrain.shape, dtype=np.float32)
+        # Centres of the food clusters, as generated. Used only to measure when
+        # each source is first discovered; never read by ants.
+        self.food_sources: list[tuple[int, int]] = []
         # Bumped whenever terrain changes, so path caches know to drop themselves.
         self.version = 0
         self._rebuild_lookups()
@@ -146,6 +151,38 @@ class World:
     def food_total(self) -> int:
         """All food still lying in the world."""
         return int(self.food.sum())
+
+    # ----------------------------------------------------------- pheromone
+
+    def trail_at(self, x: int, y: int) -> float:
+        """Trail strength on (x, y); zero when out of bounds."""
+        return float(self.trail[y, x]) if self.in_bounds(x, y) else 0.0
+
+    def add_trail(self, x: int, y: int, amount: float, cap: float) -> float:
+        """Lay up to `amount` of trail on (x, y), never exceeding `cap`.
+
+        Returns:
+            How much was actually added (less than `amount` near the cap).
+        """
+        if amount <= 0.0 or not self.in_bounds(x, y):
+            return 0.0
+        before = float(self.trail[y, x])
+        self.trail[y, x] = min(cap, before + amount)
+        return float(self.trail[y, x]) - before
+
+    def evaporate(self, rate: float, floor: float) -> None:
+        """Every cell loses `rate` of its trail; values below `floor` vanish.
+
+        The floor matters: without it, exponential decay never reaches zero,
+        old trails linger as invisible noise, and the hash would depend on
+        float residue nobody can see.
+        """
+        self.trail *= np.float32(1.0 - rate)
+        self.trail[self.trail < floor] = 0.0
+
+    def trail_total(self) -> float:
+        """Sum of all trail in the world."""
+        return float(self.trail.sum(dtype=np.float64))
 
     # -------------------------------------------------------- connectivity
 

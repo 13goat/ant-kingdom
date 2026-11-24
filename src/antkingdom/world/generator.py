@@ -95,6 +95,7 @@ def _place_food(world: World, candidates: np.ndarray, cfg: WorldConfig, gen: Gen
 
     for _ in range(cfg.food_cluster_count):
         cy, cx = centres[gen.integers(len(centres))]
+        world.food_sources.append((int(cx), int(cy)))
         patch = np.zeros_like(candidates)
         patch[_square(int(cx), int(cy), CLUSTER_RADIUS, width, height)] = True
         cells = np.argwhere(patch & candidates)

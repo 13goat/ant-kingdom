@@ -55,6 +55,8 @@ class Ant:
     path_goal: Cell | None = None
     detour: int = 0  # greedy mode: random steps left after getting stuck
     trip_start: int = 0  # tick this foraging trip began
+    trail_steps: int = 0  # steps walked since picking up food (pheromone gradient)
+    trail_cooldown: int = 0  # ticks left ignoring trail after a dead end
     alive: bool = True
     death_cause: str | None = None
 
@@ -79,6 +81,8 @@ class Ant:
             "path_goal": list(self.path_goal) if self.path_goal is not None else None,
             "detour": self.detour,
             "trip_start": self.trip_start,
+            "trail_steps": self.trail_steps,
+            "trail_cooldown": self.trail_cooldown,
             "alive": self.alive,
             "death_cause": self.death_cause,
         }
@@ -105,6 +109,8 @@ class Ant:
             path_goal=tuple(data["path_goal"]) if data["path_goal"] is not None else None,
             detour=data["detour"],
             trip_start=data["trip_start"],
+            trail_steps=data["trail_steps"],
+            trail_cooldown=data["trail_cooldown"],
             alive=data["alive"],
             death_cause=data["death_cause"],
         )

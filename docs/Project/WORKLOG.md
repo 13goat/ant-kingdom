@@ -152,3 +152,31 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy.ps1
 - ฟีเจอร์ที่ปิดต้องไม่ดึงเลขสุ่ม → "ปิดทุกอย่าง" reproduce Phase 1 ได้ เป็นเกณฑ์ตรวจรับ
 
 **รอเจ้าของโครงการ:** แบ่ง 2 release?, รูปแบบอันตราย?, baseline ของการทดลองสื่อสาร? (Spec §10)
+
+---
+
+## 2026-11-24 — Phase 2: spec freeze, M2.1–M2.3 (pheromone + messages)
+
+**การตัดสินใจของเจ้าของ:** A A A → spec freeze, [ADR 0007](../decisions/0007-phase2-scope.md)
+
+**ก่อนแก้โค้ด:** บันทึก hash อ้างอิงของ v1.0.0 (1,000 ticks) — 42/astar `44cb21e9…`, 42/greedy `f63a3e58…`,
+3/astar `9d1d7505…`, 3/greedy `cd4bfa2f…` → ตรึงไว้ใน `tests/test_phase1_parity.py`
+
+**สร้าง:** `PheromoneConfig`, `SignalsConfig` · ชั้น `World.trail` + `food_sources` · `communication/` (Message, MessageBus)
+· Observation.trail_here/trail_step/inbox · Decision.announce/start_cooldown/heeded · Action.FOLLOW_TRAIL
+· กฎนโยบาย 10–12 · engine: ส่งมอบข้อความใน SENSE, วาง trail ใน ACT, ระเหยใน WORLD, metric 9 ตัว,
+hash แบบมีเงื่อนไข, snapshot format 2 · `configs/phase1_baseline.toml` · default เปิดทั้งสองฟีเจอร์
+
+**ผลการตรวจ parity:** config ที่ปิดฟีเจอร์ให้ hash **ตรงกับ v1.0.0 ทั้ง 4 กรณี** ตั้งแต่ครั้งแรกที่รัน
+
+**ข้อค้นพบระหว่างทำ:**
+1. รอบแรกกฎ "ประกาศเมื่อพบอาหารใหม่" นับช่องถัดไปในกองเดิมเป็นการพบใหม่ → seed 42, 2,000 ticks: ส่ง 2,463 ข้อความ มีผล 0.5%
+   แก้เป็นประกาศเมื่อไม่มีความจำเลยแล้วพบเอง → 180 ข้อความ มีผล 7.7% ([ADR 0009](../decisions/0009-messages.md))
+2. การแทนที่ข้อความใน PowerShell ล้มเหลวเงียบ ๆ บนไฟล์ CRLF (import หายไป ruff จับได้) → แปลงโค้ดทั้งหมดเป็น LF
+3. test เก่า `test_incomplete_snapshot_is_a_clean_error` ใช้เลข format ตายตัว → เปลี่ยนเป็นอ้าง `STATE_FORMAT`
+4. test ใหม่ข้อหนึ่งที่ผมเขียนมี `if` ครอบ assert (อาจไม่ถูกตรวจเลย) → แก้ให้ตรวจเสมอ
+
+**ทดสอบ:** **211 passed** · ruff clean · test ใหม่ 41 ตัว: parity กับ v1.0.0 (4), trail layer, การดม, กฎนโยบายใหม่ทุกข้อ,
+message bus, gradient ของ trail ตามสูตร, การส่งต่อข้อความถึงผู้รับ, determinism + save/load ขณะมีข้อความค้างในคิว (ทั้งสองโหมด)
+
+**ADR:** 0007, 0008, 0009, 0010

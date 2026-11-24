@@ -105,7 +105,24 @@ class Colony:
         room = self.cfg.carry_capacity - ant.carrying
         taken = self.world.take_food(ant.x, ant.y, room)
         ant.carrying += taken
+        if taken:
+            ant.trail_steps = 0  # the pheromone gradient is measured from here
         return taken
+
+    def count_trail_step(self, ant: Ant) -> int:
+        """One more step away from the food this ant is carrying. Returns the count."""
+        ant.trail_steps += 1
+        return ant.trail_steps
+
+    def start_trail_cooldown(self, ant: Ant, ticks: int) -> None:
+        """Make the ant ignore trail for `ticks` ticks (it just hit a dead end)."""
+        ant.trail_cooldown = ticks
+
+    def tick_trail_cooldowns(self) -> None:
+        """Count every living worker's trail cooldown down by one."""
+        for ant in self.workers:
+            if ant.alive and ant.trail_cooldown > 0:
+                ant.trail_cooldown -= 1
 
     def deposit(self, ant: Ant, tick: int) -> int:
         """Move everything the ant carries into the store and close its trip."""

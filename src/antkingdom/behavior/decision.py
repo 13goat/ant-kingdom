@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Protocol
 
+from antkingdom.communication.messages import Message
 from antkingdom.entities.ant import Cell, Task
 
 
@@ -24,6 +25,7 @@ class Action(IntEnum):
     COLLECT = 2  # pick up food from the current cell
     DEPOSIT = 3  # put carried food into the colony store
     REST = 4  # recover energy on the nest
+    FOLLOW_TRAIL = 5  # step onto the adjacent cell in `goal` (uphill on the pheromone)
 
 
 class MemoryOp(IntEnum):
@@ -50,10 +52,23 @@ class Observation:
     visible_food: Cell | None  # nearest food within perception radius
     memory: Cell | None
     home: Cell
+    # Phase 2 senses. None / empty whenever the feature is switched off, so the
+    # Phase 1 rules see exactly the observation they always did.
+    trail_here: float | None = None  # pheromone on this cell
+    trail_step: Cell | None = None  # neighbour with the strongest trail, if uphill
+    inbox: tuple[Message, ...] = ()  # messages delivered this tick
 
     def to_dict(self) -> dict[str, Any]:
         """Flatten for the decision log."""
-        return {
+        extra: dict[str, Any] = {}
+        if self.trail_here is not None:
+            extra["trail_here"] = round(self.trail_here, 4)
+            extra["trail_step"] = list(self.trail_step) if self.trail_step else None
+        if self.inbox:
+            extra["inbox"] = [
+                {"from": m.sender, "kind": m.kind.name, "payload": m.payload} for m in self.inbox
+            ]
+        return extra | {
             "position": [self.x, self.y],
             "energy_ratio": round(self.energy_ratio, 4),
             "health_ratio": round(self.health_ratio, 4),
@@ -80,6 +95,9 @@ class Decision:
     memory_op: MemoryOp = MemoryOp.KEEP
     memory: Cell | None = None  # for MemoryOp.SET
     reasons: tuple[str, ...] = ()
+    announce: bool = False  # tell nearby ants about the food just found (FOOD_FOUND)
+    start_cooldown: bool = False  # ignore trail for a while: it led nowhere
+    heeded: Message | None = None  # the message this decision acted on, if any
 
 
 class Policy(Protocol):

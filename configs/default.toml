@@ -1,4 +1,5 @@
-# Baseline experiment configuration for Phase 1
+# Default experiment configuration (Phase 2: pheromone and signals on).
+# For the Phase 1 baseline with every Phase 2 feature off, use configs/phase1_baseline.toml.
 # Every tunable number in the simulation lives here - never hardcoded in Python.
 # This file must state EVERY field: a missing one is an error, not a default.
 
@@ -31,6 +32,19 @@ perception_radius = 5
 pathfinding = "astar"       # "astar" or "greedy" (the baseline)
 path_cache_size = 4096
 explore_persistence = 0.85  # chance per step to keep the current heading
+
+[pheromone]               # food-trail stigmergy (ADR 0008)
+enabled = true
+deposit = 1.0             # laid on the food cell; fades with every step towards home
+trail_length = 40         # steps over which the deposit fades to zero
+max_level = 10.0          # cap per cell
+evaporation = 0.02        # fraction lost per tick
+follow_threshold = 0.05   # weaker trail is ignored
+cooldown = 20             # ticks to ignore trail after reaching a dead end
+
+[signals]                 # direct local messages, e.g. FOOD_FOUND (ADR 0009)
+enabled = true
+radius = 6                # cells (Chebyshev distance)
 
 [engine]
 max_ticks = 10000

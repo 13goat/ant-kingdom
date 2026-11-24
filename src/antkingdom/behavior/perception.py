@@ -5,8 +5,10 @@ from __future__ import annotations
 import numpy as np
 
 from antkingdom.behavior.decision import Observation
-from antkingdom.config.models import ColonyConfig
+from antkingdom.communication.messages import Message
+from antkingdom.config.models import ColonyConfig, PheromoneConfig
 from antkingdom.entities.ant import Ant, Cell, Task
+from antkingdom.pathfinding.astar import NEIGHBOURS
 from antkingdom.world.grid import World
 
 
@@ -18,21 +20,40 @@ class Perception:
     depends on it.
     """
 
-    def __init__(self, world: World, cfg: ColonyConfig) -> None:
-        """Bind to one world and one colony's sensing parameters."""
+    def __init__(
+        self, world: World, cfg: ColonyConfig, pheromone: PheromoneConfig | None = None
+    ) -> None:
+        """Bind to one world and one colony's sensing parameters.
+
+        Args:
+            world: the grid to look at.
+            cfg: colony sensing parameters (radius, capacity, energy scale).
+            pheromone: trail settings; None or disabled means ants cannot smell trail.
+        """
         self._world = world
+        self._smell = pheromone is not None and pheromone.enabled
+        self._trail_threshold = pheromone.follow_threshold if pheromone is not None else 0.0
         self._radius = cfg.perception_radius
         self._energy_max = cfg.energy_max
         self._health_max = cfg.health_max
         self._capacity = cfg.carry_capacity
 
-    def observe(self, ant: Ant) -> Observation:
-        """Snapshot what `ant` can perceive right now."""
+    def observe(self, ant: Ant, inbox: tuple[Message, ...] = ()) -> Observation:
+        """Snapshot what `ant` can perceive right now.
+
+        Args:
+            ant: the observer.
+            inbox: messages delivered to this ant this tick (empty when signals are off).
+        """
         world = self._world
         x, y = ant.x, ant.y
         # Looking for food is the expensive part, so skip it when the answer
         # cannot matter: a full or resting ant is not going to chase food.
         looking = ant.carrying < self._capacity and ant.task is not Task.RESTING
+        trail_here: float | None = None
+        trail_step: Cell | None = None
+        if self._smell and looking and ant.trail_cooldown == 0:
+            trail_here, trail_step = self._sniff(x, y)
         return Observation(
             ant_id=ant.id,
             x=x,
@@ -46,7 +67,34 @@ class Perception:
             visible_food=self.nearest_food(x, y) if looking else None,
             memory=ant.memory,
             home=ant.home,
+            trail_here=trail_here,
+            trail_step=trail_step,
+            inbox=inbox,
         )
+
+    def _sniff(self, x: int, y: int) -> tuple[float, Cell | None]:
+        """Trail on this cell, and the neighbour to step to if the trail rises there.
+
+        A neighbour qualifies only if its trail is at least the follow threshold
+        *and* stronger than here, so following always climbs the gradient and
+        stops at the top. Ties keep the first neighbour in the fixed E, W, S, N
+        order — deterministic, no randomness.
+        """
+        world = self._world
+        threshold = self._trail_threshold
+        here = world.trail_at(x, y)
+        best: Cell | None = None
+        best_value = 0.0
+        for dx, dy in NEIGHBOURS:
+            nx, ny = x + dx, y + dy
+            if not world.is_walkable(nx, ny):
+                continue
+            value = world.trail_at(nx, ny)
+            # strictly greater than the running best: the first of equals wins
+            if value >= threshold and value > here and value > best_value:
+                best_value = value
+                best = (nx, ny)
+        return here, best
 
     def nearest_food(self, x: int, y: int) -> Cell | None:
         """Closest food cell within the perception square, or None.
