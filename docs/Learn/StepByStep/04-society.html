@@ -96,7 +96,40 @@ tick += 1, COLLECT</code></pre>
 </div>
 
 <h2>5 · ผลการทดลอง <span class="en">Results</span></h2>
-<!-- RESULTS -->
+<div class="tablewrap">
+<table>
+  <tr><th>สมมติฐาน <span class="en">Hypothesis</span></th><th>คำตัดสินตามที่ประกาศ <span class="en">Pre-registered verdict</span></th><th>t</th></tr>
+  <tr><td>H5 ทหารลดการถูกล่า<span class="en">soldiers reduce predation</span></td><td>สรุปไม่ได้<span class="en">inconclusive</span></td><td>+0.45</td></tr>
+  <tr><td>H6 ทหารทำให้หาอาหารช้าลง<span class="en">soldiers slow foraging</span></td><td>✅ เป็นจริง<span class="en">supported</span></td><td>+5.45</td></tr>
+  <tr><td>H7 ราชินีลดการถูกล่า<span class="en">the queen reduces predation</span></td><td>❌ ขัดแย้ง — ตายมากขึ้น<span class="en">contradicted — more deaths</span></td><td>+2.27</td></tr>
+  <tr><td>H8 ราชินีเปลี่ยนความเร็วหาอาหาร<span class="en">the queen changes foraging speed</span></td><td>✅ เป็นจริง — ช้าลงทุกแผนที่<span class="en">supported — slower on every map</span></td><td>+7.01</td></tr>
+  <tr><td>H9 scout ทำให้หาอาหารเร็วขึ้น<span class="en">scouts speed up foraging</span></td><td>สรุปไม่ได้<span class="en">inconclusive</span></td><td>+0.90</td></tr>
+</table>
+</div>
+
+<div class="box warn">
+  <span class="tag">ทำไมต้องอ่านคำตัดสินอย่างระวัง <span class="en">Why these verdicts need careful reading</span></span>
+  <div class="bi">
+    <div class="th">
+      <p><strong>ผู้ล่าโหดเกินไป:</strong> ทุกเงื่อนไขที่มีผู้ล่า มดตาย 160–196 จาก 200 และอาณานิคมล่มทั้งรัง 5–7 ใน 10 แผนที่ ตัวชี้วัด "ตายเท่าไหร่เมื่อถึง tick 10,000" จึง<strong>ชนเพดาน</strong> — เกือบทุกตัวตายไม่ว่าอาณานิคมจะทำอะไร และยัง<strong>นับเวลาที่อยู่รอด</strong>ไปด้วย อาณานิคมที่อยู่นานกว่าก็มีเวลาถูกกินมากกว่า</p>
+      <p><strong>การวิเคราะห์เชิงสำรวจ</strong> (เลือกหลังเห็นข้อมูล จึงเป็นแค่สมมติฐาน): ทหารทำให้เก็บอาหารได้มากขึ้น +386 และ +716 หน่วย ราชินีทำให้เก็บได้ครบ 2,000 ทุกแผนที่ และอยู่รอดเกือบถึงจบ (9,951 vs 6,548 ticks) แต่เหลือมดแค่ 2–21 ตัว — "ตายมากกว่าเมื่อมีราชินี" สอดคล้องกับ "อยู่นานพอจะถูกกินมากกว่า"</p>
+      <p><strong>บทเรียน:</strong> ผมประกาศค่าผู้ล่าโดยไม่ทดลองนำร่องก่อน ครั้งหน้าต้องทำ pilot บน seed แยกชุด และประกาศตัวชี้วัดให้ระวังเท่ากับสมมติฐาน การประกาศล่วงหน้าไม่ได้ทำให้ผลดูดี แต่ทำให้<em>เปลี่ยนคำถามเงียบ ๆ หลังเห็นผลไม่ได้</em> ซึ่งคือจุดประสงค์ของมัน</p>
+    </div>
+    <div class="en">
+      <p><strong>Predators were far too lethal:</strong> with predators, 160–196 of 200 ants died and 5–7 of 10 colonies collapsed. "Deaths at tick 10,000" <strong>hit a ceiling</strong> — almost everyone dies whatever the colony does — and it <strong>also counts survival time</strong>: a colony that lasts longer has longer to be eaten.</p>
+      <p><strong>Exploratory analysis</strong> (chosen after seeing data, so only hypotheses): soldiers raised food collected by +386 and +716 units; the queen got all 2,000 units on every map and survived nearly to the end (9,951 vs 6,548 ticks) with only 2–21 ants left — "more deaths with the queen" fits "lived long enough to be eaten more".</p>
+      <p><strong>Lesson:</strong> I declared predator settings without a pilot. Next time: pilot on separate seeds, and pre-register the outcome measure as carefully as the hypothesis. Pre-registration did not make the results look good; it made it impossible to quietly change the question afterwards — which is its purpose.</p>
+    </div>
+  </div>
+</div>
+
+<div class="box err">
+  <span class="tag">บั๊กที่ reviewer พบก่อนผลออก <span class="en">The bug the reviewer caught before results existed</span></span>
+  <div class="bi">
+    <div class="th"><p>ข้อความอยู่ได้แค่ 1 tick และไม่มีอะไรจำว่ามดกำลังทำตามคำสั่ง ทหารที่ได้ยินเสียงขอความช่วยเหลือจึงก้าวไปแค่ก้าวเดียวแล้วกลับไปเดินเล่น การทดลองรอบแรกกำลังรันอยู่ ผม<strong>หยุดมันก่อนมีผลใดถูกเขียนหรือถูกอ่าน</strong> แก้ให้มด "จำธุระ" จนกว่าจะไปถึง แล้วจึงรันครั้งเดียว เพื่อไม่ให้ใครสงสัยได้ว่าแก้เพราะผลไม่ถูกใจ</p></div>
+    <div class="en"><p>Messages live one tick and nothing remembered an ant was answering one, so a soldier hearing a call took a single step, then wandered off. A first run was in progress; I <strong>stopped it before any result was written or read</strong>, made ants keep the errand until they arrive, and ran the experiment once — so no one can suspect the fix was made because the results disappointed.</p></div>
+  </div>
+</div>
 
 <h2>6 · ลองดูเอง <span class="en">Try it</span></h2>
 <div class="cmd"><div class="label">PowerShell</div><pre><code>antkingdom run --config configs/society.toml --explain 9</code></pre></div>

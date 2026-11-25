@@ -51,7 +51,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 | M1.7 | กราฟิก pygame-ce + side panel + คีย์ลัด | เปิดหน้าต่างดูและควบคุมได้ |
 | M1.8 | ตรวจรับ, benchmark, baseline, รายงาน, deploy | ✅ เสร็จ — 11/11, tag `v1.0.0` (commit `7dd7ebe`) |
 
-### Phase 2 — การสื่อสารและสังคม (spec: [Spec/PHASE2.md](../Learn/Spec/PHASE2.md), สถานะ: ร่าง)
+### Phase 2 — การสื่อสารและสังคม (spec: [Spec/PHASE2.md](../Learn/Spec/PHASE2.md), สถานะ: ✅ เสร็จ — v1.1.0, v1.2.0)
 
 ปล่อยเป็น 2 release เพื่อเปลี่ยนทีละตัวแปร: **v1.1.0** เพิ่มเฉพาะ "การแบ่งปันข้อมูล" บนโลกเดิม
 (pheromone + สัญญาณ) แล้ววัดเทียบ baseline ของ Phase 1 บน seed เดียวกัน; **v1.2.0** จึงเปลี่ยนโลกและประชากร

@@ -1,7 +1,7 @@
 # Test Report
 
 > Written for: the project owner, to see how each release was verified and re-run any check.
-> Sections 1–7: v1.0.0. Section 8: v1.1.0.
+> Sections 1–7: v1.0.0. Section 8: v1.1.0. Section 9: v1.2.0.
 > Raw evidence: [results/acceptance.md](results/acceptance.md) · [results/baseline-summary.md](results/baseline-summary.md) ·
 > [results/baseline-runs.csv](results/baseline-runs.csv) · screenshot [img/viewer.png](img/viewer.png)
 
@@ -148,3 +148,46 @@ the analysis was re-run from the saved CSV (`--from-csv`).
 ### 8.3 Not verified automatically
 
 - The pheromone overlay and the new panel lines on a real display — **needs the owner's eyes**.
+---
+
+## 9. v1.2.0 — Phase 2 society
+
+| Check | Result |
+|-------|--------|
+| Automated tests | **266 passed** (+52 since v1.1.0) |
+| Lint | clean |
+| v1.2.0 acceptance | **9 / 9** — `uv run python scripts/acceptance_v1_2.py` → [results/acceptance-v1.2.md](results/acceptance-v1.2.md) |
+| Parity | v1.2.0 features off = v1.1.0 (4 pinned hashes + reviewer's 32-variant tick-by-tick comparison with extracted v1.1.0 source); everything off = v1.0.0 (10,000 ticks, final hash) |
+| Pre-registered experiment | 70 runs; verdicts in REPORT §15 |
+| Independent review | 1 serious finding (fixed before results existed), 2 smaller (fixed), 1 reporting gap (fixed) |
+
+### 9.1 New tests
+
+| File | Tests | What it guards |
+|------|------:|----------------|
+| `test_society.py` | 38 | role dealing and rebalancing; worker danger rules; scout and soldier policies; predator spawn schedule, safe nest, chase, catch rule, **exactly two random draws per move**, wounds; determinism and save/load with everything on (both nav modes, predators alive); predation conserves food; queen priorities and recruitment; **calls persist until done**; queen ignores stale scout memories |
+| `test_stats.py` | 8 | paired t-test against a hand computation; verdict directions; dropped pairs; conservative table lookup |
+| `test_phase1_parity.py` | +4 (9) | v1.2.0 features off reproduce the v1.1.0 hashes |
+| `test_viewer.py` | +1 (10) | every drawn colour — now including scout, soldier, predator — is in the legend |
+
+### 9.2 Review findings and what happened
+
+| # | Finding | Action |
+|---|---------|--------|
+| 1 | **Answered calls lasted one tick** — soldiers took one step towards a call; warned/recalled workers one step home | Calls became per-ant errands kept until arrival (ADR 0013 rev 1) + 5 regression tests. The first experiment run was stopped **unread** |
+| 2 | Stale scout memories could block the queen's EXPLORE forever | Queen checks workers' memories only (ADR 0014 rev 1) + regression test |
+| 3 | Summary omitted "seeds in the expected direction", required by the pre-registration | Added (`PairedResult.in_direction`) + test |
+| 4 | Queen starts in EXPLORE with 25% scouts; dropped seeds tighten the t threshold | Reported (REPORT §16) |
+
+### 9.3 Problems found by Claude during the work
+
+- The society test fixture was so lethal the colony died at tick ~240, silently shortening the
+  determinism and save/load tests; made gentler so they cover predators, fights and the queen together.
+- The first acceptance script looped forever when a colony collapsed before the save point
+  (finished simulations do not advance); the search is now bounded.
+- Two weak tests (an `if` around an assertion; a hard-coded spawn tick) were rewritten to assert unconditionally.
+
+### 9.4 Not verified automatically
+
+- The new glyphs, legend section and panel lines on a real display — **needs the owner's eyes**
+  (`antkingdom run --config configs/society.toml`).

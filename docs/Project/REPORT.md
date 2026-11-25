@@ -1,6 +1,6 @@
 # Ant Kingdom AI Sandbox — Phase 1 Technical Report
 
-**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (Phase 2 communication, Part II) · **Status:** see [WIP.md](WIP.md)
+**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · **Status:** see [WIP.md](WIP.md)
 
 > Written for: the project owner, and anyone continuing the work. It explains what was built,
 > how and why, how it was verified, what the first experiment found, and what is known to be limited.
@@ -346,4 +346,116 @@ uv run pytest                                            # 214 tests
 uv run python scripts/acceptance_v1_1.py                 # 9 criteria
 uv run python scripts/experiment_comm.py                 # 40 runs, ~5 min on 5 cores
 uv run python scripts/experiment_comm.py --from-csv      # re-analyse without re-running
+```
+---
+
+# Part III — v1.2.0: Society (Phase 2, second release)
+
+## 13. Design
+
+Three additions, each off by default and each reproducing v1.1.0 bit for bit when off
+(pinned in `tests/test_phase1_parity.py`, and checked by the reviewer tick by tick against extracted
+v1.1.0 source over 32 variants):
+
+| Addition | Decision record | In one line |
+|---|---|---|
+| Roles: scout, soldier | [ADR 0012](../decisions/0012-roles.md) | dealt evenly by id, no random draws; scouts announce food far, soldiers guard and fight |
+| Predators | [ADR 0013](../decisions/0013-predators.md) | spawn at the edge, chase or wander (two draws per move), cannot enter the nest, catch one ant per tick |
+| Queen | [ADR 0014](../decisions/0014-queen.md) | DEFEND / CONSERVE / EXPLORE / GATHER; changes role targets, energy threshold and colony-wide messages — never individual moves |
+
+## 14. Method: pre-registration
+
+Learning from v1.1.0 (section 10.1), the experiments were written into the spec — design, five
+hypotheses, every parameter value, ten seeds, and the decision rule (paired t-test by seed, two-sided,
+α = 0.05, |t| > 2.262) — and **committed at `c887962` before any v1.2.0 code existed**.
+
+| Experiment | Varies | Fixed |
+|---|---|---|
+| E1 soldiers | soldier ratio 0 / 0.1 / 0.2 | predators on, queen off, no scouts |
+| E2 queen | queen off / on | predators on, scouts 0.05, soldiers 0.1 |
+| E3 scouts | scout ratio 0 / 0.1 | no predators, no queen, no soldiers |
+
+**One deviation from the plan, disclosed.** The independent review found that answered calls lasted
+one tick: a soldier "answering" NEED_HELP took a single step, then wandered off. That did not match
+the pre-registered design. A first full run was in progress; it was stopped **before any result was
+written or read** (the script writes only at the end), the mechanism was fixed to match the design
+(ADR 0013 rev 1), and the experiment was run once, at `838fe2c`. Parameters and rule are unchanged.
+
+## 15. Pre-registered results
+
+Data: [results/society-runs.csv](results/society-runs.csv) · summary: [results/society-summary.md](results/society-summary.md)
+
+| Hypothesis | Comparison | Metric | Mean change | t | Seeds in expected direction | **Verdict** |
+|---|---|---|---:|---:|---|---|
+| H5 soldiers reduce predation | soldiers 0.1 vs 0 | deaths by predation | +9.6 | +0.45 | 4/10 lower | **inconclusive** |
+| H6 soldiers slow foraging | soldiers 0.2 vs 0 | ticks to half food | +103 | +5.45 | 7/7 higher (3 dropped) | **supported** |
+| H7 the queen reduces predation | queen on vs off | deaths by predation | +23.3 | +2.27 | 5/10 lower | **contradicted** |
+| H8 the queen changes foraging speed | queen on vs off | ticks to half food | +112 | +7.01 | 10/10 slower | **supported** |
+| H9 scouts speed up foraging | scouts 0.1 vs 0 | ticks to half food | +12 | +0.90 | 3/10 lower | **inconclusive** |
+
+These are the official verdicts of the release.
+
+## 16. Why the verdicts must be read carefully
+
+**The predator settings were far too lethal.** In every condition with predators, 160–196 of 200 ants
+died by tick 10,000 and 5–7 of 10 colonies collapsed entirely (without the queen). "Deaths by
+predation at tick 10,000" therefore **hit a ceiling**: almost everyone dies whatever the colony does.
+It also **counts exposure time**: a colony that survives longer has longer to be eaten.
+
+**H6's three dropped seeds are not neutral.** They are the maps where the colony *without* soldiers
+never collected half its food before dying. Dropping them compares only the maps where both survived —
+a survivorship bias that hides soldiers' main benefit (below).
+
+**H8 is partly mechanical.** At tick 0 no ant knows any food, so a queen that is on starts in EXPLORE
+and immediately turns 25% of the colony into scouts (ADR 0014 rev 1) — fewer foragers early.
+
+## 17. Exploratory analysis (chosen after seeing the data — hypotheses, not findings)
+
+Source: [results/society-exploratory.md](results/society-exploratory.md) (`scripts/explore_society.py`).
+
+| Comparison | Food collected | Ticks survived | Ants alive at end |
+|---|---|---|---|
+| soldiers 0.1 vs 0 | **+386** (t = +3.97) | +500 (n.s.) | −10 (n.s.) |
+| soldiers 0.2 vs 0 | **+716** (t = +7.94) | +671 (n.s.) | −23 (n.s.) |
+| queen on vs off | **+340** (t = +3.47) — 2,000/2,000 on every map | **+3,402** (t = +3.38): 9,951 vs 6,548 | **−23** (t = −2.27): 5 vs 28 |
+
+Read together: soldiers and the queen both help the colony **get the food in** before predators wear
+it down; the queen in particular keeps a colony alive to the end, but as a skeleton crew of 2–21 ants.
+Without her (E2, queen off), outcomes split: six colonies collapse, the other four keep 58–77 ants. "More predation deaths
+with the queen" (H7) is consistent with "the queen's colonies live long enough to be eaten more".
+
+None of this overturns a verdict. It suggests what the next pre-registered experiment should measure:
+food collected, survival time, and deaths *per tick alive* — with predator settings first calibrated
+in a pilot on separate seeds.
+
+## 18. Lessons for the method
+
+1. **Pilot before pre-registering.** Parameters chosen on paper produced a ceiling. A short pilot on
+   seeds not used in the experiment would have shown it, without peeking at the real data.
+2. **Pre-register the outcome measure as carefully as the hypothesis.** A count that accumulates over
+   time confounds "worse" with "lasted longer".
+3. **Report dropped observations, and ask why they were dropped.** H6's dropped maps were exactly the
+   failures the treatment prevented.
+4. **Pre-registration worked as intended.** It did not make the results look good; it made it
+   impossible to quietly change the question after seeing them.
+
+## 19. Limitations of v1.2.0
+
+| Limitation | Note |
+|---|---|
+| Predator lethality not calibrated | The main limitation; see 16 and 18 |
+| All ants start with full energy | They tire and go home in waves; predators may meet empty fields or crowds by chance of timing |
+| DEFEND recruits only ants at home | Soldier counts lag behind the queen's target |
+| Scouts never revisit announced food | Their memories go stale; the queen ignores them (ADR 0014 rev 1) |
+| Safe nest | Predators never threaten the queen; PROTECT_QUEEN means "near the nest" |
+
+## 20. Reproducing Part III
+
+```powershell
+git checkout v1.2.0
+uv run pytest                                        # 266 tests
+uv run python scripts/acceptance_v1_2.py             # 9 criteria
+uv run python scripts/experiment_society.py          # 70 runs, ~10 min on 5 cores
+uv run python scripts/explore_society.py             # exploratory tables
+antkingdom run --config configs/society.toml         # watch it
 ```
