@@ -4,16 +4,15 @@
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
-เจ้าของโครงการอนุมัติ **"ข้อ 1: ทดลองนำร่องแล้วประกาศใหม่"** — ทำ v1.2.0 experiment ใหม่ให้ถูกวิธี:
+เจ้าของโครงการอนุมัติ **"ข้อ 1: ทดลองนำร่องแล้วประกาศใหม่"** — ทำ v1.2.0 experiment ใหม่ให้ถูกวิธี (ชื่อ **R2**):
 
-1. **Pilot** บน seed ที่ไม่ใช่ 1–10 (เช่น 101–105) เพื่อ calibrate ผู้ล่า (`spawn_interval`, `max_predators`,
-   `predator_health`, `chase_radius` …) จนอาณานิคม "ไม่ตายเกือบหมด" — เป้า: ส่วนใหญ่รอดถึง 10,000 ticks
-   และมีการตายพอให้วัดได้ (ไม่ชนเพดาน) ผล pilot เป็น exploratory บันทึกแยก
-2. **Pre-registration ใหม่** (ADR 0015 + ส่วนใหม่ใน Spec/PHASE2.md) วัด: อาหารที่เก็บได้, เวลารอด
-   (tick ที่ล่มสลาย หรือ 10,000), **ตายต่อ tick ที่มีชีวิต** (แทน "ตายสะสม" ที่ชนเพดาน) + paired t-test
-   ตาม ADR 0011 → **commit ก่อนรัน**
-3. รันบน seed 1–10, วิเคราะห์, รายงานคู่กับผลเดิม (ไม่ลบผล v1.2.0) → REPORT / TEST_REPORT / บทเรียน 04
-4. ไม่แตะ pinned hashes ใน tests/test_phase1_parity.py
+1. ✅ **Pilot** (seed 101–105, 3 รอบ) — รอบ 1 พบ **การล้อมรังถาวร** → เจ้าของเลือก "ผู้ล่ายอมแพ้แล้วจากไป" →
+   ADR 0013 rev 2 (`give_up_ticks`, 0 = v1.2.0 ทุก bit) · รอบ 2–3 calibrate → เลือก `max_predators 1`,
+   `give_up_ticks 100`, `spawn_interval 600`, `chase_radius 4` · ผล: `results/pilot*-summary.md` · 273 tests
+2. 🟡 **Pre-registration ร่างเสร็จ** — [ADR 0015](../decisions/0015-society-rerun-preregistration.md) + Spec/PHASE2.md §5.5 +
+   `scripts/experiment_society_r2.py` (smoke test บน seed 101–103 เท่านั้น) → **รอเจ้าของอนุมัติ แล้ว commit ก่อนรัน**
+3. ⬜ รันบน seed 1–10 (50 รัน, ~8 นาที), วิเคราะห์, รายงานคู่กับผลเดิม (ไม่ลบผล v1.2.0) → REPORT Part IV / TEST_REPORT / บทเรียน 04 · review อิสระ
+4. ไม่แตะ pinned hashes ใน tests/test_phase1_parity.py (และ hash v1.2.1 ใน test_society.py)
 
 ## สถานะรวม
 
