@@ -150,6 +150,8 @@ def _describe(kind: str, data: dict[str, Any]) -> str | None:
     if kind == "PREDATOR_KILLED":
         return f"predator {data['predator']} killed by ant {data['by']}"
     if kind == "PREDATOR_LEFT":
+        if data.get("reason") == "full":
+            return f"predator {data['predator']} is full ({data['kills']} caught) and left"
         return f"predator {data['predator']} gave up and left"
     if kind == "QUEEN_PRIORITY" and data["changed"]:
         return f"queen: {data['priority']}"

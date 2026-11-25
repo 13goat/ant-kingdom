@@ -514,7 +514,7 @@ class Simulation:
             self.events.emit(
                 tick, "PREDATOR_SPAWNED", {"predator": spawned.id, "at": [spawned.x, spawned.y]}
             )
-        pack.move(colony.workers, gen)
+        pack.move(colony.workers, gen, tick)
         for predator, ant in pack.victims(colony.workers):
             colony.kill(ant, "predation")
             self.events.emit(
@@ -528,11 +528,18 @@ class Simulation:
                     "predator": predator.id,
                 },
             )
-        for predator in pack.give_up():
+        departures = [(p, "full") for p in pack.sate()]
+        departures += [(p, "gave up") for p in pack.give_up()]
+        for predator, reason in departures:
             self.events.emit(
                 tick,
                 "PREDATOR_LEFT",
-                {"predator": predator.id, "at": [predator.x, predator.y], "kills": predator.kills},
+                {
+                    "predator": predator.id,
+                    "at": [predator.x, predator.y],
+                    "kills": predator.kills,
+                    "reason": reason,
+                },
             )
 
     # -------------------------------------------------------------- queen
@@ -713,6 +720,7 @@ class Simulation:
             "predators_alive": float(len(self.pack.alive())),
             "predators_killed": float(self.pack.killed_total),
             "predators_left": float(self.pack.left_total),
+            "predators_full": float(self.pack.full_total),
             "alarms_sent": float(self.alarms_sent),
             "queen_priority": float(PRIORITY_CODES[self.priority]) if self._queen else 0.0,
             "priority_compliance": self.priority_compliance() if self._queen else 0.0,
@@ -815,6 +823,8 @@ class Simulation:
                 for name, used in (
                     ("give_up_ticks", self.cfg.danger.give_up_ticks),
                     ("flee_avoid", self.cfg.danger.flee_avoid),
+                    ("sprint_interval", self.cfg.danger.sprint_interval),
+                    ("satiety_kills", self.cfg.danger.satiety_kills),
                 )
                 if not used
             }

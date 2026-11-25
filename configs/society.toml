@@ -1,5 +1,5 @@
 # Everything on: pheromone, signals, scouts and soldiers, predators, the queen.
-# The same settings as the 'queen on' condition of the re-run R2 (ADR 0015, PHASE2 5.5).
+# The same settings as the 'queen on' condition of the re-run R3 (ADR 0016, PHASE2 5.6).
 # Every tunable number in the simulation lives here - never hardcoded in Python.
 # This file must state EVERY field: a missing one is an error, not a default.
 
@@ -55,15 +55,17 @@ patrol_radius = 8            # soldiers stay within this distance of the nest
 [danger]                     # predators (ADR 0013)
 enabled = true
 first_spawn = 500            # tick of the first possible spawn
-spawn_interval = 600         # R2 calibration (ADR 0015); v1.2.0 used 300
-max_predators = 1            # R2; v1.2.0 used 3
+spawn_interval = 300         # R3 (ADR 0016)
+max_predators = 2            # R3 (ADR 0016)
 predator_health = 30.0
 soldier_damage = 5.0         # per soldier attack
-chase_radius = 4             # R2; v1.2.0 used 6
+chase_radius = 6             # R3 (ADR 0016)
 alarm_cooldown = 30          # ticks between one ant's DANGER calls
 avoid_radius = 8             # ants heed DANGER this close to the threat
-give_up_ticks = 100         # leave after this many ticks without a kill; 0 = never (ADR 0013 rev 2)
-flee_avoid = true           # fleeing ants keep out of a predator's reach (ADR 0013 rev 3)
+give_up_ticks = 50           # R3 (ADR 0016)
+flee_avoid = true            # R3 (ADR 0016)
+sprint_interval = 16         # R3 (ADR 0016)
+satiety_kills = 10           # R3 (ADR 0016)
 
 [queen]                      # colony priorities (ADR 0014)
 enabled = true

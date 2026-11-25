@@ -154,6 +154,12 @@ class DangerConfig(_Base):
     # Fleeing ants never step within one cell of the threat they flee (ADR 0013 rev 3).
     # False = v1.2.0: they run straight home, even past a predator at the door.
     flee_avoid: bool = False
+    # Every this many ticks each predator takes one extra step: speed 1 + 1/N (ADR 0013 rev 4).
+    # 0 = never: predators as fast as ants, as before.
+    sprint_interval: int = Field(default=0, ge=0)
+    # A predator that has caught this many ants is full and leaves (ADR 0013 rev 4).
+    # 0 = never full.
+    satiety_kills: int = Field(default=0, ge=0)
 
 
 class QueenConfig(_Base):

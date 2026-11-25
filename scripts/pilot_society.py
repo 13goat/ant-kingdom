@@ -52,16 +52,24 @@ PILOT_CONDITIONS = (
 #   chase {6,4} -> chose s600c4 for R2. The independent review then found the
 #   "entrance massacre": fleeing ants ran home through a predator at the door
 #   (78-94% of deaths within 1 cell of the nest). R2 was set aside unread.
-# Round 4: flee_avoid on (ADR 0013 rev 3). Ants now escape any predator they see,
-#   so pressure must rise: more predators, spawn every 300, chase 6 or 8.
-_R4 = {"flee_avoid": True, "give_up_ticks": 100, "spawn_interval": 300}
+# Round 4 (results/pilot4-summary.md): flee_avoid on -> equal-speed predators can barely
+#   catch workers (3-5 deaths without soldiers); 2/3/5 predators identical.
+# Round 5 (results/pilot5-summary.md): sprint {2,4} x satiety {5,10,20} -> every
+#   predator fills up: deaths = visits x satiety whatever the colony does.
+# Round 6: between rounds 4 and 5 - slower sprints, shorter give-up, satiety 10.
+_R6 = {
+    "flee_avoid": True,
+    "spawn_interval": 300,
+    "max_predators": 2,
+    "chase_radius": 6,
+    "satiety_kills": 10,
+}
 SETTINGS: dict[str, dict[str, Any]] = {
-    "p2c6": {**_R4, "max_predators": 2, "chase_radius": 6},
-    "p3c6": {**_R4, "max_predators": 3, "chase_radius": 6},
-    "p5c6": {**_R4, "max_predators": 5, "chase_radius": 6},
-    "p2c8": {**_R4, "max_predators": 2, "chase_radius": 8},
-    "p3c8": {**_R4, "max_predators": 3, "chase_radius": 8},
-    "p5c8": {**_R4, "max_predators": 5, "chase_radius": 8},
+    "sp4g50": {**_R6, "sprint_interval": 4, "give_up_ticks": 50},
+    "sp8g50": {**_R6, "sprint_interval": 8, "give_up_ticks": 50},
+    "sp8g100": {**_R6, "sprint_interval": 8, "give_up_ticks": 100},
+    "sp16g50": {**_R6, "sprint_interval": 16, "give_up_ticks": 50},
+    "sp16g100": {**_R6, "sprint_interval": 16, "give_up_ticks": 100},
 }
 
 
@@ -126,6 +134,10 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
         "population_end": final["population"],
         "predators_killed": final["predators_killed"],
         "predators_left": final["predators_left"],
+        "predators_full": final["predators_full"],
+        "full_share": final["predators_full"] / final["predators_left"]
+        if final["predators_left"]
+        else math.nan,
         "food_at_5k": food_5k,
         "last_predation_tick": float(last_death),
         "pred_per_1k_ticks": 1000 * pred / survived if survived else math.nan,
@@ -141,15 +153,15 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
 def analyse(rows: list[dict]) -> str:
     """One line per (setting, condition): survival, food and predation rates."""
     lines = [
-        "# Pilot round 4 — calibration with give-up and flee_avoid (EXPLORATORY, seeds 101-105)",
+        "# Pilot round 6 — sometimes full, sometimes giving up (EXPLORATORY, seeds 101-105)",
         "",
         "Target: most colonies alive at 10,000 ticks, predation deaths well above zero and",
         "well below the population (no floor, no ceiling).",
         "",
         "| setting | condition | alive@10k | food collected | pred. deaths | starv. deaths |"
         " pred/100k ant-ticks | half-food tick | near-nest share | top-predator share |"
-        " last kill tick | left |",
-        "|---|---|:-:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        " last kill tick | left | left full |",
+        "|---|---|:-:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for setting in SETTINGS:
         for condition in PILOT_CONDITIONS:
@@ -167,7 +179,7 @@ def analyse(rows: list[dict]) -> str:
                 f"{ms('deaths_predation')} | {ms('deaths_starvation')} | "
                 f"{ms('pred_per_100k_ant_ticks')} | {ms('ticks_to_half_food')} | "
                 f"{ms('near_nest_share')} | {ms('top_predator_share')} | "
-                f"{ms('last_predation_tick')} | {ms('predators_left')} |"
+                f"{ms('last_predation_tick')} | {ms('predators_left')} | {ms('full_share')} |"
             )
     lines += ["", "Settings:", ""]
     lines += [f"- `{k}`: {v}" for k, v in SETTINGS.items()]
@@ -188,7 +200,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticks", type=int, default=10_000)
     parser.add_argument("--workers", type=int, default=10)
-    parser.add_argument("--out", default="runs/pilot4")
+    parser.add_argument("--out", default="runs/pilot6")
     parser.add_argument("--settings", nargs="*", default=list(SETTINGS))
     parser.add_argument("--from-csv", action="store_true")
     args = parser.parse_args()

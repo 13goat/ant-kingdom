@@ -3,9 +3,11 @@
 Order inside one tick (the engine's PREDATORS phase, after ACT):
 
     1. spawn   on the spawn schedule, at a random walkable edge cell
-    2. move    chase the nearest ant within chase_radius, else wander
+    2. move    chase the nearest ant within chase_radius, else wander; every
+               sprint_interval ticks, a second step (ADR 0013 rev 4)
     3. kill    an ant sharing a predator's cell dies (lowest id first, one per predator)
-    4. leave   a predator that has caught nothing for give_up_ticks leaves the map
+    4. leave   a predator that has caught satiety_kills ants is full and leaves;
+               one that has caught nothing for give_up_ticks gives up and leaves
                (ADR 0013 rev 2: without it, a predator could besiege the nest forever)
 
 Rules that keep the experiment clean:
@@ -38,7 +40,8 @@ class PredatorPack:
         self.predators: list[Predator] = []
         self.next_id = 1
         self.killed_total = 0  # predators killed by soldiers
-        self.left_total = 0  # predators that gave up and left
+        self.left_total = 0  # predators that left: gave up or full
+        self.full_total = 0  # of those, the ones that left because they were full
         self.last_seen_tick: int | None = None  # last tick any ant saw a predator
         self._edges = self._edge_cells()
 
@@ -83,20 +86,31 @@ class PredatorPack:
         self.predators.append(predator)
         return predator
 
-    def move(self, ants: list[Ant], gen: Generator) -> None:
-        """Every living predator takes one step: chase if prey is near, else wander."""
+    def move(self, ants: list[Ant], gen: Generator, tick: int = 0) -> None:
+        """Every living predator steps: chase if prey is near, else wander.
+
+        On sprint ticks (every sprint_interval ticks) each takes two steps. Which
+        ticks sprint depends on the tick alone, and every step draws exactly two
+        numbers, so the random stream never depends on where ants are.
+        """
         radius = self.cfg.chase_radius
+        sprint = self.cfg.sprint_interval
+        steps = 2 if sprint and tick % sprint == 0 else 1
         for p in self.predators:
             if not p.alive:
                 continue
-            keep_roll, turn_roll = gen.random(), gen.random()  # always two draws
-            prey = self._nearest_prey(p, ants, radius)
-            target = self._chase_step(p, prey) if prey is not None else None
-            if target is None:
-                target = self._wander_step(p, keep_roll, turn_roll)
-            if target is not None:
-                p.dx, p.dy = target[0] - p.x, target[1] - p.y
-                p.x, p.y = target
+            for _ in range(steps):
+                self._step(p, ants, radius, gen)
+
+    def _step(self, p: Predator, ants: list[Ant], radius: int, gen: Generator) -> None:
+        keep_roll, turn_roll = gen.random(), gen.random()  # always two draws
+        prey = self._nearest_prey(p, ants, radius)
+        target = self._chase_step(p, prey) if prey is not None else None
+        if target is None:
+            target = self._wander_step(p, keep_roll, turn_roll)
+        if target is not None:
+            p.dx, p.dy = target[0] - p.x, target[1] - p.y
+            p.x, p.y = target
 
     def _nearest_prey(self, p: Predator, ants: list[Ant], radius: int) -> Ant | None:
         best: tuple[int, int] | None = None
@@ -151,6 +165,22 @@ class PredatorPack:
                     break
         return caught
 
+    def sate(self) -> list[Predator]:
+        """Predators that have caught satiety_kills ants are full and leave.
+
+        Run after kills, before give_up. No random numbers. Nothing when satiety_kills is 0.
+        """
+        full = self.cfg.satiety_kills
+        if not full:
+            return []
+        gone = [p for p in self.predators if p.alive and p.kills >= full]
+        for p in gone:
+            p.alive = False
+            p.left = True
+            self.left_total += 1
+            self.full_total += 1
+        return gone
+
     def give_up(self) -> list[Predator]:
         """Age every predator's hunt by one tick; those idle for give_up_ticks leave.
 
@@ -194,6 +224,9 @@ class PredatorPack:
         if self.cfg.give_up_ticks:  # rev 2 state; absent when off so v1.2.0 hashes hold
             parts.append(f"left:{self.left_total}")
             parts += [f"{p.id}|idle:{p.idle_ticks}|left:{p.left}" for p in self.predators]
+        if self.cfg.satiety_kills:  # rev 4 state, likewise only when used
+            parts.append(f"full:{self.full_total};left:{self.left_total}")
+            parts += [f"{p.id}|left:{p.left}" for p in self.predators]
         return "\n".join(parts).encode()
 
     def to_dict(self) -> dict[str, Any]:
@@ -203,6 +236,7 @@ class PredatorPack:
             "next_id": self.next_id,
             "killed_total": self.killed_total,
             "left_total": self.left_total,
+            "full_total": self.full_total,
             "last_seen_tick": self.last_seen_tick,
         }
 
@@ -212,4 +246,5 @@ class PredatorPack:
         self.next_id = data["next_id"]
         self.killed_total = data["killed_total"]
         self.left_total = data.get("left_total", 0)  # absent in v1.2.0 snapshots
+        self.full_total = data.get("full_total", 0)  # absent before rev 4
         self.last_seen_tick = data["last_seen_tick"]

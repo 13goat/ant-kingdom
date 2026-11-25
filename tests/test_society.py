@@ -363,6 +363,82 @@ def test_v120_predator_snapshot_loads_with_defaults() -> None:
     assert pack.alive()[0].idle_ticks == 0 and not pack.alive()[0].left
 
 
+# ------------------------------------- sprint and satiety (ADR 0013 rev 4)
+
+
+def test_predators_sprint_on_schedule_with_two_draws_per_step() -> None:
+    """Two steps on sprint ticks, one otherwise; draws depend on the tick alone."""
+    for prey in ([], [_ant(1, 0, 9)]):
+        pack = PredatorPack(DangerConfig(enabled=True, sprint_interval=3), _world())
+        pack.spawn_if_due(500, Generator(PCG64(0)))
+        p = pack.alive()[0]
+        p.x, p.y = 0, 0
+        gen = Generator(PCG64(4))
+        reference = Generator(PCG64(4))
+        for tick in (1, 2, 3):
+            before = (p.x, p.y)
+            pack.move(prey, gen, tick)
+            steps = 2 if tick == 3 else 1
+            reference.random(2 * steps)
+            moved = abs(p.x - before[0]) + abs(p.y - before[1])
+            assert moved <= steps
+            if prey:  # chasing in the open: every step counts
+                assert moved == steps, f"tick {tick}"
+        assert gen.random() == reference.random()
+
+
+def test_a_full_predator_leaves() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, satiety_kills=2), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    p.x, p.y = 1, 1
+    assert pack.victims([_ant(3, 1, 1)])
+    assert pack.sate() == []  # one meal: still hungry
+    assert pack.victims([_ant(4, 1, 1)])
+    assert pack.sate() == [p]
+    assert not p.alive and p.left
+    assert pack.full_total == 1 and pack.left_total == 1 and pack.killed_total == 0
+
+
+def test_satiety_off_never_fills_up() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    p.x, p.y = 1, 1
+    for i in range(50):
+        pack.victims([_ant(100 + i, 1, 1)])
+        assert pack.sate() == []
+    assert p.alive and p.kills == 50
+
+
+def test_rev4_save_resume_equals_straight_run_and_logs_reasons() -> None:
+    """Sprints, satiety, give-up and keeping clear together survive save/load."""
+    danger = {
+        **ALL_ON["danger"],
+        "give_up_ticks": 60,
+        "flee_avoid": True,
+        "sprint_interval": 2,
+        "satiety_kills": 2,
+        "spawn_interval": 50,
+    }
+    cfg = make_config(**{**ALL_ON, "danger": danger})
+    events = ListEventSink()
+    straight = Simulation(cfg, events=events)
+    straight.run(500)
+    reasons = [e[2]["reason"] for e in events.events if e[1] == "PREDATOR_LEFT"]
+    assert "full" in reasons, reasons
+    sample = straight.sample()
+    assert sample["predators_full"] == reasons.count("full") == straight.pack.full_total
+    assert sample["predators_left"] == len(reasons)
+
+    half = Simulation(cfg)
+    half.run(237)
+    resumed = Simulation.from_state(json.loads(json.dumps(half.to_state())))
+    assert resumed.state_hash() == half.state_hash()
+    resumed.run(500 - 237)
+    assert resumed.state_hash() == straight.state_hash()
+
+
 # ----------------------------------------- keeping clear (ADR 0013 rev 3)
 
 

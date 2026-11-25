@@ -118,3 +118,25 @@ so they explored straight out into the predator at the door.
 **Effect (pilot seeds 121–125, R2 predator settings):** deaths within one cell of the nest fell from
 55–94% to 0 in all 20 runs — and total predation fell to 0–18 per run (a floor), because an ant that sees its
 predator can now always get away. Predator pressure therefore has to be recalibrated (pilot round 4).
+
+## Revision 4 — faster predators with satiety (pilot round 4, 2026-11-25)
+
+**Problem: no tunable threat.** Once fleeing worked (rev 3), predators as fast as ants could almost never catch
+a worker that had seen them: without soldiers only 3–5 of 200 died in 10,000 ticks (pilot round 4). Most of the
+dead were soldiers walking *towards* predators. 2, 3 and 5 predators gave identical results, because give-up
+(100) is shorter than the spawn interval (300), so at most one predator is ever present.
+
+**Owner's decisions (2026-11-25):** predators are faster than ants; and (the owner's own addition) predators
+have **satiety**, so a predator does not hunt until the nest is empty.
+
+**Change.**
+1. `danger.sprint_interval` (0 = never): on every tick divisible by it, each predator takes a second step —
+   speed 1 + 1/N. Each step draws exactly two random numbers, and which ticks sprint depends on the tick alone,
+   so the random stream still never depends on where ants are. Fleeing ants still assume one step (rev 3), so
+   a sprinting predator can catch an ant that kept only two cells away — escape is now likely, not certain.
+2. `danger.satiety_kills` (0 = never): a predator that has caught this many ants is full and leaves after the
+   kill phase (`PREDATOR_LEFT` with `reason: "full"`; metric `predators_full`; `left_total` counts both
+   reasons). Damage per visit is therefore at most `satiety_kills`; visits are set by `spawn_interval`.
+3. Both default to 0 and stay out of the state hash when 0: v1.2.0, R2 and rev 3 runs reproduce (pinned hashes
+   pass). While adding (2), a misplaced line once moved the give-up counters out of the hash — the pinned R2
+   hash test failed at once, and the fingerprint was corrected.
