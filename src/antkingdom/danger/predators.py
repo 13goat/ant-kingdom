@@ -82,6 +82,8 @@ class PredatorPack:
             return None
         x, y = self._edges[int(gen.integers(len(self._edges)))]
         predator = Predator(id=self.next_id, x=x, y=y, health=cfg.predator_health)
+        if cfg.handling_ticks:
+            predator.busy = 1  # rev 6: the spawn tick is spent entering the map
         self.next_id += 1
         self.predators.append(predator)
         return predator
@@ -110,6 +112,8 @@ class PredatorPack:
 
     def _step(self, p: Predator, ants: list[Ant], radius: int, gen: Generator, hold: bool) -> None:
         keep_roll, turn_roll = gen.random(), gen.random()  # always two draws
+        if p.busy:
+            return  # eating or just arrived (rev 6)
         if hold and any(
             a.alive and (a.x, a.y) == (p.x, p.y) and not self.world.is_nest(a.x, a.y) for a in ants
         ):
@@ -164,7 +168,7 @@ class PredatorPack:
         caught: list[tuple[Predator, Ant]] = []
         taken: set[int] = set()
         for p in self.predators:
-            if not p.alive:
+            if not p.alive or p.busy:
                 continue
             for ant in ants:  # id order
                 if ant.alive and ant.id not in taken and (ant.x, ant.y) == (p.x, p.y):
@@ -172,8 +176,18 @@ class PredatorPack:
                     taken.add(ant.id)
                     p.kills += 1
                     p.idle_ticks = 0
+                    if self.cfg.handling_ticks:
+                        # Busy for the next handling_ticks ticks (tick_busy runs at the
+                        # start of each PREDATORS phase, so +1 covers this one).
+                        p.busy = self.cfg.handling_ticks + 1
                     break
         return caught
+
+    def tick_busy(self) -> None:
+        """Start of the PREDATORS phase: one tick less of eating or entering."""
+        for p in self.predators:
+            if p.alive and p.busy:
+                p.busy -= 1
 
     def sate(self) -> list[Predator]:
         """Predators that have caught satiety_kills ants are full and leave.
@@ -234,6 +248,8 @@ class PredatorPack:
         if self.cfg.give_up_ticks:  # rev 2 state; absent when off so v1.2.0 hashes hold
             parts.append(f"left:{self.left_total}")
             parts += [f"{p.id}|idle:{p.idle_ticks}|left:{p.left}" for p in self.predators]
+        if self.cfg.handling_ticks:  # rev 6 state, likewise only when used
+            parts += [f"{p.id}|busy:{p.busy}" for p in self.predators]
         if self.cfg.satiety_kills:  # rev 4 state, likewise only when used
             parts.append(f"full:{self.full_total};left:{self.left_total}")
             parts += [f"{p.id}|left:{p.left}" for p in self.predators]

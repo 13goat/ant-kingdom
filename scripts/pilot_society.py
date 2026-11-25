@@ -59,19 +59,23 @@ PILOT_CONDITIONS = (
 # Round 6 (results/pilot6-summary.md): chose sp16g50 for R3. The independent review of
 #   R3 then found a sprint overshoot and single-file deaths of stacked ants; R3 was
 #   sealed unread and both were fixed (ADR 0013 rev 5).
-# Round 7: re-check the calibration around sp16g50 with the fixes.
-_R7 = {
+# Round 7 (results/pilot7-summary.md): sp16g50 kept for R4. The R4 review found a
+#   freeze bug (rev 5c) and chain kills of stacked ants; R4 sealed unread.
+# Round 8: rev 6 - no stale-spot avoidance, handling time after a kill, a spawn tick
+#   spent entering. Handling slows killing, so re-calibrate.
+_R8 = {
     "flee_avoid": True,
     "spawn_interval": 300,
     "max_predators": 2,
     "chase_radius": 6,
     "satiety_kills": 10,
+    "give_up_ticks": 50,
 }
 SETTINGS: dict[str, dict[str, Any]] = {
-    "sp16g50": {**_R7, "sprint_interval": 16, "give_up_ticks": 50},
-    "sp8g50": {**_R7, "sprint_interval": 8, "give_up_ticks": 50},
-    "sp16g100": {**_R7, "sprint_interval": 16, "give_up_ticks": 100},
-    "sp32g50": {**_R7, "sprint_interval": 32, "give_up_ticks": 50},
+    "sp16h2": {**_R8, "sprint_interval": 16, "handling_ticks": 2},
+    "sp16h4": {**_R8, "sprint_interval": 16, "handling_ticks": 4},
+    "sp8h2": {**_R8, "sprint_interval": 8, "handling_ticks": 2},
+    "sp8h4": {**_R8, "sprint_interval": 8, "handling_ticks": 4},
 }
 
 
@@ -168,7 +172,7 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
 def analyse(rows: list[dict]) -> str:
     """One line per (setting, condition): survival, food and predation rates."""
     lines = [
-        "# Pilot round 7 — calibration re-check after the rev 5 fixes (EXPLORATORY, seeds 101-105)",
+        "# Pilot round 8 — calibration with handling time (rev 6) (EXPLORATORY, seeds 101-105)",
         "",
         "Target: most colonies alive at 10,000 ticks, predation deaths well above zero and",
         "well below the population (no floor, no ceiling).",
@@ -216,7 +220,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticks", type=int, default=10_000)
     parser.add_argument("--workers", type=int, default=10)
-    parser.add_argument("--out", default="runs/pilot7")
+    parser.add_argument("--out", default="runs/pilot8")
     parser.add_argument("--settings", nargs="*", default=list(SETTINGS))
     parser.add_argument("--from-csv", action="store_true")
     args = parser.parse_args()

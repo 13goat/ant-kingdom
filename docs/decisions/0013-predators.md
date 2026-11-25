@@ -164,3 +164,33 @@ hashes pass). Each has an engine- or pack-level regression test that **fails on 
 (checked by stashing `src/`). Docstrings corrected: ants do not know the sprint schedule, so a "safe" cell at
 Manhattan distance 2 can be reached on a sprint tick (escape likely, not certain); within a tick the draws never
 depend on ant positions, but the number of predators alive does.
+
+**Note added in rev 6 (review of R4, finding 6).** The rev 5 "hold on prey" rule is switched on by `flee_avoid`
+*or* sprints, so runs with `flee_avoid` on and no sprints also changed — rev 4's "rev 3 runs reproduce" holds only
+up to rev 5. No rev 3 hash was pinned or published.
+
+## Revision 6 — simpler fixes, and an audit before any run (review of R4, 2026-11-25)
+
+R4 was sealed unread (ADR 0017, Outcome). Its review found **a bug introduced by rev 5(c)**: a warned ant kept
+clear of a stale danger spot lying on its way home and stood still — up to 9,005 ticks, 5–19 ants per run
+(confirmed: 400 ticks frozen at full energy with no predator on the map). It also found that rev 5(b) was
+incomplete: stacked survivors scattered, but every neighbour was still in reach, so they were eaten on the
+following ticks (19–36% of kills). And 3–4% of kills happened on the tick a predator appeared.
+
+**Owner's decision (2026-11-25):** fix, and make the model pass an audit on seeds 101+ **before** the next
+pre-registration (until now each run was reviewed only after it ran; three were sealed in a row).
+
+**Change — chosen to be as simple as possible:**
+1. **Rule D2b no longer avoids anything**, and rev 5(c) is reverted (a warned ant's call target is its goal again).
+   Only a predator the ant can actually see makes it keep clear. Regression test: a warned ant whose way home passes
+   the old spot reaches the nest (fails on the R4 code).
+2. **Handling time** (`danger.handling_ticks`, 0 = off): after a kill a predator eats for that many ticks — no
+   moving, no catching (Holling's handling time). Stacked survivors get a head start.
+3. With handling on, a **new predator spends its spawn tick entering** the map (no move, no catch).
+4. A busy predator still draws two numbers per step. Busy counters are in snapshots, and in the hash only when
+   handling is on. `handling_ticks = 0` keeps every earlier run (pinned hashes pass).
+
+**Audit gate.** `scripts/audit_predation.py` classifies every predation death on seeds 101+ — near the nest,
+stacked, chain, spawn tick, sprint tick, unseen, soldier — and measures frozen ants. A configuration is
+pre-registered only after this audit, and an independent reviewer's own audit, find no artifact carrying a
+meaningful share of deaths.

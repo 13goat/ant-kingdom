@@ -54,3 +54,18 @@ Script: `scripts/experiment_society_r4.py`.
 3. If a mechanism bug is found: stop, decide on a fix before reading any result, rerun once, and disclose.
 4. Report R4 beside v1.2.0. Then unseal R2 and R3 and report them as disclosed side notes.
 5. Never touch the pinned hashes: Phase 1 parity, v1.2.1, and R2 with `flee_avoid` off.
+
+## Outcome — R4 sealed unread (2026-11-25)
+
+R4 ran once at `6e03c79`. The independent review (in parallel, results unread) found two high-severity problems:
+(1) **a bug introduced by rev 5(c)** — a warned ant keeps clear of a stale danger spot that lies on its way home
+and stands still, sometimes for thousands of ticks (confirmed: 400 ticks frozen at full energy with no predator on
+the map); (2) **rev 5(b) is incomplete** — stacked survivors scatter, but every neighbour is still in reach, so the
+predator eats them on the following ticks (19–36% of kills, varying by condition). Also: kills on a predator's spawn
+tick (3–4%). Files moved unread to `runs/society_r4_UNREAD/`; SHA-256 at the decision:
+
+| file | SHA-256 |
+|---|---|
+| runs.csv | `45d1a69ad2b2ca67fe32f5aacecf67d6145d77e93c3ad91f441075bf49485d00` |
+| summary.md | `ca507f11e07724d2c0869dd730b1f76cec5e6374a029a74d6fbd28b713a51a3f` |
+| stdout.txt | `c3f7bdc46538e4c7ad0410654b851e70fb75b5ab1e73f000c5edd75d23321504` |

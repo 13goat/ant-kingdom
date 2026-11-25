@@ -409,7 +409,9 @@ class RuleBasedPolicy:
                 Action.MOVE_TO,
                 Task.RETURNING,
                 goal=obs.home,
-                avoid=obs.call_target,
+                # No `avoid` here (ADR 0013 rev 6): the warned-of spot is stale by now, and
+                # keeping clear of it froze ants whose way home passed it. A predator the
+                # ant can actually see still names itself through `decide`.
                 reasons=(("still heading home after a DANGER warning",) if explain else ()),
             )
 

@@ -447,8 +447,9 @@ def test_fleeing_and_warned_ants_name_the_threat() -> None:
     assert fled.alarm == (7, 5) and fled.avoid == (7, 5)
     warned = POLICY.decide(_obs(inbox=(_msg(MessageKind.DANGER, (9, 9)),)))
     assert warned.goal == (15, 15) and warned.avoid == (9, 9)
-    still = POLICY.decide(_obs(call_kind=MessageKind.DANGER, call_target=(8, 8)))
-    assert still.avoid == (8, 8)
+    # D2b (on the way home later): no stale spot to avoid (rev 6) - see the freeze test
+    still = POLICY.decide(_obs(call_kind=MessageKind.DANGER, call_target=(15, 15)))
+    assert still.goal == (15, 15) and still.avoid is None
 
 
 def test_an_ant_leaving_the_nest_names_a_predator_in_sight() -> None:
@@ -532,18 +533,71 @@ def test_ants_stacked_on_a_predator_scatter() -> None:
     assert len(picks) == 4  # four ants, four directions
 
 
-def test_a_warned_ant_remembers_the_danger_spot_not_its_home() -> None:
-    """Review of R3: D2b's 'avoid' was the ant's own home, a no-op. Engine-driven."""
-    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 60, "flee_avoid": True}}
+def test_a_warned_ant_whose_way_home_passes_the_danger_spot_gets_home() -> None:
+    """Review of R4: with rev 5(c) a warned ant kept clear of a stale danger spot on its
+    way home and stood still for thousands of ticks. Engine-driven; no predator exists."""
+    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "flee_avoid": True, "first_spawn": 10_000}}
     sim = Simulation(make_config(**on))
-    seen = 0
-    for _ in range(600):
+    hx, hy = sim.colony.queen.x, sim.colony.queen.y
+    ant = next(a for a in sim.colony.workers if a.alive and a.role is Role.WORKER)
+    start = next(
+        (hx, hy - d)
+        for d in range(6, 12)
+        if all(sim.world.is_walkable(hx, hy - k) for k in range(d + 1))
+    )
+    ant.x, ant.y = start
+    ant.call_kind, ant.call_target = int(MessageKind.DANGER), (hx, hy - 2)  # spot in between
+    for _ in range(60):
         sim.step()
-        for a in sim.colony.workers:
-            if a.alive and a.role is not Role.SOLDIER and a.call_kind == int(MessageKind.DANGER):
-                seen += 1
-                assert a.call_target is not None and a.call_target != a.home
-    assert seen, "no warned ant in 600 ticks"
+        if sim.world.is_nest(ant.x, ant.y):
+            break
+    assert sim.world.is_nest(ant.x, ant.y), f"stuck at {(ant.x, ant.y)}"
+
+
+# ---------------------------------- handling time, entering (ADR 0013 rev 6)
+
+
+def test_a_predator_eats_for_handling_ticks_then_hunts_again() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, handling_ticks=2), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    pack.tick_busy()  # the tick after it entered
+    p.x, p.y = 1, 1
+    first, second = _ant(1, 1, 1), _ant(2, 1, 1)  # stacked
+    assert [a.id for _, a in pack.victims([first, second])] == [1]
+    first.alive = False
+    gen = Generator(PCG64(3))
+    for _ in range(2):  # eating: no move, no catch, even with prey on its cell
+        pack.tick_busy()
+        pack.move([second], gen)
+        assert (p.x, p.y) == (1, 1)
+        assert pack.victims([second]) == []
+    pack.tick_busy()  # done eating
+    assert [a.id for _, a in pack.victims([second])] == [2]
+
+
+def test_a_new_predator_spends_its_first_tick_entering() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, handling_ticks=3), _world())
+    gen = Generator(PCG64(0))
+    p = pack.spawn_if_due(500, gen)
+    assert p is not None
+    prey = [_ant(1, p.x, p.y)]  # right where it appears
+    before = (p.x, p.y)
+    pack.move(prey, gen)
+    assert (p.x, p.y) == before and pack.victims(prey) == []
+    pack.tick_busy()  # next tick: hunting
+    assert pack.victims(prey)
+
+
+def test_busy_predators_still_draw_two_numbers_per_step() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, handling_ticks=5, sprint_interval=2), _world())
+    gen = Generator(PCG64(7))
+    pack.spawn_if_due(500, gen)
+    reference = Generator(PCG64(7))
+    reference.integers(len(pack._edges))
+    pack.move([], gen, tick=2)  # busy entering, sprint tick: 2 steps x 2 draws
+    reference.random(4)
+    assert gen.random() == reference.random()
 
 
 # ======================================================= whole simulation

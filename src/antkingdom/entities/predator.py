@@ -20,6 +20,7 @@ class Predator:
     kills: int = 0
     idle_ticks: int = 0  # ticks since its last kill (or spawn); see give_up_ticks
     left: bool = False  # gave up and left the map (alive is then False too)
+    busy: int = 0  # ticks left eating or entering (handling_ticks); no move, no catch
 
     def to_dict(self) -> dict[str, Any]:
         """Snapshot form."""
@@ -34,6 +35,7 @@ class Predator:
             "kills": self.kills,
             "idle_ticks": self.idle_ticks,
             "left": self.left,
+            "busy": self.busy,
         }
 
     @classmethod

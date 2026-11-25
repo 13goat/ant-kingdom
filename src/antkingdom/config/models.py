@@ -160,6 +160,9 @@ class DangerConfig(_Base):
     # A predator that has caught this many ants is full and leaves (ADR 0013 rev 4).
     # 0 = never full.
     satiety_kills: int = Field(default=0, ge=0)
+    # After a kill a predator eats for this many ticks: no moving, no catching. With it on,
+    # a predator also spends its spawn tick entering the map (ADR 0013 rev 6). 0 = off.
+    handling_ticks: int = Field(default=0, ge=0)
 
 
 class QueenConfig(_Base):

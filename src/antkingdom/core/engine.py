@@ -424,18 +424,7 @@ class Simulation:
         """
         heard = decision.heeded
         if heard is not None and heard.kind in CALL_KINDS and decision.goal is not None:
-            target = decision.goal
-            if (
-                self._flee_avoid
-                and heard.kind is MessageKind.DANGER
-                and ant.role is not Role.SOLDIER
-                and decision.avoid is not None
-            ):
-                # rev 5: a warned ant remembers the danger spot (to keep clear of it
-                # on later ticks, rule D2b); its goal is always home, so nothing
-                # else reads this target. Before, it remembered home itself.
-                target = decision.avoid
-            ant.call_kind, ant.call_target = int(heard.kind), target
+            ant.call_kind, ant.call_target = int(heard.kind), decision.goal
         if decision.clear_call:
             ant.call_kind = ant.call_target = None
             return
@@ -525,6 +514,7 @@ class Simulation:
     def _predators(self) -> None:
         """PREDATORS phase (between ACT and WORLD): spawn, move, kill."""
         pack, colony, gen, tick = self.pack, self.colony, self.rng.gen, self._tick
+        pack.tick_busy()
         spawned = pack.spawn_if_due(tick, gen)
         if spawned is not None:
             self.events.emit(
@@ -841,6 +831,7 @@ class Simulation:
                     ("flee_avoid", self.cfg.danger.flee_avoid),
                     ("sprint_interval", self.cfg.danger.sprint_interval),
                     ("satiety_kills", self.cfg.danger.satiety_kills),
+                    ("handling_ticks", self.cfg.danger.handling_ticks),
                 )
                 if not used
             }
