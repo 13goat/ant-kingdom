@@ -194,3 +194,40 @@ pre-registration (until now each run was reviewed only after it ran; three were 
 stacked, chain, spawn tick, sprint tick, unseen, soldier — and measures frozen ants. A configuration is
 pre-registered only after this audit, and an independent reviewer's own audit, find no artifact carrying a
 meaningful share of deaths.
+
+**Correction to rev 6 item 4 (gate review).** "`handling_ticks = 0` keeps every earlier run" is true of handling
+alone, but rev 6 *as a whole* changes R4-type runs: the D2b revert changes any `flee_avoid` run that has warned
+ants. Checked by the gate reviewer: a c64bc0b worktree with only the D2b revert applied hashes identically to
+6dcdfd8. Runs without `flee_avoid` (v1.2.0, R2) are unchanged.
+
+## Revision 7 — soldiers hold their ground (audit gate before R5, 2026-11-25)
+
+**The gate worked as intended:** an independent reviewer audited the candidate model on seeds 111–130 *before*
+any pre-registration and returned **FAIL** on one finding — with no experiment run to seal.
+
+**Problem: a soldier that closes the last gap dies without a blow.** A soldier may ATTACK only a predator already
+next to it when it looks (SENSE). A soldier two steps away therefore stepped next to the predator in ACT; in the
+PREDATORS phase that predator — whose nearest prey was now the soldier — stepped onto it and killed it. 658 of
+687 such deaths began at Manhattan distance exactly 2; they were 13–18% of all deaths in every condition with
+soldiers, and whether a soldier got to fight was decided by the parity of the distance, not by anything modelled.
+It bears directly on H5.
+
+**Owner's decision (2026-11-25):** soldiers hold their ground and let the predator come.
+
+**Change.** `danger.soldier_hold` (false = before): a soldier with a predator at Manhattan distance exactly 2 holds
+(an ATTACK that strikes nothing this tick) instead of stepping in. The predator, closing in, ends next to it; the
+soldier strikes first on the next tick. One soldier still cannot kill a predator alone (6 blows at 5 damage);
+what changes is that it lands a blow at all. Off = earlier runs unchanged (config field outside the hash when
+false). Tests: the policy rule, and an engine test in which a soldier two steps from a predator lands a blow only
+with the rule on.
+
+**Disclosed design properties (from the gate review; not bugs):**
+1. The flee goal is always home: when the predator is between the ant and the nest, the chase is far more often
+   fatal (30% vs 5% of chase episodes spanning a sprint), and keep-clear keeps the ant at the minimum distance 2.
+2. Predation is essentially "a chase lasting through a sprint tick": 99% of non-soldier deaths fall on sprint
+   ticks; chases spanning no sprint almost never end in death (2 of 3,510).
+3. 66–73% of deaths come after tick ~4,000, when the food is gone and ants explore an empty map.
+4. With handling on, soldiers striking an eating predator are caught on its first active tick — 10–15% of deaths
+   in soldier conditions.
+5. Predators spawn on edges, so 8–13% of deaths are within one cell of the map edge; 5 of ~7,000 edge spawn cells
+   are sealed (a predator there gives up after 50 ticks; harmless, not fixed to keep spawn draws unchanged).

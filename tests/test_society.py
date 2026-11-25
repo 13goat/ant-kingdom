@@ -600,6 +600,63 @@ def test_busy_predators_still_draw_two_numbers_per_step() -> None:
     assert gen.random() == reference.random()
 
 
+# ------------------------------------------ soldiers hold (ADR 0013 rev 7)
+
+HOLD = RuleBasedPolicy(
+    ColonyConfig(),
+    roles=RolesConfig(patrol_radius=8),
+    danger=DangerConfig(avoid_radius=8, soldier_hold=True),
+)
+
+
+def test_a_soldier_two_steps_away_holds_and_lets_the_predator_come() -> None:
+    for predator in ((7, 5), (6, 6)):  # straight and diagonal, both Manhattan 2
+        held = HOLD.decide(_obs(role=Role.SOLDIER, predator=predator))
+        assert held.action is Action.ATTACK and held.task is Task.FIGHTING
+    # farther away: closes in; adjacent: strikes; with the rule off: closes in at 2 as well
+    assert HOLD.decide(_obs(role=Role.SOLDIER, predator=(8, 5))).action is Action.MOVE_TO
+    assert HOLD.decide(_obs(role=Role.SOLDIER, predator=(6, 5))).action is Action.ATTACK
+    assert POLICY.decide(_obs(role=Role.SOLDIER, predator=(7, 5))).action is Action.MOVE_TO
+
+
+def test_a_holding_soldier_strikes_before_the_predator_reaches_it() -> None:
+    """Gate review of R5: a soldier stepping in from two away died without a blow.
+    Engine-driven: soldier and predator two apart, no sprints; the soldier must land
+    the first blow."""
+    for hold in (False, True):
+        danger = {"enabled": True, "first_spawn": 10_000, "soldier_hold": hold, "flee_avoid": True}
+        sim = Simulation(make_config(roles={"soldier_ratio": 0.2}, danger=danger))
+        soldier = next(a for a in sim.colony.workers if a.role is Role.SOLDIER)
+        others = [a for a in sim.colony.workers if a is not soldier]
+        for a in others:  # keep the scene to two actors
+            a.alive = False
+        w = sim.world
+        spot = next(
+            (cx, cy)
+            for cy in range(3, w.height - 3)
+            for cx in range(3, w.width - 3)
+            if all(
+                w.is_walkable(cx + i, cy + j) and not w.is_nest(cx + i, cy + j)
+                for i in range(-1, 4)
+                for j in range(-1, 2)
+            )
+        )
+        soldier.x, soldier.y = spot
+        soldier.energy = 100.0
+        pred = sim.pack.spawn_if_due(sim.cfg.danger.first_spawn, sim.rng.gen)
+        assert pred is not None
+        pred.x, pred.y = spot[0] + 2, spot[1]
+        health = pred.health
+        for _ in range(3):
+            sim.step()
+            if not soldier.alive or pred.health < health:
+                break
+        # One soldier cannot kill a predator alone (6 blows); what matters is whether
+        # it lands a blow at all before being caught.
+        landed = pred.health < health
+        assert landed is hold, f"hold={hold}: soldier alive {soldier.alive}, hp {pred.health}"
+
+
 # ======================================================= whole simulation
 
 

@@ -163,6 +163,9 @@ class DangerConfig(_Base):
     # After a kill a predator eats for this many ticks: no moving, no catching. With it on,
     # a predator also spends its spawn tick entering the map (ADR 0013 rev 6). 0 = off.
     handling_ticks: int = Field(default=0, ge=0)
+    # A soldier two steps from a predator holds its ground and lets it come, so it strikes
+    # first instead of stepping in and being caught before its blow (ADR 0013 rev 7).
+    soldier_hold: bool = False
 
 
 class QueenConfig(_Base):

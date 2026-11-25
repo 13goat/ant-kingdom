@@ -832,6 +832,7 @@ class Simulation:
                     ("sprint_interval", self.cfg.danger.sprint_interval),
                     ("satiety_kills", self.cfg.danger.satiety_kills),
                     ("handling_ticks", self.cfg.danger.handling_ticks),
+                    ("soldier_hold", self.cfg.danger.soldier_hold),
                 )
                 if not used
             }

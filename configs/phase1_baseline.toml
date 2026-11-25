@@ -67,6 +67,7 @@ flee_avoid = false          # fleeing ants keep out of a predator's reach (ADR 0
 sprint_interval = 0         # every N ticks predators take an extra step; 0 = never (ADR 0013 rev 4)
 satiety_kills = 0           # a predator that has caught this many leaves, full; 0 = never (ADR 0013 rev 4)
 handling_ticks = 0           # after a kill a predator eats this many ticks; 0 = off (ADR 0013 rev 6)
+soldier_hold = false         # a soldier two steps from a predator waits for it (ADR 0013 rev 7)
 
 [queen]                      # colony priorities (ADR 0014)
 enabled = false

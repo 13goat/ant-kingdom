@@ -69,6 +69,7 @@ class RuleBasedPolicy:
         self._scout_radius = roles.scout_perception_radius
         self._patrol_radius = roles.patrol_radius
         self._avoid_radius = danger.avoid_radius if danger is not None else 0
+        self._soldier_hold = danger.soldier_hold if danger is not None else False
 
     def decide(self, obs: Observation, explain: bool = False) -> Decision:
         """Pick this tick's action for one ant.
@@ -522,6 +523,19 @@ class RuleBasedPolicy:
                     call_for_help=obs.predator,
                     reasons=(
                         (f"predator adjacent at {obs.predator}", "attacking, calling for help")
+                        if explain
+                        else ()
+                    ),
+                )
+            if self._soldier_hold and abs(px - obs.x) + abs(py - obs.y) == 2:
+                # rev 7: stepping next to it now would let it move onto this soldier
+                # before the soldier's first blow; wait and let it come.
+                return Decision(
+                    Action.ATTACK,  # strikes nothing this tick: holds its ground
+                    Task.FIGHTING,
+                    goal=obs.predator,
+                    reasons=(
+                        (f"predator two steps away at {obs.predator}", "holding, ready to strike")
                         if explain
                         else ()
                     ),

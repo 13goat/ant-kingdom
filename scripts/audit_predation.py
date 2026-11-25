@@ -10,12 +10,16 @@ For every predation death it records, from the state at the START of the tick:
     near_nest     within 2 cells (Chebyshev) of the nest centre     (entrance massacre)
     stacked       the victim began the tick on its killer's cell    (stacked survivors)
     chain         the same predator also killed on the tick before  (eaten in single file)
+    after_meal    the killer's previous kill was handling_ticks+1 ticks before (first
+                  tick after eating)                                 (gate review R5, #5)
+    closing_in    a soldier that began two steps from its killer, killed on an ordinary
+                  tick                                               (gate review R5, #1)
     spawn_tick    the killer appeared this tick                     (unseen arrival)
     sprint_tick   the kill fell on a sprint tick
-    unseen        the killer was beyond the victim's sight at tick start
+    unseen        the killer was beyond the victim's sight at tick start (scouts see farther)
     soldier       the victim was a soldier
 and for the colony:
-    frozen        longest run of ticks an awake, off-nest, non-soldier ant did not move
+    frozen        longest run of ticks an awake, off-nest ant (any role) did not move
     frozen_ants   ants that stood still >= 300 ticks while awake and off the nest
 
 Usage:
@@ -52,6 +56,7 @@ CONFIGS: dict[str, dict[str, Any]] = {
         "sprint_interval": 16,
         "satiety_kills": 10,
         "handling_ticks": 2,
+        "soldier_hold": True,
         "chase_radius": 6,
         "predator_health": 30.0,
         "soldier_damage": 5.0,
@@ -59,7 +64,17 @@ CONFIGS: dict[str, dict[str, Any]] = {
         "avoid_radius": 8,
     },
 }
-FLAGS = ("near_nest", "stacked", "chain", "spawn_tick", "sprint_tick", "unseen", "soldier")
+FLAGS = (
+    "near_nest",
+    "stacked",
+    "chain",
+    "after_meal",
+    "closing_in",
+    "spawn_tick",
+    "sprint_tick",
+    "unseen",
+    "soldier",
+)
 
 
 def build(config: str, condition: str, seed: int) -> SimulationConfig:
@@ -76,6 +91,8 @@ def audit_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
     events = ListEventSink(capacity=10**7)
     sim = Simulation(build(config, condition, seed), events=events)
     sight = sim.cfg.colony.perception_radius
+    scout_sight = sim.cfg.roles.scout_perception_radius
+    meal = sim.cfg.danger.handling_ticks + 1
     sprint = sim.cfg.danger.sprint_interval
     hx, hy = sim.colony.queen.x, sim.colony.queen.y
     counts = dict.fromkeys(FLAGS, 0)
@@ -104,13 +121,21 @@ def audit_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
             killer, victim = data["predator"], data["ant"]
             vx, vy = ants[victim]
             k = preds.get(killer)
+            seen_from = scout_sight if roles[victim] is Role.SCOUT else sight
+            sprint_now = bool(sprint) and tick % sprint == 0
             flags = {
                 "near_nest": max(abs(vx - hx), abs(vy - hy)) <= 2,
                 "stacked": k == (vx, vy),
                 "chain": last_kill.get(killer) == tick - 1,
+                "after_meal": sim.cfg.danger.handling_ticks > 0
+                and last_kill.get(killer) == tick - meal,
+                "closing_in": roles[victim] is Role.SOLDIER
+                and k is not None
+                and abs(vx - k[0]) + abs(vy - k[1]) == 2
+                and not sprint_now,
                 "spawn_tick": spawned_at.get(killer) == tick,
-                "sprint_tick": bool(sprint) and tick % sprint == 0,
-                "unseen": k is None or max(abs(vx - k[0]), abs(vy - k[1])) > sight,
+                "sprint_tick": sprint_now,
+                "unseen": k is None or max(abs(vx - k[0]), abs(vy - k[1])) > seen_from,
                 "soldier": roles[victim] is Role.SOLDIER,
             }
             for name, hit in flags.items():
@@ -120,7 +145,7 @@ def audit_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
             if not a.alive:
                 continue
             awake = a.task is not Task.RESTING and not sim.world.is_nest(a.x, a.y)
-            if awake and a.role is not Role.SOLDIER and ants.get(a.id) == (a.x, a.y):
+            if awake and ants.get(a.id) == (a.x, a.y):
                 still[a.id] = still.get(a.id, 0) + 1
                 longest = max(longest, still[a.id])
                 if still[a.id] >= 300:

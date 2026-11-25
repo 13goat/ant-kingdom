@@ -67,6 +67,7 @@ flee_avoid = true            # R3 (ADR 0016)
 sprint_interval = 16         # R3 (ADR 0016)
 satiety_kills = 10           # R3 (ADR 0016)
 handling_ticks = 0           # after a kill a predator eats this many ticks; 0 = off (ADR 0013 rev 6)
+soldier_hold = false         # a soldier two steps from a predator waits for it (ADR 0013 rev 7)
 
 [queen]                      # colony priorities (ADR 0014)
 enabled = true
