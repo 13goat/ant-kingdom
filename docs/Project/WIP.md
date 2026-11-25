@@ -13,8 +13,8 @@
 5. ✅ **R4** pre-register (ADR 0017) → รัน → review พบบั๊ก (หนึ่งในนั้นผมสร้างเองตอนแก้) → **ปิดผนึกโดยไม่อ่าน**
 6. ✅ **เปลี่ยนวิธีทำงาน: audit ก่อน pre-register** — rev 6 (handling time, ถอย D2b) · `scripts/audit_predation.py` · gate อิสระ FAIL (ทหารเข้าประชิดตายก่อนตี) →
    rev 7 (`soldier_hold`) → gate **PASS**
-7. 🟡 **R5** pre-register (ADR 0018 + PHASE2 §5.8) → รัน 50 รัน → review การรัน/การวิเคราะห์ → อ่านผล
-8. ⬜ รายงาน: REPORT Part IV (v1.2.0 → R2 → R5, เรื่องที่เรียนรู้), TEST_REPORT, บทเรียน 04 · จากนั้นเปิดผล R2–R4 เป็นหมายเหตุ · release
+7. ✅ **R5** pre-register (`8a40dfb`) → รัน → review หลังรัน PASS → ผล: H5-R5 สรุปไม่ได้ · H6-R5 เป็นจริง · H7-R5 สรุปไม่ได้ · H8-R5 เป็นจริง
+8. 🟡 **ถัดไป** รายงาน: REPORT Part IV (v1.2.0 → R2 → R5, เรื่องที่เรียนรู้), TEST_REPORT, บทเรียน 04 · จากนั้นเปิดผล R2–R4 เป็นหมายเหตุ · release
 9. ไม่แตะ pinned hashes (Phase 1 parity, v1.2.1, R2 ปิด flee_avoid)
 
 ## สถานะรวม
