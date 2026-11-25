@@ -364,3 +364,5 @@ H5 สรุปไม่ได้ · H6 เป็นจริง · **H7 ขั�
 - **เจ้าของเลือก:** ทหารรอให้ผู้ล่าเข้ามา → `danger.soldier_hold` (ระยะ 2 = ยืนตั้งรับ) · tests +2 (engine test: ปิด = ไม่ได้ตี, เปิด = ได้ตี) → **292 passed**
 - **Audit tool:** + หมวด `after_meal`, `closing_in`, สายตาตามบทบาท, ยืนนิ่งรวมทหาร
 - **Re-audit seed 101–110** ([results/audit-R5-candidate.md](results/audit-R5-candidate.md)): closing_in 13–18% → **0%** · หมวด artifact อื่น ≤3% · after_meal 4–6% (เปิดเผย) · ไม่มีมดยืนนิ่ง
+- **Re-gate (classifier ของ reviewer, seed 111–130): PASS** — ทหารเข้าประชิดไม่ได้ตี 13–18% → 0.5–1.2% (ที่เหลือเป็นกรณี tick sprint, เปิดเผย) · ทหารมีประสิทธิภาพขึ้น · ไม่มีพยาธิสภาพใหม่ · ปิดกฎ = ตรงกับ 6dcdfd8 ทุก bit
+- **Pre-register R5:** ADR 0018 + §5.8 + `experiment_society_r5.py` (PREDATORS == ค่าที่ audit ผ่าน, ตรวจด้วยโค้ด) · smoke test seed 101–103 · society.toml = ค่า R5 · เจ้าของอนุมัติ
