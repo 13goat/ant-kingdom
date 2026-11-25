@@ -91,19 +91,29 @@ class PredatorPack:
 
         On sprint ticks (every sprint_interval ticks) each takes two steps. Which
         ticks sprint depends on the tick alone, and every step draws exactly two
-        numbers, so the random stream never depends on where ants are.
+        numbers, so within a tick the draws never depend on where ants are (how
+        many predators are alive does: kills, satiety and give-up remove them).
+
+        With the rev 3-5 model on (flee_avoid or sprints), a predator standing on
+        catchable prey holds its ground for the rest of the tick (rev 5): before,
+        a sprint's second step walked off the ant the first step had reached.
         """
         radius = self.cfg.chase_radius
         sprint = self.cfg.sprint_interval
         steps = 2 if sprint and tick % sprint == 0 else 1
+        hold = self.cfg.flee_avoid or bool(sprint)
         for p in self.predators:
             if not p.alive:
                 continue
             for _ in range(steps):
-                self._step(p, ants, radius, gen)
+                self._step(p, ants, radius, gen, hold)
 
-    def _step(self, p: Predator, ants: list[Ant], radius: int, gen: Generator) -> None:
+    def _step(self, p: Predator, ants: list[Ant], radius: int, gen: Generator, hold: bool) -> None:
         keep_roll, turn_roll = gen.random(), gen.random()  # always two draws
+        if hold and any(
+            a.alive and (a.x, a.y) == (p.x, p.y) and not self.world.is_nest(a.x, a.y) for a in ants
+        ):
+            return  # already on prey: stay and catch it
         prey = self._nearest_prey(p, ants, radius)
         target = self._chase_step(p, prey) if prey is not None else None
         if target is None:

@@ -505,6 +505,47 @@ def test_keep_clear_off_changes_nothing() -> None:
     assert sim.state_hash() == "a7131c4466267c32"
 
 
+# --------------------------------------- review fixes (ADR 0013 rev 5)
+
+
+def test_a_sprinting_predator_catches_the_ant_next_to_it() -> None:
+    """Review of R3: the second step used to walk off the ant the first had reached."""
+    for tick in (1, 16):  # ordinary and sprint tick
+        for s in range(30):
+            pack = PredatorPack(DangerConfig(enabled=True, sprint_interval=16), _world())
+            pack.spawn_if_due(500, Generator(PCG64(0)))
+            p = pack.alive()[0]
+            p.x, p.y = 2, 2
+            prey = [_ant(1, 3, 2)]
+            gen = Generator(PCG64(s))
+            pack.move(prey, gen, tick)
+            assert [a.id for _, a in pack.victims(prey)] == [1], (tick, s)
+            reference = Generator(PCG64(s))  # still two draws per step
+            reference.random(4 if tick == 16 else 2)
+            assert gen.random() == reference.random()
+
+
+def test_ants_stacked_on_a_predator_scatter() -> None:
+    """Review of R3: stacked ants all fled the same way and were eaten in single file."""
+    sim, (x, y) = _open_sim()
+    picks = {sim._keep_clear(_ant(i, x, y), None, (x, y), None) for i in range(1, 5)}
+    assert len(picks) == 4  # four ants, four directions
+
+
+def test_a_warned_ant_remembers_the_danger_spot_not_its_home() -> None:
+    """Review of R3: D2b's 'avoid' was the ant's own home, a no-op. Engine-driven."""
+    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 60, "flee_avoid": True}}
+    sim = Simulation(make_config(**on))
+    seen = 0
+    for _ in range(600):
+        sim.step()
+        for a in sim.colony.workers:
+            if a.alive and a.role is not Role.SOLDIER and a.call_kind == int(MessageKind.DANGER):
+                seen += 1
+                assert a.call_target is not None and a.call_target != a.home
+    assert seen, "no warned ant in 600 ticks"
+
+
 # ======================================================= whole simulation
 
 

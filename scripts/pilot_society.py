@@ -56,8 +56,11 @@ PILOT_CONDITIONS = (
 #   catch workers (3-5 deaths without soldiers); 2/3/5 predators identical.
 # Round 5 (results/pilot5-summary.md): sprint {2,4} x satiety {5,10,20} -> every
 #   predator fills up: deaths = visits x satiety whatever the colony does.
-# Round 6: between rounds 4 and 5 - slower sprints, shorter give-up, satiety 10.
-_R6 = {
+# Round 6 (results/pilot6-summary.md): chose sp16g50 for R3. The independent review of
+#   R3 then found a sprint overshoot and single-file deaths of stacked ants; R3 was
+#   sealed unread and both were fixed (ADR 0013 rev 5).
+# Round 7: re-check the calibration around sp16g50 with the fixes.
+_R7 = {
     "flee_avoid": True,
     "spawn_interval": 300,
     "max_predators": 2,
@@ -65,11 +68,10 @@ _R6 = {
     "satiety_kills": 10,
 }
 SETTINGS: dict[str, dict[str, Any]] = {
-    "sp4g50": {**_R6, "sprint_interval": 4, "give_up_ticks": 50},
-    "sp8g50": {**_R6, "sprint_interval": 8, "give_up_ticks": 50},
-    "sp8g100": {**_R6, "sprint_interval": 8, "give_up_ticks": 100},
-    "sp16g50": {**_R6, "sprint_interval": 16, "give_up_ticks": 50},
-    "sp16g100": {**_R6, "sprint_interval": 16, "give_up_ticks": 100},
+    "sp16g50": {**_R7, "sprint_interval": 16, "give_up_ticks": 50},
+    "sp8g50": {**_R7, "sprint_interval": 8, "give_up_ticks": 50},
+    "sp16g100": {**_R7, "sprint_interval": 16, "give_up_ticks": 100},
+    "sp32g50": {**_R7, "sprint_interval": 32, "give_up_ticks": 50},
 }
 
 
@@ -98,6 +100,8 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
     near_nest = sum(
         1 for d in kills if any(max(abs(d["at"][0] - x), abs(d["at"][1] - y)) <= 1 for x, y in nest)
     )
+    sprint = sim.cfg.danger.sprint_interval
+    roles = {a.id: a.role.name for a in sim.colony.workers}
     per_predator: dict[int, int] = {}
     for d in kills:
         per_predator[d["predator"]] = per_predator.get(d["predator"], 0) + 1
@@ -144,6 +148,17 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
         "pred_per_100k_ant_ticks": 1e5 * pred / ant_ticks if ant_ticks else math.nan,
         "near_nest_share": near_nest / len(kills) if kills else math.nan,
         "top_predator_share": max(per_predator.values()) / len(kills) if kills else math.nan,
+        "sprint_tick_share": sum(
+            1
+            for t, k, d in events.events
+            if k == "ANT_DIED" and d["cause"] == "predation" and sprint and t % sprint == 0
+        )
+        / len(kills)
+        if kills
+        else math.nan,
+        "soldier_share": sum(1 for d in kills if roles[d["ant"]] == "SOLDIER") / len(kills)
+        if kills
+        else math.nan,
         "ticks_to_half_food": next(
             (float(t) for t, s in samples if s["food_collected"] >= total / 2), math.nan
         ),
@@ -153,15 +168,15 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
 def analyse(rows: list[dict]) -> str:
     """One line per (setting, condition): survival, food and predation rates."""
     lines = [
-        "# Pilot round 6 — sometimes full, sometimes giving up (EXPLORATORY, seeds 101-105)",
+        "# Pilot round 7 — calibration re-check after the rev 5 fixes (EXPLORATORY, seeds 101-105)",
         "",
         "Target: most colonies alive at 10,000 ticks, predation deaths well above zero and",
         "well below the population (no floor, no ceiling).",
         "",
         "| setting | condition | alive@10k | food collected | pred. deaths | starv. deaths |"
         " pred/100k ant-ticks | half-food tick | near-nest share | top-predator share |"
-        " last kill tick | left | left full |",
-        "|---|---|:-:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        " sprint-tick share | soldier share | left | left full |",
+        "|---|---|:-:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for setting in SETTINGS:
         for condition in PILOT_CONDITIONS:
@@ -179,7 +194,8 @@ def analyse(rows: list[dict]) -> str:
                 f"{ms('deaths_predation')} | {ms('deaths_starvation')} | "
                 f"{ms('pred_per_100k_ant_ticks')} | {ms('ticks_to_half_food')} | "
                 f"{ms('near_nest_share')} | {ms('top_predator_share')} | "
-                f"{ms('last_predation_tick')} | {ms('predators_left')} | {ms('full_share')} |"
+                f"{ms('sprint_tick_share')} | {ms('soldier_share')} | "
+                f"{ms('predators_left')} | {ms('full_share')} |"
             )
     lines += ["", "Settings:", ""]
     lines += [f"- `{k}`: {v}" for k, v in SETTINGS.items()]
@@ -200,7 +216,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticks", type=int, default=10_000)
     parser.add_argument("--workers", type=int, default=10)
-    parser.add_argument("--out", default="runs/pilot6")
+    parser.add_argument("--out", default="runs/pilot7")
     parser.add_argument("--settings", nargs="*", default=list(SETTINGS))
     parser.add_argument("--from-csv", action="store_true")
     args = parser.parse_args()

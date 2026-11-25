@@ -140,3 +140,27 @@ have **satiety**, so a predator does not hunt until the nest is empty.
 3. Both default to 0 and stay out of the state hash when 0: v1.2.0, R2 and rev 3 runs reproduce (pinned hashes
    pass). While adding (2), a misplaced line once moved the give-up counters out of the hash — the pinned R2
    hash test failed at once, and the fingerprint was corrected.
+
+## Revision 5 — three corrections from the independent review of R3 (2026-11-25)
+
+Found by the review while R3's results were still unread; R3 was sealed (ADR 0016, Outcome). Owner's decision:
+fix all, re-check the calibration (pilot round 7), pre-register R4.
+
+1. **Sprint overshoot (high).** Kills are checked after both steps; a first step that landed on an ant was
+   followed by a second step that walked off it (the "nearest prey" at distance 0 has no closer neighbour, so
+   the predator wandered). An adjacent ant was caught 200/200 on ordinary ticks and **0/200** on sprint ticks.
+   **Fix:** a predator standing on catchable prey holds its ground for the rest of the tick (still drawing two
+   numbers per step).
+2. **Single-file deaths of stacked ants (high).** A predator kills one ant per tick; the others on its cell had no
+   safe option and all took the same "farthest" neighbour (fixed tie order), where the predator followed — about
+   28% of predation in colonies without soldiers. **Fix:** ties in `_keep_clear` go in an order rotated by ant id,
+   so stacked ants scatter.
+3. **D2b avoided the ant's own home (medium/low).** A heeded DANGER stored the *goal* (home) as the call target,
+   so rule D2b "kept clear" of the nest. **Fix:** a warned worker or scout stores the danger spot; its goal is
+   always home and nothing else reads that target.
+
+All three apply only with the rev 3–5 model on (`flee_avoid` or sprints), so v1.2.0 and R2 reproduce (pinned
+hashes pass). Each has an engine- or pack-level regression test that **fails on the code before the fix**
+(checked by stashing `src/`). Docstrings corrected: ants do not know the sprint schedule, so a "safe" cell at
+Manhattan distance 2 can be reached on a sprint tick (escape likely, not certain); within a tick the draws never
+depend on ant positions, but the number of predators alive does.

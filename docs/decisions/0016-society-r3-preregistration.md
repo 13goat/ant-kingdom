@@ -75,3 +75,16 @@ run length (10,000). Both are shown, and any disagreement between them is stated
 3. If a mechanism bug is found: stop, decide on a fix before reading any result, rerun once, and disclose.
 4. Report R3 beside v1.2.0. After that, unseal R2 and report it as a disclosed side note.
 5. Never touch the pinned hashes: Phase 1 parity, v1.2.1, and R2 with `flee_avoid` off.
+
+## Outcome — R3 sealed unread (2026-11-25)
+
+R3 ran once at `718ea4a`. The independent review (run in parallel, results unread) found two high-severity
+mechanism bugs — a sprint overshoot and single-file deaths of stacked ants — and one medium (ADR 0013 rev 5).
+Following step 3, the owner decided **before anyone read any result** to fix them and pre-register again
+(R4, ADR 0017). Files moved unread to `runs/society_r3_UNREAD/`; SHA-256 at the decision:
+
+| file | SHA-256 |
+|---|---|
+| runs.csv | `e09c46cd9e0cd52f55cc313eccdd2234f4a93cdec74391f320c400e5185fa886` |
+| summary.md | `4582b1c16b580c94ee13fa6127e8da20662e2ced65340279cf15f5f958a0b6c3` |
+| stdout.txt | `7ccd9bc81c79c06b67bf26a5181dc21f177341761dfabda6635c9d8ada14e476` |

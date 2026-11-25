@@ -424,7 +424,18 @@ class Simulation:
         """
         heard = decision.heeded
         if heard is not None and heard.kind in CALL_KINDS and decision.goal is not None:
-            ant.call_kind, ant.call_target = int(heard.kind), decision.goal
+            target = decision.goal
+            if (
+                self._flee_avoid
+                and heard.kind is MessageKind.DANGER
+                and ant.role is not Role.SOLDIER
+                and decision.avoid is not None
+            ):
+                # rev 5: a warned ant remembers the danger spot (to keep clear of it
+                # on later ticks, rule D2b); its goal is always home, so nothing
+                # else reads this target. Before, it remembered home itself.
+                target = decision.avoid
+            ant.call_kind, ant.call_target = int(heard.kind), target
         if decision.clear_call:
             ant.call_kind = ant.call_target = None
             return
@@ -464,13 +475,17 @@ class Simulation:
     ) -> Cell | None:
         """A fleeing ant's step, kept out of the threat's reach (ADR 0013 rev 3).
 
-        Safe = on the nest, or at Chebyshev distance >= 2 from the threat: a predator
-        moves one 4-way step after ACT and kills only on its own cell, so it cannot
-        catch an ant there this tick. The planned step is kept when safe. Otherwise
-        the safe option (staying put included) nearest the goal wins - or, with no
-        goal (exploring), the safe option farthest from the threat; with no safe
-        option, the one farthest from the threat. Ties go to a fixed order. No
-        random numbers are drawn, so the stream does not depend on this choice.
+        Safe = on the nest, or at Chebyshev distance >= 2 from the threat: on an
+        ordinary tick a predator moves one 4-way step after ACT and kills only on its
+        own cell, so it cannot catch an ant there. Ants do not know when predators
+        sprint (rev 4): on a sprint tick a "safe" cell at Manhattan distance 2 can
+        still be reached - escape is likely, not certain.
+
+        The planned step is kept when safe. Otherwise the safe option (staying put
+        included) nearest the goal wins - or, with no goal (exploring), the safe
+        option farthest from the threat; with no safe option, the one farthest from
+        the threat. Ties go in an order rotated by ant id (rev 5), so ants stacked on
+        one cell scatter instead of fleeing in single file. No random numbers.
         """
         world = self.world
         tx, ty = threat
@@ -481,9 +496,10 @@ class Simulation:
         if target is not None and safe(target):
             return target
         here = (ant.x, ant.y)
+        turn = ant.id % len(_STEPS)
         options = [here] + [
             (ant.x + dx, ant.y + dy)
-            for dx, dy in _STEPS
+            for dx, dy in _STEPS[turn:] + _STEPS[:turn]
             if world.is_walkable(ant.x + dx, ant.y + dy)
         ]
         safe_options = [c for c in options if safe(c)]
