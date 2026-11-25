@@ -432,7 +432,9 @@ class Viewer:
             elif ant.role is Role.SOLDIER:
                 size, colour = small, SOLDIER_COLOUR
             else:
-                size, colour = small, TASK_COLOURS[ant.task]
+                # .get: an ant whose role the queen just changed can carry its old task for a
+                # frame (e.g. a former soldier still GUARDING); never crash the viewer on it.
+                size, colour = small, TASK_COLOURS.get(ant.task, TASK_COLOURS[Task.EXPLORING])
             off = (c - size) // 2
             draw(screen, colour, (ant.x * c + off, ant.y * c + off, size, size))
         for ant_id in self.explained:

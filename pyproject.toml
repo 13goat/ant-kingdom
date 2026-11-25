@@ -1,6 +1,6 @@
 [project]
 name = "antkingdom"
-version = "1.2.0"
+version = "1.2.1"
 description = "Deterministic 2D ant-colony simulation for learning AI/ML and system design"
 readme = "README.md"
 authors = [

@@ -255,3 +255,10 @@ H5 สรุปไม่ได้ · H6 เป็นจริง · **H7 ขั�
 ### ตรวจรับ
 `scripts/acceptance_v1_2.py` → **9/9** · รอบแรกค้าง: ลูปหาจุด save วนไม่จบเมื่ออาณานิคมล่มก่อน → ใส่ขอบเขต
 ตรวจตัวเลขในรายงานกับข้อมูลรายแผนที่: แก้ 1 จุด (ช่วงประชากรที่รอด 50–90 → 58–77)
+
+## 2026-11-25 — v1.2.1: แก้ viewer crash (KeyError Task.GUARDING)
+
+- **อาการ:** `antkingdom run --config configs/society.toml` ล่มกลางทาง: `KeyError: <Task.GUARDING: 5>` ใน `_draw_ants`.
+- **สาเหตุ:** ราชินี rebalance บทบาทขณะมดอยู่ในรัง ทหารที่ถูกเปลี่ยนเป็นมดงานยังถือ task GUARDING ค้าง 1 tick; ตารางสี `TASK_COLOURS` มีเฉพาะ task ของมดงาน. ไม่กระทบ simulation/ผลทดลอง (เป็นแค่การวาด).
+- **แก้:** `TASK_COLOURS.get(...)` + test `test_any_role_with_any_task_can_be_drawn` (ทุก role × ทุก task). ยืนยัน: รันฉากเดิม 3,000 frames ผ่าน; pytest 267 passed.
+- **บทเรียน:** test ของ viewer วาดเฉพาะสถานะที่ 'ควรเกิด' — ควรวาดทุกคู่ role × task เพราะสถานะผสมเกิดได้ช่วงเปลี่ยนบทบาท.

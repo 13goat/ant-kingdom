@@ -126,3 +126,22 @@ def test_h_toggles_the_legend(tmp_path: Path) -> None:
     _key(pygame.K_h)
     viewer.run()
     assert not viewer.show_legend
+
+
+def test_any_role_with_any_task_can_be_drawn(tmp_path: Path) -> None:
+    """Regression: a worker the queen had just converted from soldier kept task GUARDING,
+    and the viewer crashed with KeyError (reported by the owner, v1.2.0)."""
+    from antkingdom.entities import Role, Task
+
+    viewer = _viewer(tmp_path, frames=1)
+    ants = viewer.sim.colony.workers
+    combos = [
+        (role, task)
+        for role in (Role.WORKER, Role.SCOUT, Role.SOLDIER)
+        for task in Task
+        if task is not Task.DEAD
+    ]
+    for ant, (role, task) in zip(ants, combos, strict=False):
+        ant.role, ant.task = role, task
+    viewer._draw()  # must not raise
+    pygame.quit()
