@@ -4,15 +4,14 @@
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
-เจ้าของโครงการอนุมัติ **"ข้อ 1: ทดลองนำร่องแล้วประกาศใหม่"** — ทำ v1.2.0 experiment ใหม่ให้ถูกวิธี (ชื่อ **R2**):
+เจ้าของโครงการอนุมัติ **"ข้อ 1: ทดลองนำร่องแล้วประกาศใหม่"** — ทำ v1.2.0 experiment ใหม่ให้ถูกวิธี:
 
-1. ✅ **Pilot** (seed 101–105, 3 รอบ) — รอบ 1 พบ **การล้อมรังถาวร** → เจ้าของเลือก "ผู้ล่ายอมแพ้แล้วจากไป" →
-   ADR 0013 rev 2 (`give_up_ticks`, 0 = v1.2.0 ทุก bit) · รอบ 2–3 calibrate → เลือก `max_predators 1`,
-   `give_up_ticks 100`, `spawn_interval 600`, `chase_radius 4` · ผล: `results/pilot*-summary.md` · 273 tests
-2. 🟡 **Pre-registration ร่างเสร็จ** — [ADR 0015](../decisions/0015-society-rerun-preregistration.md) + Spec/PHASE2.md §5.5 +
-   `scripts/experiment_society_r2.py` (smoke test บน seed 101–103 เท่านั้น) → **รอเจ้าของอนุมัติ แล้ว commit ก่อนรัน**
-3. ⬜ รันบน seed 1–10 (50 รัน, ~8 นาที), วิเคราะห์, รายงานคู่กับผลเดิม (ไม่ลบผล v1.2.0) → REPORT Part IV / TEST_REPORT / บทเรียน 04 · review อิสระ
-4. ไม่แตะ pinned hashes ใน tests/test_phase1_parity.py (และ hash v1.2.1 ใน test_society.py)
+1. ✅ **Pilot รอบ 1–3** → พบ **การล้อมรัง** → ADR 0013 rev 2 (`give_up_ticks`) · pre-register **R2** (ADR 0015, `8e55497`) แล้วรัน
+2. ✅ **Review อิสระระหว่าง R2** พบ **การสังหารหน้ารัง** → ผล R2 **พักไว้โดยไม่อ่าน** (SHA-256 ใน ADR 0015) → rev 3 (`flee_avoid`)
+3. ✅ **Pilot รอบ 4–6** → rev 4 (`sprint_interval`, `satiety_kills` ตามข้อเสนอเจ้าของ) → เลือก sp16g50
+4. 🟡 **R3** pre-register (ADR 0016 + PHASE2 §5.6) → รัน 50 รัน → **review อิสระก่อนอ่านผล** → วิเคราะห์
+5. ⬜ รายงาน: REPORT Part IV (v1.2.0 → R2 → R3, เรื่องที่เรียนรู้), TEST_REPORT, บทเรียน 04 · จากนั้นเปิดผล R2 เป็นหมายเหตุ · release
+6. ไม่แตะ pinned hashes (Phase 1 parity, v1.2.1, R2 ปิด flee_avoid)
 
 ## สถานะรวม
 
