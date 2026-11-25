@@ -9,9 +9,10 @@
 1. ✅ **Pilot รอบ 1–3** → พบ **การล้อมรัง** → ADR 0013 rev 2 (`give_up_ticks`) · pre-register **R2** (ADR 0015, `8e55497`) แล้วรัน
 2. ✅ **Review อิสระระหว่าง R2** พบ **การสังหารหน้ารัง** → ผล R2 **พักไว้โดยไม่อ่าน** (SHA-256 ใน ADR 0015) → rev 3 (`flee_avoid`)
 3. ✅ **Pilot รอบ 4–6** → rev 4 (`sprint_interval`, `satiety_kills` ตามข้อเสนอเจ้าของ) → เลือก sp16g50
-4. 🟡 **R3** pre-register (ADR 0016 + PHASE2 §5.6) → รัน 50 รัน → **review อิสระก่อนอ่านผล** → วิเคราะห์
-5. ⬜ รายงาน: REPORT Part IV (v1.2.0 → R2 → R3, เรื่องที่เรียนรู้), TEST_REPORT, บทเรียน 04 · จากนั้นเปิดผล R2 เป็นหมายเหตุ · release
-6. ไม่แตะ pinned hashes (Phase 1 parity, v1.2.1, R2 ปิด flee_avoid)
+4. ✅ **R3** pre-register (ADR 0016) → รัน → review พบบั๊ก 2 ข้อ → **ปิดผนึกโดยไม่อ่าน** → rev 5 → pilot 7 ยืนยันค่า
+5. 🟡 **R4** pre-register (ADR 0017 + PHASE2 §5.7) → รัน 50 รัน → **review อิสระก่อนอ่านผล** → วิเคราะห์
+6. ⬜ รายงาน: REPORT Part IV (v1.2.0 → R2 → R3 → R4, เรื่องที่เรียนรู้), TEST_REPORT, บทเรียน 04 · จากนั้นเปิดผล R2, R3 เป็นหมายเหตุ · release
+7. ไม่แตะ pinned hashes (Phase 1 parity, v1.2.1, R2 ปิด flee_avoid)
 
 ## สถานะรวม
 
