@@ -18,6 +18,8 @@ class Predator:
     dy: int = 0
     alive: bool = True
     kills: int = 0
+    idle_ticks: int = 0  # ticks since its last kill (or spawn); see give_up_ticks
+    left: bool = False  # gave up and left the map (alive is then False too)
 
     def to_dict(self) -> dict[str, Any]:
         """Snapshot form."""
@@ -30,9 +32,11 @@ class Predator:
             "dy": self.dy,
             "alive": self.alive,
             "kills": self.kills,
+            "idle_ticks": self.idle_ticks,
+            "left": self.left,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Predator:
-        """Inverse of to_dict."""
+        """Inverse of to_dict. Snapshots from v1.2.0 lack idle_ticks/left: defaults apply."""
         return cls(**data)

@@ -51,3 +51,36 @@ queen is on.
 stopped **before any result was written or read** (the script writes only at the end), so the fix
 was decided without knowledge of the outcome. The pre-registered design, parameters and decision rule
 are unchanged; this change makes the implementation match them.
+
+## Revision 2 — predators give up and leave (pilot for the re-run, 2026-11-25)
+
+**Problem: a permanent siege.** The pilot (seeds 101–105, `scripts/pilot_society.py`, round 1) found that
+in every predator setting the colony froze by tick ~2,000. A predator settles beside the 3×3 nest; an ant
+stepping one cell out sees it (≤ `perception_radius`), runs back, and steps out again. The ants act before
+predators (ACT, then PREDATORS), so they always make it home: no kills. The predator always has prey within
+`chase_radius`, so it never wanders off. Deaths and foraging then stay flat for the remaining ~8,000 ticks.
+This is why one predator killed about as many ants as three, and why "survival" and "ants alive at the end"
+meant "how many were inside when the siege began". Changing `max_predators` or `chase_radius` cannot fix it:
+the cause is the combination of rule 4 (safe nest), rule 7 (flee on sight) and rule 3 (chase the nearest).
+
+**Owner's decision (2026-11-25):** predators give up and leave (chosen over "predators ignore ants near the
+nest" and "keep the siege and measure time-to-siege").
+
+**Change.**
+1. New `danger.give_up_ticks`. Each predator counts ticks since its last kill (or its spawn); a kill resets
+   the count. When it reaches `give_up_ticks`, the predator leaves the map at the end of the PREDATORS phase
+   (`alive = False`, `left = True`), emits `PREDATOR_LEFT`, and adds to `predators_left`. Its place is
+   free for the next spawn on the usual schedule.
+2. No random numbers are used, so the draw discipline of rule 3 is unchanged.
+3. **`give_up_ticks = 0` means "never" and is exactly v1.2.0**: no departures, and neither the new field
+   nor the idle counters enter the state hash. The four published v1.2.0 run hashes checked still match,
+   and `test_give_up_off_reproduces_the_v121_hash` pins a short all-on run. (Adding the field first changed
+   the hash through the hashed config JSON, which this check caught.)
+4. Idle counters and `left_total` are in snapshots; v1.2.0 snapshots load with zero defaults.
+
+**Ecological reading.** A predator that keeps hunting a patch with no success eventually leaves it —
+the "giving-up time" of optimal-foraging theory. Predator pressure becomes waves (spawn → hunt → leave →
+respawn) whose strength is set by `max_predators`, `spawn_interval` and `give_up_ticks`.
+
+**Effect on v1.2.0 results.** The v1.2.0 experiment ran with the siege possible. Its verdicts stand as
+recorded, but REPORT Part III must say that predation counts there partly measure "when the siege began".

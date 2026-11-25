@@ -5,6 +5,8 @@ Order inside one tick (the engine's PREDATORS phase, after ACT):
     1. spawn   on the spawn schedule, at a random walkable edge cell
     2. move    chase the nearest ant within chase_radius, else wander
     3. kill    an ant sharing a predator's cell dies (lowest id first, one per predator)
+    4. leave   a predator that has caught nothing for give_up_ticks leaves the map
+               (ADR 0013 rev 2: without it, a predator could besiege the nest forever)
 
 Rules that keep the experiment clean:
 - Predators never step onto nest tiles: the nest is a safe burrow.
@@ -36,6 +38,7 @@ class PredatorPack:
         self.predators: list[Predator] = []
         self.next_id = 1
         self.killed_total = 0  # predators killed by soldiers
+        self.left_total = 0  # predators that gave up and left
         self.last_seen_tick: int | None = None  # last tick any ant saw a predator
         self._edges = self._edge_cells()
 
@@ -144,8 +147,29 @@ class PredatorPack:
                     caught.append((p, ant))
                     taken.add(ant.id)
                     p.kills += 1
+                    p.idle_ticks = 0
                     break
         return caught
+
+    def give_up(self) -> list[Predator]:
+        """Age every predator's hunt by one tick; those idle for give_up_ticks leave.
+
+        Uses no random numbers. Does nothing when give_up_ticks is 0 (v1.2.0).
+        """
+        limit = self.cfg.give_up_ticks
+        if not limit:
+            return []
+        gone: list[Predator] = []
+        for p in self.predators:
+            if not p.alive:
+                continue
+            p.idle_ticks += 1
+            if p.idle_ticks >= limit:
+                p.alive = False
+                p.left = True
+                self.left_total += 1
+                gone.append(p)
+        return gone
 
     def wound(self, p: Predator, damage: float) -> bool:
         """Apply soldier damage. Returns True if this blow killed it."""
@@ -167,6 +191,9 @@ class PredatorPack:
             f"{p.id}|{p.x},{p.y}|{p.health!r}|{p.dx},{p.dy}|{p.alive}|{p.kills}"
             for p in self.predators
         ]
+        if self.cfg.give_up_ticks:  # rev 2 state; absent when off so v1.2.0 hashes hold
+            parts.append(f"left:{self.left_total}")
+            parts += [f"{p.id}|idle:{p.idle_ticks}|left:{p.left}" for p in self.predators]
         return "\n".join(parts).encode()
 
     def to_dict(self) -> dict[str, Any]:
@@ -175,6 +202,7 @@ class PredatorPack:
             "predators": [p.to_dict() for p in self.predators],
             "next_id": self.next_id,
             "killed_total": self.killed_total,
+            "left_total": self.left_total,
             "last_seen_tick": self.last_seen_tick,
         }
 
@@ -183,4 +211,5 @@ class PredatorPack:
         self.predators = [Predator.from_dict(item) for item in data["predators"]]
         self.next_id = data["next_id"]
         self.killed_total = data["killed_total"]
+        self.left_total = data.get("left_total", 0)  # absent in v1.2.0 snapshots
         self.last_seen_tick = data["last_seen_tick"]

@@ -149,6 +149,8 @@ def _describe(kind: str, data: dict[str, Any]) -> str | None:
         return f"predator {data['predator']} appeared"
     if kind == "PREDATOR_KILLED":
         return f"predator {data['predator']} killed by ant {data['by']}"
+    if kind == "PREDATOR_LEFT":
+        return f"predator {data['predator']} gave up and left"
     if kind == "QUEEN_PRIORITY" and data["changed"]:
         return f"queen: {data['priority']}"
     if kind == "COLONY_COLLAPSED":
@@ -484,7 +486,8 @@ class Viewer:
             line(f"Signals  sent {sim.bus.sent_total:>5} acted {sim.signals_acted:>5}")
         if sim.cfg.danger.enabled:
             line(
-                f"Predators {len(sim.pack.alive()):>3} alive {sim.pack.killed_total:>4} killed",
+                f"Predators {len(sim.pack.alive()):>2} alive {sim.pack.killed_total:>3} "
+                f"killed {sim.pack.left_total:>3} left",
                 PREDATOR_EDGE,
             )
         if sim.cfg.queen.enabled:

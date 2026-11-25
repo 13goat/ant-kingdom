@@ -266,6 +266,85 @@ def test_wounds_kill_at_zero_health() -> None:
     assert not p.alive and pack.killed_total == 1
 
 
+# ------------------------------------------- giving up (ADR 0013 rev 2)
+
+
+def test_predator_besieging_the_nest_gives_up_and_leaves() -> None:
+    """The pilot's siege: ants hop on and off the nest, never caught. It must end."""
+    world = _world()
+    pack = PredatorPack(DangerConfig(enabled=True, chase_radius=6, give_up_ticks=50), world)
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    p.x, p.y = 6, 3  # just outside the nest (rows 5-7)
+    gen = Generator(PCG64(1))
+    for tick in range(1, 50):
+        teaser = [_ant(1, 6, 4 if tick % 2 else 5)]  # one step out, then back in
+        pack.move(teaser, gen)
+        assert not pack.victims([a for a in teaser if (a.x, a.y) != (p.x, p.y)])
+        assert pack.give_up() == []
+    assert pack.give_up() == [p]  # tick 50 without a kill
+    assert not p.alive and p.left
+    assert pack.left_total == 1 and pack.killed_total == 0
+    assert pack.alive() == [] and pack.positions() == []
+
+
+def test_a_kill_resets_the_give_up_clock() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, give_up_ticks=10), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    p = pack.alive()[0]
+    for _ in range(9):
+        pack.give_up()
+    assert p.idle_ticks == 9
+    p.x, p.y = 1, 1
+    assert pack.victims([_ant(3, 1, 1)])
+    assert p.idle_ticks == 0
+    for _ in range(9):
+        assert pack.give_up() == []
+    assert p.alive
+
+
+def test_give_up_off_never_leaves_and_keeps_the_v120_fingerprint() -> None:
+    """give_up_ticks = 0 is v1.2.0: no departures, and no new fields in the hash."""
+    pack = PredatorPack(DangerConfig(enabled=True), _world())
+    pack.spawn_if_due(500, Generator(PCG64(0)))
+    for _ in range(10_000):
+        assert pack.give_up() == []
+    p = pack.alive()[0]
+    assert p.idle_ticks == 0 and pack.left_total == 0
+    v120 = "\n".join(
+        [
+            f"next:{pack.next_id};killed:0;seen:None",
+            f"{p.id}|{p.x},{p.y}|{p.health!r}|{p.dx},{p.dy}|{p.alive}|{p.kills}",
+        ]
+    ).encode()
+    assert pack.fingerprint() == v120
+
+
+def test_give_up_off_reproduces_the_v121_hash() -> None:
+    """Pinned from v1.2.1 (672ea94) before give_up_ticks existed. Adding the config
+    field alone once changed this hash (the danger config is hashed as JSON) even
+    though behaviour was identical — so v1.2.0's published runs no longer matched.
+    Never update this value without an ADR."""
+    sim = Simulation(make_config(**ALL_ON))
+    sim.run(400)
+    assert sim.state_hash() == "3bd646e7d416ce45"
+
+
+def test_v120_predator_snapshot_loads_with_defaults() -> None:
+    pack = PredatorPack(DangerConfig(enabled=True, give_up_ticks=5), _world())
+    old = {
+        "predators": [
+            {"id": 1, "x": 0, "y": 3, "health": 30.0, "dx": 1, "dy": 0, "alive": True, "kills": 2}
+        ],
+        "next_id": 2,
+        "killed_total": 0,
+        "last_seen_tick": None,
+    }
+    pack.load_dict(old)
+    assert pack.left_total == 0
+    assert pack.alive()[0].idle_ticks == 0 and not pack.alive()[0].left
+
+
 # ======================================================= whole simulation
 
 
@@ -293,6 +372,28 @@ def test_all_on_save_resume_equals_straight_run(mode: str) -> None:
     resumed = Simulation.from_state(json.loads(json.dumps(half.to_state())))
     assert resumed.state_hash() == half.state_hash()
     resumed.run(400 - cut)
+    assert resumed.state_hash() == straight.state_hash()
+
+
+def test_give_up_save_resume_equals_straight_run_and_logs_departures() -> None:
+    """Idle clocks and departures survive save/load; each departure is an event."""
+    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 40}}
+    cfg = make_config(**on)
+    events = ListEventSink()
+    straight = Simulation(cfg, events=events)
+    straight.run(500)
+    left = [e for e in events.events if e[1] == "PREDATOR_LEFT"]
+    assert left, "no predator gave up in 500 ticks"
+    assert straight.sample()["predators_left"] == len(left) == straight.pack.left_total
+
+    half = Simulation(cfg)
+    half.run(60)
+    while not (half.pack.alive() and half.pack.alive()[0].idle_ticks > 5):
+        half.step()
+    cut = half.tick
+    resumed = Simulation.from_state(json.loads(json.dumps(half.to_state())))
+    assert resumed.state_hash() == half.state_hash()
+    resumed.run(500 - cut)
     assert resumed.state_hash() == straight.state_hash()
 
 

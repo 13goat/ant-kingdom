@@ -483,6 +483,12 @@ class Simulation:
                     "predator": predator.id,
                 },
             )
+        for predator in pack.give_up():
+            self.events.emit(
+                tick,
+                "PREDATOR_LEFT",
+                {"predator": predator.id, "at": [predator.x, predator.y], "kills": predator.kills},
+            )
 
     # -------------------------------------------------------------- queen
 
@@ -661,6 +667,7 @@ class Simulation:
             "role_soldier": float(roles["SOLDIER"]),
             "predators_alive": float(len(self.pack.alive())),
             "predators_killed": float(self.pack.killed_total),
+            "predators_left": float(self.pack.left_total),
             "alarms_sent": float(self.alarms_sent),
             "queen_priority": float(PRIORITY_CODES[self.priority]) if self._queen else 0.0,
             "priority_compliance": self.priority_compliance() if self._queen else 0.0,
@@ -756,7 +763,12 @@ class Simulation:
             digest.update(b"roles_cfg:" + self.cfg.roles.model_dump_json().encode())
             digest.update(bytes(int(a.role) for a in self.colony.workers))
         if self._danger:
-            digest.update(b"danger_cfg:" + self.cfg.danger.model_dump_json().encode())
+            # give_up_ticks (ADR 0013 rev 2) joins the hash only when used, so
+            # v1.2.0 runs (give_up_ticks = 0) keep their published hashes.
+            danger_cfg = self.cfg.danger.model_dump_json(
+                exclude=None if self.cfg.danger.give_up_ticks else {"give_up_ticks"}
+            )
+            digest.update(b"danger_cfg:" + danger_cfg.encode())
             digest.update(b"pack:" + self.pack.fingerprint())
             alarms = ",".join(str(a.alarm_cooldown) for a in self.colony.workers)
             digest.update(f"alarms:{alarms};sent:{self.alarms_sent}".encode())

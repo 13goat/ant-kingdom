@@ -148,6 +148,9 @@ class DangerConfig(_Base):
     chase_radius: int = Field(default=6, ge=0, le=4096)
     alarm_cooldown: int = Field(default=30, ge=0)  # ticks between one ant's DANGER calls
     avoid_radius: int = Field(default=8, ge=0, le=4096)  # heed DANGER this close to the threat
+    # A predator that catches nothing for this many ticks leaves the map (ADR 0013 rev 2).
+    # 0 = never: the v1.2.0 behaviour, kept so v1.2.0 runs reproduce bit for bit.
+    give_up_ticks: int = Field(default=0, ge=0)
 
 
 class QueenConfig(_Base):
