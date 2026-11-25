@@ -84,3 +84,37 @@ respawn) whose strength is set by `max_predators`, `spawn_interval` and `give_up
 
 **Effect on v1.2.0 results.** The v1.2.0 experiment ran with the siege possible. Its verdicts stand as
 recorded, but REPORT Part III must say that predation counts there partly measure "when the siege began".
+
+**Note on counting (independent review, F2).** The tick a predator spawns or kills counts as idle tick 1,
+so it leaves on the `give_up_ticks`-th PREDATORS phase after it, having had `give_up_ticks − 1` complete
+kill-free ticks (e.g. spawned at 500 → left at 599). Kept as is and documented, not changed.
+
+## Revision 3 — fleeing ants keep clear of the predator (review of R2, 2026-11-25)
+
+**Problem: the entrance massacre.** The independent review of the R2 setup found the mirror image of the
+siege. Rule 7 sends an ant that sees a predator *home* by its usual route — even when the predator stands
+between it and the nest. A predator waiting at the door then catches an ant every few ticks and, killing
+steadily, never reaches its give-up limit. Confirmed on pilot seeds 121–125: in colonies without soldiers
+78–94% of predation deaths were within one cell of the nest, and one predator made 94–110 of them.
+A second leak appeared once that was fixed: ants **on** the nest skip the flee rule (they are safe there),
+so they explored straight out into the predator at the door.
+
+**Owner's decision (2026-11-25):** fix the flee rule, set R2 aside unread, pilot and pre-register again (R3).
+
+**Change.**
+1. New `danger.flee_avoid` (bool). The policy names the threat in `Decision.avoid`: the predator in sight
+   (D1), the warned-of spot (D2, D2b), and — for workers and scouts — the predator in sight on **any** move
+   (explore, go to food, follow a trail), including stepping off the nest. Soldiers never avoid.
+2. With `flee_avoid` on, the engine first computes the ordinary step (same random draws as before), then
+   keeps it only if it is *safe*: on the nest, or at Chebyshev distance ≥ 2 from the threat (a predator moves
+   one 4-way step after ACT and kills only on its own cell, so it cannot reach such an ant this tick).
+   Otherwise the ant takes the safe option — staying put included — nearest its goal, or with no goal
+   (exploring) farthest from the threat; with no safe option, the option farthest from the threat.
+   Ties go to a fixed order. No random numbers are drawn.
+3. **`flee_avoid = false` is exactly R2 / v1.2.0**: the policy's new field is ignored and the config field
+   stays out of the state hash. Checked: R2 configurations hash identically to commit `8e55497` (seeds 101,
+   202; 3,000 ticks), and `test_keep_clear_off_changes_nothing` pins a short run.
+
+**Effect (pilot seeds 121–125, R2 predator settings):** deaths within one cell of the nest fell from
+55–94% to 0 in all 20 runs — and total predation fell to 0–18 per run (a floor), because an ant that sees its
+predator can now always get away. Predator pressure therefore has to be recalibrated (pilot round 4).

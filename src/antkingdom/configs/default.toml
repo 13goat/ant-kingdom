@@ -63,6 +63,7 @@ chase_radius = 6
 alarm_cooldown = 30          # ticks between one ant's DANGER calls
 avoid_radius = 8             # ants heed DANGER this close to the threat
 give_up_ticks = 0           # leave after this many ticks without a kill; 0 = never (ADR 0013 rev 2)
+flee_avoid = false          # fleeing ants keep out of a predator's reach (ADR 0013 rev 3)
 
 [queen]                      # colony priorities (ADR 0014)
 enabled = false

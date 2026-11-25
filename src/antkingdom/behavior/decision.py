@@ -112,6 +112,7 @@ class Decision:
     start_cooldown: bool = False  # ignore trail for a while: it led nowhere
     heeded: Message | None = None  # the message this decision acted on, if any
     alarm: Cell | None = None  # raise DANGER about a predator at this cell
+    avoid: Cell | None = None  # a threat to keep clear of while moving (danger.flee_avoid)
     call_for_help: Cell | None = None  # soldier: NEED_HELP at this cell
     clear_call: bool = False  # the call being answered is done (arrived, or superseded)
 

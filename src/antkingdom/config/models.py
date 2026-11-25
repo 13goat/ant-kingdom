@@ -151,6 +151,9 @@ class DangerConfig(_Base):
     # A predator that catches nothing for this many ticks leaves the map (ADR 0013 rev 2).
     # 0 = never: the v1.2.0 behaviour, kept so v1.2.0 runs reproduce bit for bit.
     give_up_ticks: int = Field(default=0, ge=0)
+    # Fleeing ants never step within one cell of the threat they flee (ADR 0013 rev 3).
+    # False = v1.2.0: they run straight home, even past a predator at the door.
+    flee_avoid: bool = False
 
 
 class QueenConfig(_Base):

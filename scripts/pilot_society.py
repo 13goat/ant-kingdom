@@ -31,35 +31,37 @@ from experiment_society import BASE, CONDITIONS  # same conditions as the real e
 
 from antkingdom.config import SimulationConfig, load_config
 from antkingdom.core.engine import Simulation
+from antkingdom.core.protocols import ListEventSink
 from antkingdom.metrics import MemoryMetricSink
 from antkingdom.stats import mean_sd
 
 PILOT_SEEDS = (101, 102, 103, 104, 105)  # disjoint from the experiment's seeds 1-10
-PILOT_CONDITIONS = ("E1_soldier0.0", "E1_soldier0.2", "E2_queen_off", "E2_queen_on")
+PILOT_CONDITIONS = (
+    "E1_soldier0.0",
+    "E1_soldier0.1",
+    "E1_soldier0.2",
+    "E2_queen_off",
+    "E2_queen_on",
+)
 
 # Round 1 (results/pilot-summary.md): max_predators x chase_radius, give_up_ticks = 0
 #   -> the nest siege; every setting froze by tick ~2,000 (ADR 0013 rev 2).
 # Round 2 (results/pilot2-summary.md): give_up_ticks {100, 300} x max_predators {1, 2, 3}
 #   -> siege gone, but 180-199 of 200 ants die: pressure lasts all run with no births.
-# Round 3: one predator at a time, leaving after 100 idle ticks; vary how often one
-#   comes (spawn_interval) and how far it chases.
+# Round 3 (results/pilot3-summary.md): 1 predator, give-up 100, spawn {600,1000,1500} x
+#   chase {6,4} -> chose s600c4 for R2. The independent review then found the
+#   "entrance massacre": fleeing ants ran home through a predator at the door
+#   (78-94% of deaths within 1 cell of the nest). R2 was set aside unread.
+# Round 4: flee_avoid on (ADR 0013 rev 3). Ants now escape any predator they see,
+#   so pressure must rise: more predators, spawn every 300, chase 6 or 8.
+_R4 = {"flee_avoid": True, "give_up_ticks": 100, "spawn_interval": 300}
 SETTINGS: dict[str, dict[str, Any]] = {
-    "s600c6": {"max_predators": 1, "give_up_ticks": 100, "spawn_interval": 600},
-    "s1000c6": {"max_predators": 1, "give_up_ticks": 100, "spawn_interval": 1000},
-    "s1500c6": {"max_predators": 1, "give_up_ticks": 100, "spawn_interval": 1500},
-    "s600c4": {"max_predators": 1, "give_up_ticks": 100, "spawn_interval": 600, "chase_radius": 4},
-    "s1000c4": {
-        "max_predators": 1,
-        "give_up_ticks": 100,
-        "spawn_interval": 1000,
-        "chase_radius": 4,
-    },
-    "s1500c4": {
-        "max_predators": 1,
-        "give_up_ticks": 100,
-        "spawn_interval": 1500,
-        "chase_radius": 4,
-    },
+    "p2c6": {**_R4, "max_predators": 2, "chase_radius": 6},
+    "p3c6": {**_R4, "max_predators": 3, "chase_radius": 6},
+    "p5c6": {**_R4, "max_predators": 5, "chase_radius": 6},
+    "p2c8": {**_R4, "max_predators": 2, "chase_radius": 8},
+    "p3c8": {**_R4, "max_predators": 3, "chase_radius": 8},
+    "p5c8": {**_R4, "max_predators": 5, "chase_radius": 8},
 }
 
 
@@ -78,9 +80,19 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
     """One simulation, with the candidate outcome measures."""
     condition, setting, seed, ticks = job
     sink = MemoryMetricSink()
-    sim = Simulation(build(condition, setting, seed), metrics=sink)
+    events = ListEventSink(capacity=10**7)
+    sim = Simulation(build(condition, setting, seed), metrics=sink, events=events)
     total = sim.world.food_total()
     sim.run(ticks)
+    # massacre diagnostics (round 4): where deaths happen, and how concentrated they are
+    kills = [d for _, k, d in events.events if k == "ANT_DIED" and d["cause"] == "predation"]
+    nest = sim.world.nest_cells()
+    near_nest = sum(
+        1 for d in kills if any(max(abs(d["at"][0] - x), abs(d["at"][1] - y)) <= 1 for x, y in nest)
+    )
+    per_predator: dict[int, int] = {}
+    for d in kills:
+        per_predator[d["predator"]] = per_predator.get(d["predator"], 0) + 1
     final = sim.sample()
     # ant-ticks: area under the population curve (samples every 10 ticks)
     samples = sink.samples
@@ -118,19 +130,25 @@ def run_one(job: tuple[str, str, int, int]) -> dict[str, Any]:
         "last_predation_tick": float(last_death),
         "pred_per_1k_ticks": 1000 * pred / survived if survived else math.nan,
         "pred_per_100k_ant_ticks": 1e5 * pred / ant_ticks if ant_ticks else math.nan,
+        "near_nest_share": near_nest / len(kills) if kills else math.nan,
+        "top_predator_share": max(per_predator.values()) / len(kills) if kills else math.nan,
+        "ticks_to_half_food": next(
+            (float(t) for t, s in samples if s["food_collected"] >= total / 2), math.nan
+        ),
     }
 
 
 def analyse(rows: list[dict]) -> str:
     """One line per (setting, condition): survival, food and predation rates."""
     lines = [
-        "# Pilot round 3 — predator calibration with give-up (EXPLORATORY, seeds 101-105)",
+        "# Pilot round 4 — calibration with give-up and flee_avoid (EXPLORATORY, seeds 101-105)",
         "",
         "Target: most colonies alive at 10,000 ticks, predation deaths well above zero and",
         "well below the population (no floor, no ceiling).",
         "",
         "| setting | condition | alive@10k | food collected | pred. deaths | starv. deaths |"
-        " ants at end | pred/1k ticks | pred/100k ant-ticks | food@5k | last kill tick | left |",
+        " pred/100k ant-ticks | half-food tick | near-nest share | top-predator share |"
+        " last kill tick | left |",
         "|---|---|:-:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for setting in SETTINGS:
@@ -142,13 +160,14 @@ def analyse(rows: list[dict]) -> str:
 
             def ms(metric: str, picked: list[dict] = picked) -> str:
                 m, sd, _ = mean_sd([float(r[metric]) for r in picked])
-                return f"{m:,.1f} ± {sd:,.1f}"
+                return f"{m:,.2f} ± {sd:,.2f}" if abs(m) < 1 else f"{m:,.1f} ± {sd:,.1f}"
 
             lines.append(
                 f"| {setting} | {condition} | {alive}/{len(picked)} | {ms('food_collected')} | "
-                f"{ms('deaths_predation')} | {ms('deaths_starvation')} | {ms('population_end')} | "
-                f"{ms('pred_per_1k_ticks')} | {ms('pred_per_100k_ant_ticks')} | "
-                f"{ms('food_at_5k')} | {ms('last_predation_tick')} | {ms('predators_left')} |"
+                f"{ms('deaths_predation')} | {ms('deaths_starvation')} | "
+                f"{ms('pred_per_100k_ant_ticks')} | {ms('ticks_to_half_food')} | "
+                f"{ms('near_nest_share')} | {ms('top_predator_share')} | "
+                f"{ms('last_predation_tick')} | {ms('predators_left')} |"
             )
     lines += ["", "Settings:", ""]
     lines += [f"- `{k}`: {v}" for k, v in SETTINGS.items()]
@@ -169,7 +188,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ticks", type=int, default=10_000)
     parser.add_argument("--workers", type=int, default=10)
-    parser.add_argument("--out", default="runs/pilot3")
+    parser.add_argument("--out", default="runs/pilot4")
     parser.add_argument("--settings", nargs="*", default=list(SETTINGS))
     parser.add_argument("--from-csv", action="store_true")
     args = parser.parse_args()

@@ -6,6 +6,8 @@ WORKER (Phase 1 rules 1-9, Phase 2 rules 10-13, v1.2.0 danger rules D1-D3):
 
     1. carrying food and standing on the nest      -> DEPOSIT
    D1. a predator in sight, not on the nest         -> run home, raise DANGER
+       (D1 and D2 name the threat in `avoid`; with danger.flee_avoid the engine
+        keeps the ant out of its reach on the way - ADR 0013 rev 3)
    D2. DANGER heard about a spot nearby             -> run home
    D3. the queen called RETURN_HOME                 -> go home (rest when there)
     2. resting and not yet recovered               -> REST
@@ -42,6 +44,9 @@ from antkingdom.communication.messages import Message, MessageKind
 from antkingdom.config.models import ColonyConfig, DangerConfig, PheromoneConfig, RolesConfig
 from antkingdom.entities.ant import Role, Task
 
+# Actions that move the ant (and so can carry it into a predator's reach).
+_MOVES = frozenset({Action.MOVE_TO, Action.EXPLORE, Action.FOLLOW_TRAIL})
+
 # Messages a soldier answers by going to the payload cell.
 SOLDIER_CALLS = (MessageKind.PROTECT_QUEEN, MessageKind.NEED_HELP, MessageKind.DANGER)
 
@@ -72,11 +77,17 @@ class RuleBasedPolicy:
             obs: what the ant perceives.
             explain: when True, attach human-readable reasons to the decision.
         """
-        if obs.role is Role.SCOUT:
-            return self._scout(obs, explain)
         if obs.role is Role.SOLDIER:
             return self._soldier(obs, explain)
-        return self._worker(obs, explain)
+        decision = (
+            self._scout(obs, explain) if obs.role is Role.SCOUT else self._worker(obs, explain)
+        )
+        # Any move made with a predator in sight names it as the threat - also an
+        # ant leaving the nest (ADR 0013 rev 3). Only danger.flee_avoid makes the
+        # engine act on it, so with it off this changes nothing.
+        if obs.predator is not None and decision.avoid is None and decision.action in _MOVES:
+            decision = replace(decision, avoid=obs.predator)
+        return decision
 
     # ================================================================ worker
 
@@ -365,6 +376,7 @@ class RuleBasedPolicy:
                 Task.RETURNING,
                 goal=obs.home,
                 alarm=obs.predator,
+                avoid=obs.predator,
                 reasons=(
                     (f"predator in sight at {obs.predator}", "running home, raising DANGER")
                     if explain
@@ -380,6 +392,7 @@ class RuleBasedPolicy:
                 Task.RETURNING,
                 goal=obs.home,
                 heeded=warning,
+                avoid=warning.payload,
                 reasons=(
                     (
                         f"ant {warning.sender} warned of a predator at {warning.payload}",
@@ -396,6 +409,7 @@ class RuleBasedPolicy:
                 Action.MOVE_TO,
                 Task.RETURNING,
                 goal=obs.home,
+                avoid=obs.call_target,
                 reasons=(("still heading home after a DANGER warning",) if explain else ()),
             )
 

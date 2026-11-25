@@ -269,20 +269,37 @@ def test_wounds_kill_at_zero_health() -> None:
 # ------------------------------------------- giving up (ADR 0013 rev 2)
 
 
-def test_predator_besieging_the_nest_gives_up_and_leaves() -> None:
-    """The pilot's siege: ants hop on and off the nest, never caught. It must end."""
+def _two_away(world: World, x: int, y: int) -> tuple[int, int]:
+    """An off-nest walkable cell two steps from (x, y): in chase range, out of reach."""
+    for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+        c = (x + dx, y + dy)
+        if world.is_walkable(*c) and not world.is_nest(*c):
+            return c
+    raise AssertionError("no cell two steps away")
+
+
+def test_a_predator_that_never_catches_anything_gives_up_and_leaves() -> None:
+    """The pilot's siege: prey always in sight, never caught. It must end.
+
+    The lure is put two steps away before every move, so the predator chases all
+    the time and closes to one step - but never lands on it. The victims check
+    sees every ant (an earlier version filtered out the one it could have caught).
+    """
     world = _world()
     pack = PredatorPack(DangerConfig(enabled=True, chase_radius=6, give_up_ticks=50), world)
     pack.spawn_if_due(500, Generator(PCG64(0)))
     p = pack.alive()[0]
-    p.x, p.y = 6, 3  # just outside the nest (rows 5-7)
+    p.x, p.y = 6, 2
     gen = Generator(PCG64(1))
-    for tick in range(1, 50):
-        teaser = [_ant(1, 6, 4 if tick % 2 else 5)]  # one step out, then back in
-        pack.move(teaser, gen)
-        assert not pack.victims([a for a in teaser if (a.x, a.y) != (p.x, p.y)])
-        assert pack.give_up() == []
-    assert pack.give_up() == [p]  # tick 50 without a kill
+    bait, lure = _ant(1, 6, 6), _ant(2, 0, 0)  # bait sits in the nest
+    for tick in range(1, 51):
+        lure.x, lure.y = _two_away(world, p.x, p.y)
+        before = (p.x, p.y)
+        pack.move([bait, lure], gen)
+        assert (p.x, p.y) != before  # it really is chasing
+        assert pack.victims([bait, lure]) == []
+        gone = pack.give_up()
+        assert gone == ([p] if tick == 50 else []), f"tick {tick}"
     assert not p.alive and p.left
     assert pack.left_total == 1 and pack.killed_total == 0
     assert pack.alive() == [] and pack.positions() == []
@@ -301,6 +318,7 @@ def test_a_kill_resets_the_give_up_clock() -> None:
     for _ in range(9):
         assert pack.give_up() == []
     assert p.alive
+    assert pack.give_up() == [p]  # the full limit after the kill: gone
 
 
 def test_give_up_off_never_leaves_and_keeps_the_v120_fingerprint() -> None:
@@ -345,6 +363,72 @@ def test_v120_predator_snapshot_loads_with_defaults() -> None:
     assert pack.alive()[0].idle_ticks == 0 and not pack.alive()[0].left
 
 
+# ----------------------------------------- keeping clear (ADR 0013 rev 3)
+
+
+def test_fleeing_and_warned_ants_name_the_threat() -> None:
+    fled = POLICY.decide(_obs(predator=(7, 5)))
+    assert fled.alarm == (7, 5) and fled.avoid == (7, 5)
+    warned = POLICY.decide(_obs(inbox=(_msg(MessageKind.DANGER, (9, 9)),)))
+    assert warned.goal == (15, 15) and warned.avoid == (9, 9)
+    still = POLICY.decide(_obs(call_kind=MessageKind.DANGER, call_target=(8, 8)))
+    assert still.avoid == (8, 8)
+
+
+def test_an_ant_leaving_the_nest_names_a_predator_in_sight() -> None:
+    """The second leak the pilot found: ants stepped off the nest into the predator."""
+    leaving = POLICY.decide(_obs(at_nest=True, x=15, y=15, predator=(15, 12)))
+    assert leaving.action is Action.EXPLORE and leaving.avoid == (15, 12)
+    calm = POLICY.decide(_obs(at_nest=True, x=15, y=15))
+    assert calm.avoid is None
+
+
+def test_soldiers_never_avoid_predators() -> None:
+    soldier = POLICY.decide(_obs(role=Role.SOLDIER, predator=(7, 5)))
+    assert soldier.avoid is None
+
+
+def _open_sim(flee: bool = True) -> tuple[Simulation, tuple[int, int]]:
+    """A simulation and an off-nest cell whose 5x5 surroundings are all walkable."""
+    sim = Simulation(make_config(danger={"enabled": True, "flee_avoid": flee}))
+    w = sim.world
+    for y in range(3, w.height - 3):
+        for x in range(3, w.width - 3):
+            block = [(x + i, y + j) for i in range(-2, 3) for j in range(-2, 3)]
+            if all(w.is_walkable(*c) and not w.is_nest(*c) for c in block):
+                return sim, (x, y)
+    raise AssertionError("no open area")
+
+
+def test_keep_clear_keeps_a_safe_step_and_replaces_an_unsafe_one() -> None:
+    sim, (x, y) = _open_sim()
+    ant = _ant(1, x, y)
+    goal = (x + 10, y)
+    # Predator two cells ahead, on the way home: the planned step (x+1, y) would be
+    # next to it. Staying put is safe and nearer home than any sideways step -> wait.
+    assert sim._keep_clear(ant, (x + 1, y), (x + 2, y), goal) is None
+    # Predator diagonal-adjacent: staying is unsafe too; the safe options are
+    # (x-1, y) and (x, y-1); with home up and to the right, (x, y-1) is nearer.
+    assert sim._keep_clear(ant, (x + 1, y), (x + 1, y + 1), (x + 10, y - 10)) == (x, y - 1)
+    # A safe planned step is kept unchanged.
+    assert sim._keep_clear(ant, (x + 1, y), (x + 5, y), goal) == (x + 1, y)
+
+
+def test_keep_clear_without_a_goal_moves_away_from_the_threat() -> None:
+    sim, (x, y) = _open_sim()
+    ant = _ant(1, x, y)
+    step = sim._keep_clear(ant, (x + 1, y), (x + 1, y + 1), None)
+    assert step == (x - 1, y)  # the farthest safe option (Manhattan 3)
+
+
+def test_keep_clear_off_changes_nothing() -> None:
+    """flee_avoid off = R2 (committed 8e55497): pinned before rev 3 existed."""
+    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 40}}
+    sim = Simulation(make_config(**on))
+    sim.run(400)
+    assert sim.state_hash() == "a7131c4466267c32"
+
+
 # ======================================================= whole simulation
 
 
@@ -375,9 +459,10 @@ def test_all_on_save_resume_equals_straight_run(mode: str) -> None:
     assert resumed.state_hash() == straight.state_hash()
 
 
-def test_give_up_save_resume_equals_straight_run_and_logs_departures() -> None:
+@pytest.mark.parametrize("flee", [False, True])
+def test_give_up_save_resume_equals_straight_run_and_logs_departures(flee: bool) -> None:
     """Idle clocks and departures survive save/load; each departure is an event."""
-    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 40}}
+    on = {**ALL_ON, "danger": {**ALL_ON["danger"], "give_up_ticks": 40, "flee_avoid": flee}}
     cfg = make_config(**on)
     events = ListEventSink()
     straight = Simulation(cfg, events=events)

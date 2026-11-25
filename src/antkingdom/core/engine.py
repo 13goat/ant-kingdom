@@ -51,8 +51,13 @@ from antkingdom.core.protocols import (
 from antkingdom.core.rng import RandomSource
 from antkingdom.danger import PredatorPack
 from antkingdom.entities import Ant, Colony, Role, Task, rebalance_roles
+from antkingdom.entities.ant import Cell
 from antkingdom.world import World, generate_world
 from antkingdom.world.generator import CLUSTER_RADIUS
+
+# 4-way moves in the navigator's order (ADR 0004); used by fleeing ants.
+_STEPS: tuple[Cell, ...] = ((1, 0), (-1, 0), (0, 1), (0, -1))
+_MOVES = frozenset({Action.MOVE_TO, Action.EXPLORE, Action.FOLLOW_TRAIL})
 
 # Speed is a display concern only: it never affects simulation results.
 MIN_SPEED = 0.25
@@ -128,6 +133,7 @@ class Simulation:
             cfg.roles.scout_ratio > 0 or cfg.roles.soldier_ratio > 0 or cfg.queen.enabled
         )
         self._danger = cfg.danger.enabled
+        self._flee_avoid = cfg.danger.enabled and cfg.danger.flee_avoid
         self._queen = cfg.queen.enabled
         self.alarms_sent = 0
         self.priority = "GATHER"  # the queen's current priority
@@ -344,6 +350,10 @@ class Simulation:
                 assert decision.goal is not None
                 target = decision.goal
                 self.trail_follow_steps += 1
+            # Drawn above exactly as without it, so the random stream is unchanged.
+            if decision.avoid is not None and self._flee_avoid and action in _MOVES:
+                goal = decision.goal if action is Action.MOVE_TO else None
+                target = self._keep_clear(ant, target, decision.avoid, goal)
             elif action is Action.COLLECT:
                 if colony.collect(ant) == 0:
                     # Another ant emptied this cell earlier in the same tick.
@@ -448,6 +458,41 @@ class Simulation:
         self.colony.start_alarm_cooldown(ant, self.cfg.danger.alarm_cooldown)
         self.alarms_sent += 1
         self.events.emit(tick, "ALARM", {"ant": ant.id, "kind": kind.name, "at": list(where)})
+
+    def _keep_clear(
+        self, ant: Ant, target: Cell | None, threat: Cell, goal: Cell | None
+    ) -> Cell | None:
+        """A fleeing ant's step, kept out of the threat's reach (ADR 0013 rev 3).
+
+        Safe = on the nest, or at Chebyshev distance >= 2 from the threat: a predator
+        moves one 4-way step after ACT and kills only on its own cell, so it cannot
+        catch an ant there this tick. The planned step is kept when safe. Otherwise
+        the safe option (staying put included) nearest the goal wins - or, with no
+        goal (exploring), the safe option farthest from the threat; with no safe
+        option, the one farthest from the threat. Ties go to a fixed order. No
+        random numbers are drawn, so the stream does not depend on this choice.
+        """
+        world = self.world
+        tx, ty = threat
+
+        def safe(c: Cell) -> bool:
+            return world.is_nest(*c) or max(abs(c[0] - tx), abs(c[1] - ty)) >= 2
+
+        if target is not None and safe(target):
+            return target
+        here = (ant.x, ant.y)
+        options = [here] + [
+            (ant.x + dx, ant.y + dy)
+            for dx, dy in _STEPS
+            if world.is_walkable(ant.x + dx, ant.y + dy)
+        ]
+        safe_options = [c for c in options if safe(c)]
+        if safe_options and goal is not None:
+            gx, gy = goal
+            best = min(safe_options, key=lambda c: abs(c[0] - gx) + abs(c[1] - gy))
+        else:
+            best = max(safe_options or options, key=lambda c: abs(c[0] - tx) + abs(c[1] - ty))
+        return None if best == here else best
 
     def _attack(self, ant: Ant) -> None:
         """A soldier strikes a predator on or next to its cell, if one is still there."""
@@ -763,11 +808,17 @@ class Simulation:
             digest.update(b"roles_cfg:" + self.cfg.roles.model_dump_json().encode())
             digest.update(bytes(int(a.role) for a in self.colony.workers))
         if self._danger:
-            # give_up_ticks (ADR 0013 rev 2) joins the hash only when used, so
-            # v1.2.0 runs (give_up_ticks = 0) keep their published hashes.
-            danger_cfg = self.cfg.danger.model_dump_json(
-                exclude=None if self.cfg.danger.give_up_ticks else {"give_up_ticks"}
-            )
+            # Later additions join the hash only when used, so runs made before
+            # them (v1.2.0: give-up off; R2: flee_avoid off) keep their hashes.
+            unused = {
+                name
+                for name, used in (
+                    ("give_up_ticks", self.cfg.danger.give_up_ticks),
+                    ("flee_avoid", self.cfg.danger.flee_avoid),
+                )
+                if not used
+            }
+            danger_cfg = self.cfg.danger.model_dump_json(exclude=unused or None)
             digest.update(b"danger_cfg:" + danger_cfg.encode())
             digest.update(b"pack:" + self.pack.fingerprint())
             alarms = ",".join(str(a.alarm_cooldown) for a in self.colony.workers)

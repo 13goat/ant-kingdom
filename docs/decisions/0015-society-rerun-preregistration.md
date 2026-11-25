@@ -74,3 +74,19 @@ seeds were exactly the failures a treatment prevented (REPORT §16). Both verdic
 3. If a mechanism bug is found mid-run: stop before reading any result, fix, rerun once, disclose (as in ADR 0013 rev 1).
 4. Report R2 beside v1.2.0 in REPORT (new part); do not delete or edit v1.2.0 results.
 5. Phase 1 parity hashes (`tests/test_phase1_parity.py`) and the v1.2.1 hash are not touched.
+
+## Outcome — R2 set aside unread (2026-11-25)
+
+R2 ran once at `8e55497` (50 runs). While it ran, the independent review found the entrance massacre
+(ADR 0013 rev 3), which made the pre-registered predation measure mostly a measure of a flaw in the flee
+rule. Following step 3 above, the owner decided — **before anyone read any result** — to fix the mechanism and
+pre-register again (R3, ADR 0016). The R2 output files were moved unread to `runs/society_r2_UNREAD/`
+(gitignored) and are kept; their SHA-256 at the time of the decision:
+
+| file | SHA-256 |
+|---|---|
+| runs.csv | `5ea4dbb87b8daf07b25d7c4af974ee9f4c7fdfc0651959d02aadfb67bdfac4c6` |
+| summary.md | `952666d5e69cddb46c0db7b93f9117e4f1726ba3a5e582cdfe9f0c7ada1856ef` |
+| stdout.txt | `19b6dc109b0ae55671fb380ec54a5b09f100cea77b2967d6028cc1d627aab46a` |
+
+They may be read after R3's results are reported, as a disclosed side-by-side comparison — never to choose R3's design.
