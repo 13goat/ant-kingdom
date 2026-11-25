@@ -63,6 +63,14 @@ STATE_FORMAT = 3
 
 PRIORITY_CODES = {"GATHER": 1, "EXPLORE": 2, "DEFEND": 3, "CONSERVE": 4}
 
+# Messages that start an errand the ant keeps until it arrives (ADR 0013 rev 1).
+CALL_KINDS = (
+    MessageKind.DANGER,
+    MessageKind.NEED_HELP,
+    MessageKind.PROTECT_QUEEN,
+    MessageKind.RETURN_HOME,
+)
+
 
 class Simulation:
     """Owns the world, the colony, the clock, and the one random source.
@@ -394,6 +402,37 @@ class Simulation:
             if ant.task is Task.RESTING and task is not Task.RESTING:
                 ant.trip_start = tick  # a fresh trip begins when rest ends
             ant.task = task
+            if self._danger or self._queen:
+                self._track_call(ant, decision)
+
+    def _track_call(self, ant: Ant, decision: Decision) -> None:
+        """Keep the errand a heeded call started, and close it when it is done.
+
+        A message lives for one tick, but answering it takes many: a soldier must
+        walk to the spot, a recalled worker must reach the nest. The call is
+        stored on the ant and the policy keeps following it (ADR 0013 rev 1).
+        """
+        heard = decision.heeded
+        if heard is not None and heard.kind in CALL_KINDS and decision.goal is not None:
+            ant.call_kind, ant.call_target = int(heard.kind), decision.goal
+        if decision.clear_call:
+            ant.call_kind = ant.call_target = None
+            return
+        if ant.call_kind is None:
+            return
+        kind = MessageKind(ant.call_kind)
+        on_nest = self.world.is_nest(ant.x, ant.y)
+        if kind is MessageKind.DANGER and ant.role is not Role.SOLDIER:
+            done = on_nest
+        elif kind is MessageKind.RETURN_HOME:
+            done = on_nest and (
+                ant.task is Task.RESTING or ant.energy >= self.cfg.colony.energy_max
+            )
+        else:  # a soldier's errand: there when on or next to the spot
+            tx, ty = ant.call_target or (ant.x, ant.y)
+            done = abs(tx - ant.x) + abs(ty - ant.y) <= 1
+        if done:
+            ant.call_kind = ant.call_target = None
 
     # ------------------------------------------------------------- danger
 
@@ -461,7 +500,12 @@ class Simulation:
             q.conserve_energy_ratio * self.cfg.colony.energy_max
         ):
             priority = "CONSERVE"
-        elif not any(a.alive and a.memory is not None for a in colony.workers):
+        elif not any(
+            a.alive and a.role is Role.WORKER and a.memory is not None for a in colony.workers
+        ):
+            # Foragers' memories only: they forget a spot once they find it empty,
+            # scouts never revisit theirs, so stale scout memories would block
+            # EXPLORE forever (independent review, v1.2.0).
             priority = "EXPLORE"
         else:
             priority = "GATHER"
@@ -716,6 +760,9 @@ class Simulation:
             digest.update(b"pack:" + self.pack.fingerprint())
             alarms = ",".join(str(a.alarm_cooldown) for a in self.colony.workers)
             digest.update(f"alarms:{alarms};sent:{self.alarms_sent}".encode())
+        if self._danger or self._queen:
+            calls = ";".join(f"{a.call_kind}:{a.call_target}" for a in self.colony.workers)
+            digest.update(f"calls:{calls}".encode())
         if self._queen:
             digest.update(b"queen_cfg:" + self.cfg.queen.model_dump_json().encode())
             digest.update(

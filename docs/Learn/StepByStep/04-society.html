@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1.2.0 — บทบาท ผู้ล่า และราชินี | Roles, predators and the queen</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 2 · v1.2.0</div>
+  <h1>สังคมของอาณานิคม: บทบาท ผู้ล่า และราชินี <span class="en">Colony society: roles, predators and the queen</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">มดทุกตัวไม่ต้องทำทุกอย่างอีกต่อไป มีหน่วยสอดแนม มีทหาร มีผู้ล่าที่ทำให้การอยู่รอดมีราคา และมีราชินีที่<strong>ไม่สั่งมดรายตัว</strong> แต่ตั้งลำดับความสำคัญให้ทั้งอาณานิคม — และครั้งนี้เราประกาศการทดลองไว้ล่วงหน้าก่อนเขียนโค้ดบรรทัดแรก</p></div>
+    <div class="en"><p class="lead">Ants no longer all do everything. There are scouts and soldiers, predators that put a price on survival, and a queen who <strong>never commands individual ants</strong> but sets priorities for the colony — and this time the experiment was declared before the first line of code.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 2 · v1.2.0</span>
+    <span class="pill ok">implemented</span>
+    <span class="pill">อ่าน ~35 นาที · ~35 min read</span>
+  </div>
+</header>
+
+<h2>1 · ประกาศล่วงหน้าก่อนลงมือ <span class="en">Declare first, build second</span></h2>
+<div class="bi">
+  <div class="th">
+    <p>บทเรียนใหญ่จาก v1.1.0 คือเกณฑ์ที่ผมเขียนไว้ล่วงหน้าเป็นเครื่องมือที่ผิด แล้วผมก็เปลี่ยนมันหลังเห็นข้อมูล (ซึ่งเปิดเผยไว้ใน ADR 0011) รอบนี้จึงทำกลับลำดับ:</p>
+    <ol>
+      <li>เขียนการออกแบบ สมมติฐาน 5 ข้อ (H5–H9) ค่าพารามิเตอร์ทุกตัว จำนวน seed และ<strong>วิธีทดสอบทางสถิติ</strong> ลง spec</li>
+      <li><strong>commit ลง git (<code>c887962</code>) ก่อนเขียนโค้ด v1.2.0 แม้แต่บรรทัดเดียว</strong></li>
+      <li>จากนั้นค่อยสร้างระบบ แล้วรันการทดลองด้วยสคริปต์ที่ "ทำตาม" ไม่ใช่ "เลือก" เกณฑ์</li>
+    </ol>
+    <p>git log จึงเป็นหลักฐานที่ใครก็ตรวจได้ว่าเกณฑ์ไม่ได้ถูกปรับให้เข้ากับผล และเพราะ v1.1.0 แสดงว่า 5 แผนที่น้อยเกินจนหลายผลสรุปไม่ได้ รอบนี้จึงใช้ 10 แผนที่</p>
+  </div>
+  <div class="en">
+    <p>The big lesson from v1.1.0 was that my pre-written criterion was the wrong instrument, and I changed it after seeing data (disclosed in ADR 0011). This time the order is reversed:</p>
+    <ol>
+      <li>Write the design, five hypotheses (H5–H9), every parameter value, the seeds and the <strong>statistical test</strong> into the spec.</li>
+      <li><strong>Commit it (<code>c887962</code>) before a single line of v1.2.0 code.</strong></li>
+      <li>Only then build, and run the experiment with a script that <em>implements</em> the criteria rather than <em>choosing</em> them.</li>
+    </ol>
+    <p>The git log is evidence anyone can check that the criteria were not fitted to the results. And since v1.1.0 showed five maps were too few, this time there are ten.</p>
+  </div>
+</div>
+
+<h2>2 · บทบาท <span class="en">Roles</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>บทบาท <span class="en">Role</span></th><th>ทำ <span class="en">Does</span></th><th>ไม่ทำ <span class="en">Never</span></th></tr>
+  <tr><td>มดงาน <span class="en">worker</span></td><td>หาอาหาร ขนกลับ ตาม trail ฟังข่าว หนีผู้ล่า<span class="en">forage, haul, follow trail, take tips, flee</span></td><td>—</td></tr>
+  <tr><td>สอดแนม <span class="en">scout</span></td><td>สำรวจตลอด มองไกลกว่า (8 ช่อง) เห็นแหล่งอาหารใหม่แล้วประกาศไกล 15 ช่อง<span class="en">explores, sees 8 cells, announces new food 15 cells out</span></td><td>ขนอาหาร<span class="en">carry food</span></td></tr>
+  <tr><td>ทหาร <span class="en">soldier</span></td><td>เฝ้ารอบรัง ไล่และโจมตีผู้ล่า ตอบสัญญาณขอความช่วยเหลือ<span class="en">guards the nest, chases and strikes predators, answers calls</span></td><td>หาอาหาร<span class="en">forage</span></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th"><p><strong>แจกบทบาทโดยไม่ใช้เลขสุ่ม:</strong> กระจายตาม id ให้ทั่ว ไม่ใช่ให้ id 1–20 เป็นทหาร เหตุผลคือ ADR 0005 ให้มด id น้อยชนะเวลาแย่งอาหารชิ้นสุดท้าย ถ้าทหารกระจุกที่ id น้อย บทบาทจะพันกับความได้เปรียบนั้นจนแยกผลไม่ออก และเพราะไม่ดึงเลขสุ่ม การเปลี่ยนสัดส่วนบทบาทจึงไม่ทำให้แผนที่หรือการเดินของมดตัวอื่นเปลี่ยน — การทดลองเทียบกันได้</p></div>
+  <div class="en"><p><strong>Roles are dealt without randomness</strong>, spread evenly across ids rather than "ids 1–20 are soldiers". ADR 0005 lets low ids win ties for the last unit of food; bunching a role at low ids would entangle the role with that edge. And because no random numbers are drawn, changing role ratios does not change the map or anyone else's walk — conditions stay comparable.</p></div>
+</div>
+
+<h2>3 · ผู้ล่า และรังที่ปลอดภัย <span class="en">Predators, and a safe nest</span></h2>
+<div class="cmd">
+  <div class="label">the tick now has a PREDATORS phase</div>
+<pre class="out"><code>SENSE      ants see predators where they stood
+DECIDE     workers decide to flee, soldiers to chase
+ACT        ants move; soldiers next to a predator strike it
+PREDATORS  spawn on schedule -> chase nearest ant (or wander) -> catch one on its cell
+WORLD      queen, evaporation, ageing, starvation
+tick += 1, COLLECT</code></pre>
+</div>
+<div class="bi">
+  <div class="th">
+    <p><strong>ผู้ล่าเข้ารังไม่ได้</strong> — ราชินีจึงไม่ถูกโจมตีโดยตรง ถ้าเข้าได้ การทดลองหลายรอบจะจบเพราะผู้ล่าตัวเดียวบังเอิญเดินเข้ารัง ผลจะวัด "โชค" มากกว่า "พฤติกรรมของอาณานิคม"</p>
+    <p><strong>ดึงเลขสุ่ม 2 ตัวทุกก้าวเสมอ ไม่ว่าจะไล่หรือเดินเล่น</strong> — หลักเดียวกับการสำรวจของมดใน Phase 1: ตำแหน่งในสายเลขสุ่มต้องไม่ขึ้นกับว่ามดบังเอิญอยู่ตรงไหน ไม่อย่างนั้นการเปลี่ยนพฤติกรรมของมดตัวเดียวจะทำให้ผู้ล่าทุกตัวเดินคนละทางทั้งหมด</p>
+  </div>
+  <div class="en">
+    <p><strong>Predators cannot enter the nest</strong>, so the queen is never attacked directly. Otherwise many runs would end because one predator happened to wander in, and results would measure luck rather than colony behaviour.</p>
+    <p><strong>Two random draws per move, always, chasing or not</strong> — the same rule as ant exploration in Phase 1: the position in the random stream must not depend on where ants happen to be, or changing one ant's behaviour would send every predator down a different path.</p>
+  </div>
+</div>
+
+<h2>4 · ราชินีไม่สั่งมดรายตัว <span class="en">The queen does not command individual ants</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>เงื่อนไข <span class="en">Condition</span></th><th>priority</th><th>ราชินีทำอะไรได้ <span class="en">Her only levers</span></th></tr>
+  <tr><td>เพิ่งมีคนเห็นผู้ล่า<span class="en">a predator was seen recently</span></td><td>DEFEND</td><td>เพิ่มสัดส่วนทหาร · PROTECT_QUEEN ถ้าผู้ล่าใกล้รัง<span class="en">more soldiers · PROTECT_QUEEN if near the nest</span></td></tr>
+  <tr><td>ตายเยอะ หรือพลังงานเฉลี่ยต่ำ<span class="en">many deaths or low energy</span></td><td>CONSERVE</td><td>ให้กลับรังเร็วขึ้น · RETURN_HOME ถึงทุกตัว<span class="en">return earlier · RETURN_HOME to all</span></td></tr>
+  <tr><td>ไม่มีใครรู้ว่าอาหารอยู่ไหน<span class="en">no one knows any food</span></td><td>EXPLORE</td><td>เพิ่มสัดส่วนสอดแนม<span class="en">more scouts</span></td></tr>
+  <tr><td>อื่น ๆ<span class="en">otherwise</span></td><td>GATHER</td><td>สัดส่วนตาม config<span class="en">configured ratios</span></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th"><p>นี่คือหลักการออกแบบระบบที่ใช้ได้ไกลกว่ามด: <strong>ศูนย์กลางตั้งเป้าหมายและกติกา หน่วยย่อยตัดสินใจเองจากข้อมูลท้องถิ่น</strong> ราชินีเห็นภาพรวม (มีผู้ล่าไหม ตายเยอะไหม) แต่ไม่รู้ว่ามดตัวไหนอยู่ตรงไหน มดรู้สิ่งรอบตัวแต่ไม่เห็นภาพรวม ระบบที่ศูนย์กลางพยายามสั่งทุกการเคลื่อนไหวจะช้าและเปราะ — นี่คือเหตุผลเดียวกับที่ spec ห้ามใช้ LLM ควบคุมมดทุก tick ใน Phase 10</p></div>
+  <div class="en"><p>A system-design principle that reaches far beyond ants: <strong>the centre sets goals and rules; units decide from local information</strong>. The queen sees the big picture (predators? deaths?) but not where each ant is; ants know their surroundings but not the big picture. A centre that tries to direct every move is slow and fragile — the same reason the spec forbids an LLM controlling every ant every tick in Phase 10.</p></div>
+</div>
+
+<h2>5 · ผลการทดลอง <span class="en">Results</span></h2>
+<!-- RESULTS -->
+
+<h2>6 · ลองดูเอง <span class="en">Try it</span></h2>
+<div class="cmd"><div class="label">PowerShell</div><pre><code>antkingdom run --config configs/society.toml --explain 9</code></pre></div>
+<div class="bi">
+  <div class="th"><p>มดตัวที่ 9 เป็นสอดแนม (กรอบเหลือง) ดูมันประกาศแหล่งอาหารแล้วสังเกตบรรทัด "heard 9" ใน panel ผู้ล่าจะเริ่มเกิดหลัง tick 500 (สี่เหลี่ยมดำขอบแดง) ดู priority ของราชินีเปลี่ยนเป็น DEFEND และจำนวนทหาร (So) เพิ่มขึ้น กด <code>H</code> เพื่อดู legend</p></div>
+  <div class="en"><p>Ant 9 is a scout (yellow frame): watch it announce food and look for "heard 9" in the panel. Predators appear after tick 500 (black squares, red edge). Watch the queen switch to DEFEND and the soldier count (So) rise. Press <code>H</code> for the legend.</p></div>
+</div>
+
+<nav class="pager">
+  <a href="03-communication.html">← v1.1.0 การสื่อสาร / Communication</a>
+  <span></span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

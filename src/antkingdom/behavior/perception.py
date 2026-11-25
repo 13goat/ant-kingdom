@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from antkingdom.behavior.decision import Observation
-from antkingdom.communication.messages import Message
+from antkingdom.communication.messages import Message, MessageKind
 from antkingdom.config.models import ColonyConfig, PheromoneConfig, RolesConfig
 from antkingdom.entities.ant import Ant, Cell, Role, Task
 from antkingdom.pathfinding.astar import NEIGHBOURS
@@ -87,6 +87,8 @@ class Perception:
             role=ant.role,
             predator=self._nearest(x, y, predators, radius) if predators else None,
             return_ratio=return_ratio,
+            call_kind=MessageKind(ant.call_kind) if ant.call_kind is not None else None,
+            call_target=ant.call_target,
         )
 
     @staticmethod

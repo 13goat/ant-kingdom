@@ -30,3 +30,14 @@ DEFEND — soldiers fighting or within `guard_radius` of the nest · CONSERVE �
   snapshot, and in the hash when the queen is on.
 - `queen_priority` is logged as a code (1 GATHER, 2 EXPLORE, 3 DEFEND, 4 CONSERVE); 0 when off.
 - Known simplification: DEFEND recruits soldiers only from ants that happen to be home.
+
+## Revision 1 — EXPLORE looks at foragers' memories only (independent review, v1.2.0)
+
+Scouts remember the food they announce but never revisit it, so their memories go stale once a
+source is eaten. Counting them meant "no ant remembers any food" could never become true again and
+EXPLORE was unreachable for the rest of the run. The queen now checks workers' memories only;
+workers forget a remembered spot as soon as they find it empty.
+
+Behaviour to keep in mind when reading E2: at tick 0 nobody knows any food, so a queen that is on
+starts in EXPLORE and, with every ant on the nest, immediately raises scouts to
+`explore_scout_ratio` (0.25) — versus 0.05 with the queen off.

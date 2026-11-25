@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Protocol
 
-from antkingdom.communication.messages import Message
+from antkingdom.communication.messages import Message, MessageKind
 from antkingdom.entities.ant import Cell, Role, Task
 
 
@@ -62,6 +62,8 @@ class Observation:
     role: Role = Role.WORKER
     predator: Cell | None = None  # nearest predator in sight
     return_ratio: float | None = None  # the queen's energy threshold override (CONSERVE)
+    call_kind: MessageKind | None = None  # a call this ant is still answering
+    call_target: Cell | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Flatten for the decision log."""
@@ -73,6 +75,8 @@ class Observation:
             extra["role"] = self.role.name
         if self.predator is not None:
             extra["predator"] = list(self.predator)
+        if self.call_kind is not None:
+            extra["answering"] = [self.call_kind.name, list(self.call_target or ())]
         if self.inbox:
             extra["inbox"] = [
                 {"from": m.sender, "kind": m.kind.name, "payload": m.payload} for m in self.inbox
@@ -109,6 +113,7 @@ class Decision:
     heeded: Message | None = None  # the message this decision acted on, if any
     alarm: Cell | None = None  # raise DANGER about a predator at this cell
     call_for_help: Cell | None = None  # soldier: NEED_HELP at this cell
+    clear_call: bool = False  # the call being answered is done (arrived, or superseded)
 
 
 class Policy(Protocol):

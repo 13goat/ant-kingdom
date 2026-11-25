@@ -51,6 +51,15 @@ class PairedResult:
     t: float
     significant: bool  # |t| above the 5% two-sided critical value
     improved: int  # pairs where treatment < control
+    worsened: int = 0  # pairs where treatment > control
+
+    def in_direction(self, expected: str) -> str:
+        """How many pairs moved the expected way, as text (e.g. "9/10 lower")."""
+        if expected == "lower":
+            return f"{self.improved}/{self.n} lower"
+        if expected == "higher":
+            return f"{self.worsened}/{self.n} higher"
+        return f"{self.improved} lower, {self.worsened} higher"
 
     def verdict(self, expected: str) -> str:
         """'supported', 'contradicted' or 'inconclusive' for an expected direction.
@@ -99,6 +108,7 @@ def paired(treatment: Sequence[float], control: Sequence[float]) -> PairedResult
         t=t,
         significant=abs(t) > t_critical(n - 1),
         improved=sum(d < 0 for d in diffs),
+        worsened=sum(d > 0 for d in diffs),
     )
 
 

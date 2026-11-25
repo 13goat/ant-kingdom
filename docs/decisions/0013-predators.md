@@ -32,3 +32,22 @@
 
 - Predators, alarm cooldowns and counters are in the snapshot, and in the hash when danger is on.
 - Metrics: `deaths_predation`, `predators_alive`, `predators_killed`, `alarms_sent`.
+
+## Revision 1 — calls persist until done (independent review, v1.2.0)
+
+**Problem.** Messages live one tick, and nothing remembered a heeded DANGER / NEED_HELP /
+PROTECT_QUEEN / RETURN_HOME. A soldier "answering" a call took one step towards it; a warned or
+recalled worker took one step home, then went back to what it was doing. The reviewer measured
+182 of 208 call responses lasting a single tick. That did not match the pre-registered design
+("soldiers go to the spot", "ants go home") and would have weakened what H5 and H7 test.
+
+**Change.** A heeded call becomes the ant's errand (`Ant.call_kind`, `Ant.call_target`), passed to the
+policy in the Observation until it is done: workers and scouts are done on reaching the nest
+(RETURN_HOME: once resting or at full energy), soldiers on reaching the spot (within one cell).
+A tired soldier abandons its errand. Errands are in the snapshot, and in the hash when danger or the
+queen is on.
+
+**Effect on the experiment.** The first full E1–E3 run was in progress when the review arrived. It was
+stopped **before any result was written or read** (the script writes only at the end), so the fix
+was decided without knowledge of the outcome. The pre-registered design, parameters and decision rule
+are unchanged; this change makes the implementation match them.

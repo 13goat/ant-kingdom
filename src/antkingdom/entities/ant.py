@@ -62,6 +62,10 @@ class Ant:
     trail_steps: int = 0  # steps walked since picking up food (pheromone gradient)
     trail_cooldown: int = 0  # ticks left ignoring trail after a dead end
     alarm_cooldown: int = 0  # ticks before this ant may raise DANGER again
+    # A call this ant is answering (DANGER, NEED_HELP, PROTECT_QUEEN, RETURN_HOME),
+    # kept until it arrives — a message lives one tick, the errand does not.
+    call_kind: int | None = None
+    call_target: Cell | None = None
     alive: bool = True
     death_cause: str | None = None
 
@@ -89,6 +93,8 @@ class Ant:
             "trail_steps": self.trail_steps,
             "trail_cooldown": self.trail_cooldown,
             "alarm_cooldown": self.alarm_cooldown,
+            "call_kind": self.call_kind,
+            "call_target": list(self.call_target) if self.call_target is not None else None,
             "alive": self.alive,
             "death_cause": self.death_cause,
         }
@@ -118,6 +124,8 @@ class Ant:
             trail_steps=data["trail_steps"],
             trail_cooldown=data["trail_cooldown"],
             alarm_cooldown=data["alarm_cooldown"],
+            call_kind=data["call_kind"],
+            call_target=tuple(data["call_target"]) if data["call_target"] is not None else None,
             alive=data["alive"],
             death_cause=data["death_cause"],
         )

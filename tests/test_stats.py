@@ -56,3 +56,10 @@ def test_table_lookup_is_conservative_between_rows() -> None:
 
 def test_mean_sd_ignores_nan() -> None:
     assert mean_sd([1.0, math.nan, 3.0]) == (2.0, pytest.approx(1.4142, abs=1e-4), 2)
+
+
+def test_direction_counts_follow_the_expected_direction() -> None:
+    r = paired([12.0, 14.0, 9.0], [10.0, 10.0, 10.0])  # +2, +4, -1
+    assert r.in_direction("higher") == "2/3 higher"
+    assert r.in_direction("lower") == "1/3 lower"
+    assert r.in_direction("any") == "1 lower, 2 higher"

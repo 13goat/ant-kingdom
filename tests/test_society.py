@@ -14,7 +14,7 @@ import pytest
 from numpy.random import PCG64, Generator
 from pydantic import ValidationError
 
-from antkingdom.behavior import Action, MemoryOp, Observation, RuleBasedPolicy
+from antkingdom.behavior import Action, Decision, MemoryOp, Observation, RuleBasedPolicy
 from antkingdom.communication import Message, MessageKind
 from antkingdom.config import ColonyConfig, DangerConfig, RolesConfig
 from antkingdom.core.engine import Simulation
@@ -28,7 +28,10 @@ ALL_ON = {
     "pheromone": {"enabled": True},
     "signals": {"enabled": True},
     "roles": {"scout_ratio": 0.1, "soldier_ratio": 0.2},
-    "danger": {"enabled": True, "first_spawn": 20, "spawn_interval": 40, "max_predators": 2},
+    # Gentle enough that the 20-ant test colony survives 600 ticks: the determinism and
+    # save/load tests below must exercise predators, fights and the queen together,
+    # not a colony that collapsed at tick ~240 (as an earlier, harsher setting did).
+    "danger": {"enabled": True, "first_spawn": 60, "spawn_interval": 200, "max_predators": 1},
     "queen": {"enabled": True, "decision_interval": 10},
 }
 
@@ -307,7 +310,7 @@ def test_predation_kills_drop_food_and_conservation_holds() -> None:
 def test_soldiers_can_kill_predators() -> None:
     sim = Simulation(make_config(**ALL_ON))
     soldier = next(a for a in sim.colony.workers if a.role is Role.SOLDIER)
-    sim.pack.spawn_if_due(20, sim.rng.gen)
+    sim.pack.spawn_if_due(sim.cfg.danger.first_spawn, sim.rng.gen)
     predator = sim.pack.alive()[0]
     predator.x, predator.y = soldier.x + 1, soldier.y
     hits = int(np.ceil(sim.cfg.danger.predator_health / sim.cfg.danger.soldier_damage))
@@ -376,3 +379,95 @@ def test_v1_1_snapshot_is_rejected_with_a_hint() -> None:
     state["format"] = 2
     with pytest.raises(ValueError, match=r"v1\.1\.0"):
         Simulation.from_state(state)
+
+
+# ===================================== calls persist until done (review, v1.2.0)
+
+
+def _quiet_society(**extra: Any) -> Simulation:
+    """All features on but predators held back, so nothing interrupts a scripted errand."""
+    sections: dict[str, Any] = {k: dict(v) for k, v in ALL_ON.items()}
+    sections["danger"] = {"enabled": True, "first_spawn": 100_000}
+    sections["queen"] = {"enabled": True, "decision_interval": 100_000}
+    sections.update(extra)
+    return Simulation(make_config(**sections))
+
+
+def test_a_soldier_walks_all_the_way_to_a_call() -> None:
+    """Review finding 1: an answered call used to last one tick (one step)."""
+    sim = _quiet_society()
+    soldier = next(a for a in sim.colony.workers if a.role is Role.SOLDIER)
+    target = (soldier.x + 7, soldier.y)
+    assert sim.world.is_walkable(*target)
+    call = Message(1, MessageKind.NEED_HELP, target, (0, 0), sent_tick=0)
+    sim._act([(soldier, Decision(Action.MOVE_TO, Task.FIGHTING, goal=target, heeded=call))])
+    assert soldier.call_target == target
+    for _ in range(30):
+        if soldier.call_target is None:
+            break
+        sim.step()
+    assert soldier.call_target is None  # arrived and closed the errand
+    assert abs(soldier.x - target[0]) + abs(soldier.y - target[1]) <= 1
+
+
+def test_a_warned_worker_keeps_going_home_until_it_arrives() -> None:
+    sim = _quiet_society(roles={"scout_ratio": 0.0, "soldier_ratio": 0.0})
+    worker = sim.colony.workers[0]
+    worker.x, worker.y = 2, 2
+    warning = Message(9, MessageKind.DANGER, (3, 3), (3, 3), sent_tick=0)
+    sim._act([(worker, Decision(Action.MOVE_TO, Task.RETURNING, goal=worker.home, heeded=warning))])
+    assert worker.call_kind == int(MessageKind.DANGER)
+    for _ in range(60):
+        if sim.world.is_nest(worker.x, worker.y):
+            break
+        sim.step()
+        assert worker.task is Task.RETURNING or sim.world.is_nest(worker.x, worker.y)
+    assert sim.world.is_nest(worker.x, worker.y)
+    assert worker.call_kind is None
+
+
+def test_a_recalled_worker_goes_home_and_rests() -> None:
+    sim = _quiet_society(roles={"scout_ratio": 0.0, "soldier_ratio": 0.0})
+    worker = sim.colony.workers[0]
+    worker.x, worker.y = 3, 3
+    worker.energy = 60.0
+    recall = Message(0, MessageKind.RETURN_HOME, None, (15, 15), sent_tick=0, radius=999)
+    sim._act([(worker, Decision(Action.MOVE_TO, Task.RETURNING, goal=worker.home, heeded=recall))])
+    rested = False
+    for _ in range(80):
+        sim.step()
+        if worker.task is Task.RESTING:
+            rested = True
+            break
+    assert rested
+    assert worker.call_kind is None
+
+
+def test_a_tired_soldier_drops_its_call() -> None:
+    d = POLICY.decide(
+        _obs(
+            role=Role.SOLDIER,
+            energy_ratio=0.1,
+            call_kind=MessageKind.NEED_HELP,
+            call_target=(30, 30),
+        )
+    )
+    assert d.goal == (15, 15) and d.clear_call
+
+
+def test_soldier_keeps_answering_an_earlier_call_without_a_new_message() -> None:
+    d = POLICY.decide(
+        _obs(
+            role=Role.SOLDIER, x=15, y=15, call_kind=MessageKind.PROTECT_QUEEN, call_target=(22, 15)
+        )
+    )
+    assert d.action is Action.MOVE_TO and d.goal == (22, 15) and d.task is Task.FIGHTING
+
+
+def test_queen_ignores_stale_scout_memories_when_choosing_explore() -> None:
+    """Review finding 2: scouts never forget, which used to block EXPLORE forever."""
+    sim = Simulation(make_config(**ALL_ON))
+    for ant in sim.colony.workers:
+        ant.memory = (1, 1) if ant.role is Role.SCOUT else None
+    sim._queen_decides()
+    assert sim.priority == "EXPLORE"

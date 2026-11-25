@@ -35,6 +35,8 @@ These policies are pure: same Observation in, same Decision out, every time.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from antkingdom.behavior.decision import Action, Decision, MemoryOp, Observation
 from antkingdom.communication.messages import Message, MessageKind
 from antkingdom.config.models import ColonyConfig, DangerConfig, PheromoneConfig, RolesConfig
@@ -338,10 +340,16 @@ class RuleBasedPolicy:
     # ================================================= shared: danger, recall
 
     def _safety(self, obs: Observation, explain: bool) -> Decision | None:
-        """Rules D1-D3, shared by workers and scouts. None when nothing applies."""
+        """Rules D1-D3, shared by workers and scouts. None when nothing applies.
+
+        A heeded DANGER or RETURN_HOME becomes the ant's call (kept by the engine)
+        and keeps steering it home on later ticks until it arrives; the engine
+        clears it on arrival (ADR 0013 revision 1).
+        """
         if obs.at_nest:
             recall = self._first(obs, (MessageKind.RETURN_HOME,))
-            if recall is not None and obs.energy_ratio < 1.0:
+            recalled = recall is not None or obs.call_kind is MessageKind.RETURN_HOME
+            if recalled and obs.energy_ratio < 1.0:
                 return Decision(
                     Action.REST,
                     Task.RESTING,
@@ -382,9 +390,18 @@ class RuleBasedPolicy:
                 ),
             )
 
-        # D3. recalled by the queen
+        # D2b. still on the way home from an earlier warning
+        if obs.call_kind is MessageKind.DANGER:
+            return Decision(
+                Action.MOVE_TO,
+                Task.RETURNING,
+                goal=obs.home,
+                reasons=(("still heading home after a DANGER warning",) if explain else ()),
+            )
+
+        # D3. recalled by the queen (now, or earlier and not yet home)
         recall = self._first(obs, (MessageKind.RETURN_HOME,))
-        if recall is not None:
+        if recall is not None or obs.call_kind is MessageKind.RETURN_HOME:
             return Decision(
                 Action.MOVE_TO,
                 Task.RETURNING,
@@ -476,7 +493,8 @@ class RuleBasedPolicy:
         """Guard the nest, answer calls, fight predators (ADR 0012)."""
         tired = self._tired(obs, explain)
         if tired is not None:
-            return tired
+            # A tired soldier abandons any call it was answering.
+            return replace(tired, clear_call=obs.call_kind is not None)
 
         if obs.predator is not None:
             px, py = obs.predator
@@ -512,6 +530,21 @@ class RuleBasedPolicy:
                     else ()
                 ),
             )
+
+        # Still on the way to an earlier call: keep going until there.
+        if obs.call_kind in SOLDIER_CALLS and obs.call_target is not None:
+            tx, ty = obs.call_target
+            if abs(tx - obs.x) + abs(ty - obs.y) > 1:
+                return Decision(
+                    Action.MOVE_TO,
+                    Task.FIGHTING,
+                    goal=obs.call_target,
+                    reasons=(
+                        (f"still answering {obs.call_kind.name} at {obs.call_target}",)
+                        if explain
+                        else ()
+                    ),
+                )
 
         home = obs.home
         if max(abs(obs.x - home[0]), abs(obs.y - home[1])) > self._patrol_radius:

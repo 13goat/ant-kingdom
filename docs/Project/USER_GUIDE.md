@@ -1,4 +1,4 @@
-# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.1.0
+# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.2.0
 
 ## 1. ติดตั้ง (ครั้งเดียว)
 
@@ -68,7 +68,10 @@ antkingdom run --load saves/quicksave.json
 | going to food | กำลังเดินไปหาอาหารที่เห็นหรือจำได้ |
 | resting | กำลังพักที่รัง |
 | carrying food | กำลังแบกอาหารกลับรัง (ตัวใหญ่กว่า) |
-| ant being explained | มดที่ panel กำลังอธิบายเหตุผล (`--explain`) |
+| scout | มดสอดแนม — สำรวจและประกาศแหล่งอาหารไปไกล ไม่ขนอาหาร (สีม่วงอ่อน) |
+| soldier | มดทหาร — เฝ้ารอบรังและสู้กับผู้ล่า (สีแดง) |
+| ant being explained | มดที่ panel กำลังอธิบายเหตุผล (`--explain`) — **กรอบเหลือง** |
+| predator | ผู้ล่า — สี่เหลี่ยมดำขอบแดง ใหญ่กว่ามด |
 
 **สีบนแผนที่:** พื้นสีน้ำตาลเข้ม · กำแพงสีเทา · รังสีม่วง · ราชินีสีชมพู · อาหารสีเขียว (ยิ่งสว่างยิ่งมาก) ·
 **pheromone สีฟ้า** (ยิ่งเข้มยิ่งใกล้อาหาร)
@@ -121,14 +124,33 @@ antkingdom run --config configs/phase1_baseline.toml
 
 ทำซ้ำการทดลองของรายงาน: `uv run python scripts/experiment_comm.py` (40 รัน, ~5 นาที)
 
-## 6. เปรียบเทียบ (`antkingdom bench`)
+## 6. สังคมของอาณานิคม (v1.2.0)
+
+เปิดดูทุกฟีเจอร์พร้อมกัน — มดสอดแนม ทหาร ผู้ล่า และราชินี:
+
+```powershell
+antkingdom run --config configs/society.toml --explain 9
+```
+
+ใน panel จะมีบรรทัด **Predators** (จำนวนผู้ล่าที่ยังอยู่ / ที่ถูกทหารฆ่า), **Queen priority**
+(GATHER หาอาหาร · EXPLORE สำรวจ · DEFEND ป้องกัน · CONSERVE ประหยัดแรง) และ **Roles** (W มดงาน · Sc สอดแนม · So ทหาร)
+
+| ส่วนใน config | ผล |
+|---|---|
+| `[roles] scout_ratio`, `soldier_ratio` | สัดส่วนมดสอดแนม / ทหาร (0 = ทุกตัวเป็นมดงาน) |
+| `[danger] enabled` | ผู้ล่าเกิดที่ขอบแผนที่ทุก `spawn_interval` ticks ไล่มดที่อยู่ใกล้ **เข้ารังไม่ได้** |
+| `[queen] enabled` | ราชินีเลือก priority ทุก `decision_interval` ticks และปรับสัดส่วนบทบาท / เรียกมดกลับรัง |
+
+มดงานที่เห็นผู้ล่าจะวิ่งกลับรังและส่งสัญญาณ DANGER ทหารที่ได้ยินจะวิ่งเข้าหา
+
+## 7. เปรียบเทียบ (`antkingdom bench`)
 
 ```powershell
 antkingdom bench --ticks 10000                 # A* กับ greedy บนแผนที่เดียวกัน
 antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 ```
 
-## 7. ทำการทดลองของคุณเอง
+## 8. ทำการทดลองของคุณเอง
 
 1. ก๊อป `configs/default.toml` เป็นไฟล์ใหม่ เช่น `configs/many_walls.toml`
 2. แก้ค่าที่อยากทดลอง เช่น `obstacle_density = 0.30`
@@ -149,7 +171,7 @@ antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 | `explore_persistence` | ใกล้ 1 = เดินตรงไกล ๆ, ใกล้ 0 = เดินวนอยู่แถวเดิม |
 | `initial_workers` | มดมากขึ้นหาอาหารได้เร็วขึ้น — แต่เร็วขึ้นเป็นเส้นตรงไหม? |
 
-## 8. แก้ปัญหา
+## 9. แก้ปัญหา
 
 | อาการ | วิธีแก้ |
 |------|--------|
@@ -158,5 +180,5 @@ antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 | `Input should be less than or equal to 0.35` | กำแพงเกินเพดาน — ดูเหตุผลใน `docs/decisions/0003-obstacle-density-cap.md` |
 | หน้าต่างไม่ขึ้นบนเครื่องที่ไม่มีจอ | ใช้ `antkingdom headless` แทน |
 | `load failed` ตอนกด L | ยังไม่เคยกด S บันทึก หรือไฟล์ `saves/quicksave.json` ถูกลบ |
-| `unsupported snapshot format 1 ... v1.0.0` | snapshot จากเวอร์ชันเก่า — รันใหม่เพื่อสร้าง snapshot ใหม่ |
+| `unsupported snapshot format 1 ... v1.0.0` (หรือ 2 ... v1.1.0) | snapshot จากเวอร์ชันเก่า — รันใหม่เพื่อสร้าง snapshot ใหม่ |
 | `cannot be combined with --load` | snapshot กำหนด config/seed/mode ไว้แล้ว ใช้ `--load` อย่างเดียว |

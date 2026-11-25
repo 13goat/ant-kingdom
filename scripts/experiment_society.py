@@ -3,6 +3,10 @@
 The design, parameters, hypotheses and decision rule were committed (c887962)
 before any v1.2.0 code existed. This script implements them; it does not choose them.
 
+History: a first full run was stopped unread when the independent review found that
+answered calls lasted one tick (ADR 0013 revision 1). The script writes results only
+when every run has finished, so no outcome was seen before the fix.
+
 Usage:
     uv run python scripts/experiment_society.py               # 70 runs, ~10 min on 5 cores
     uv run python scripts/experiment_society.py --from-csv    # re-analyse saved runs
@@ -157,15 +161,16 @@ def analyse(rows: list[dict], ticks: int) -> str:
         "",
         "## Hypotheses",
         "",
-        "| hypothesis | comparison | metric | expected | mean change | sd | t | n (dropped) |"
-        " verdict |",
-        "|---|---|---|---|---:|---:|---:|---:|---|",
+        "| hypothesis | comparison | metric | expected | mean change | sd | t | seeds |"
+        " n (dropped) | verdict |",
+        "|---|---|---|---|---:|---:|---:|---:|---:|---|",
     ]
     for name, (treat, control, metric, expected) in HYPOTHESES.items():
         r = paired(column(rows, treat, metric), column(rows, control, metric))
         lines.append(
             f"| {name} | {treat} vs {control} | {metric} | {expected} | {r.mean_diff:+,.1f} | "
-            f"{r.sd_diff:,.1f} | {r.t:+.2f} | {r.n} ({r.dropped}) | **{r.verdict(expected)}** |"
+            f"{r.sd_diff:,.1f} | {r.t:+.2f} | {r.in_direction(expected)} | {r.n} ({r.dropped}) | "
+            f"**{r.verdict(expected)}** |"
         )
     queen_on = [r for r in rows if r["condition"] == "E2_queen_on"]
     if queen_on:
