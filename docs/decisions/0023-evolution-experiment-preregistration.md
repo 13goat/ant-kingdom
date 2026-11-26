@@ -140,3 +140,17 @@ Null simulation, 4,000 map draws, unselected genomes (nominal rate 5%):
   With 10 training maps the power of H12 is modest.
 - Notes fixed before the run: a resumed run refuses searches saved at another commit or whose final genome does not
   match their last step; `runs.csv` is written atomically.
+
+## Outcome (2026-11-27)
+
+Run once, 19:13–00:07 (the PC slept 19:57–20:48; the process was suspended, not restarted). Post-run independent
+review: PASS WITH NOTES — every number recomputed from `runs.csv`, 7 runs and one generation reproduced exactly.
+
+| Hypothesis | By search | By map | Verdict |
+|---|---|---|---|
+| H10 | +87.9, t = 9.60 | +87.9, t = 5.58 | **supported** |
+| H11 | +56.9, t = 2.83 (critical 2.776) | +56.9, t = 3.93 | **supported** |
+| H12 | — | Welch t = 1.57 | **inconclusive** |
+
+Notes the report carries: H11's by-search margin is narrow; the long-look genome was chosen by 0.1 food;
+H12 inconclusive is not "no overfitting". Full account: REPORT Part V (§32–40); data in `docs/Project/results/evolution-*`.

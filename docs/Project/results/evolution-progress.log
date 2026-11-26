@@ -1,0 +1,158 @@
+[19:13:47 +  0.0 min] experiment started: stage all, 10 workers, commit 4957252
+[19:13:47 +  0.0 min] evolution_11: starting
+[19:15:48 +  2.0 min] search seed 11 evolution step  0/12  best  1291.3  mean of step   884.7  runs   200/2,600
+[19:17:34 +  3.8 min] search seed 11 evolution step  1/12  best  1379.1  mean of step  1228.6  runs   400/2,600
+[19:19:22 +  5.6 min] search seed 11 evolution step  2/12  best  1432.3  mean of step  1326.3  runs   600/2,600
+[19:21:07 +  7.3 min] search seed 11 evolution step  3/12  best  1532.0  mean of step  1388.2  runs   800/2,600
+[19:22:50 +  9.1 min] search seed 11 evolution step  4/12  best  1597.6  mean of step  1472.6  runs 1,000/2,600
+[19:24:34 + 10.8 min] search seed 11 evolution step  5/12  best  1599.7  mean of step  1487.1  runs 1,200/2,600
+[19:26:16 + 12.5 min] search seed 11 evolution step  6/12  best  1599.7  mean of step  1502.9  runs 1,400/2,600
+[19:27:59 + 14.2 min] search seed 11 evolution step  7/12  best  1620.9  mean of step  1494.6  runs 1,600/2,600
+[19:29:48 + 16.0 min] search seed 11 evolution step  8/12  best  1631.8  mean of step  1521.1  runs 1,800/2,600
+[19:31:32 + 17.8 min] search seed 11 evolution step  9/12  best  1631.8  mean of step  1534.1  runs 2,000/2,600
+[19:33:16 + 19.5 min] search seed 11 evolution step 10/12  best  1631.8  mean of step  1560.2  runs 2,200/2,600
+[19:35:01 + 21.2 min] search seed 11 evolution step 11/12  best  1631.8  mean of step  1578.0  runs 2,400/2,600
+[19:36:45 + 23.0 min] search seed 11 evolution step 12/12  best  1637.5  mean of step  1576.3  runs 2,600/2,600
+[19:36:45 + 23.0 min] evolution_11: finished, final train fitness 1637.5
+[19:36:45 + 23.0 min] random_11: starting
+[19:38:43 + 24.9 min] search seed 11 random    step  0/12  best  1291.3  mean of step   884.7  runs   200/2,600
+[19:40:43 + 26.9 min] search seed 11 random    step  1/12  best  1291.3  mean of step   816.1  runs   400/2,600
+[19:42:42 + 28.9 min] search seed 11 random    step  2/12  best  1471.4  mean of step   779.5  runs   600/2,600
+[19:44:39 + 30.9 min] search seed 11 random    step  3/12  best  1471.4  mean of step   841.5  runs   800/2,600
+[19:46:36 + 32.8 min] search seed 11 random    step  4/12  best  1471.4  mean of step   887.3  runs 1,000/2,600
+[19:48:33 + 34.8 min] search seed 11 random    step  5/12  best  1471.4  mean of step   779.1  runs 1,200/2,600
+[19:50:31 + 36.7 min] search seed 11 random    step  6/12  best  1471.4  mean of step   834.0  runs 1,400/2,600
+[19:52:29 + 38.7 min] search seed 11 random    step  7/12  best  1471.4  mean of step  1009.2  runs 1,600/2,600
+[19:54:25 + 40.6 min] search seed 11 random    step  8/12  best  1471.4  mean of step  1023.3  runs 1,800/2,600
+[19:56:22 + 42.6 min] search seed 11 random    step  9/12  best  1471.4  mean of step   895.6  runs 2,000/2,600
+[20:48:30 + 94.7 min] search seed 11 random    step 10/12  best  1471.4  mean of step   904.4  runs 2,200/2,600
+[20:50:30 + 96.7 min] search seed 11 random    step 11/12  best  1471.4  mean of step   814.6  runs 2,400/2,600
+[20:52:29 + 98.7 min] search seed 11 random    step 12/12  best  1471.4  mean of step   820.9  runs 2,600/2,600
+[20:52:29 + 98.7 min] random_11: finished, final train fitness 1471.4
+[20:52:29 + 98.7 min] evolution_12: starting
+[20:54:25 +100.6 min] search seed 12 evolution step  0/12  best  1464.2  mean of step   987.8  runs   200/2,600
+[20:56:08 +102.4 min] search seed 12 evolution step  1/12  best  1520.1  mean of step  1334.0  runs   400/2,600
+[20:57:53 +104.1 min] search seed 12 evolution step  2/12  best  1520.1  mean of step  1326.5  runs   600/2,600
+[20:59:39 +105.9 min] search seed 12 evolution step  3/12  best  1549.9  mean of step  1323.5  runs   800/2,600
+[21:01:21 +107.6 min] search seed 12 evolution step  4/12  best  1566.4  mean of step  1473.0  runs 1,000/2,600
+[21:03:12 +109.4 min] search seed 12 evolution step  5/12  best  1566.4  mean of step  1450.7  runs 1,200/2,600
+[21:04:58 +111.2 min] search seed 12 evolution step  6/12  best  1582.3  mean of step  1502.4  runs 1,400/2,600
+[21:06:42 +112.9 min] search seed 12 evolution step  7/12  best  1613.6  mean of step  1538.9  runs 1,600/2,600
+[21:08:26 +114.7 min] search seed 12 evolution step  8/12  best  1613.6  mean of step  1516.1  runs 1,800/2,600
+[21:10:09 +116.4 min] search seed 12 evolution step  9/12  best  1613.6  mean of step  1534.1  runs 2,000/2,600
+[21:11:52 +118.1 min] search seed 12 evolution step 10/12  best  1613.6  mean of step  1553.2  runs 2,200/2,600
+[21:13:36 +119.8 min] search seed 12 evolution step 11/12  best  1613.6  mean of step  1552.3  runs 2,400/2,600
+[21:15:18 +121.5 min] search seed 12 evolution step 12/12  best  1615.4  mean of step  1567.8  runs 2,600/2,600
+[21:15:18 +121.5 min] evolution_12: finished, final train fitness 1615.4
+[21:15:18 +121.5 min] random_12: starting
+[21:17:15 +123.5 min] search seed 12 random    step  0/12  best  1464.2  mean of step   987.8  runs   200/2,600
+[21:19:16 +125.5 min] search seed 12 random    step  1/12  best  1508.9  mean of step   898.3  runs   400/2,600
+[21:21:14 +127.5 min] search seed 12 random    step  2/12  best  1508.9  mean of step   717.1  runs   600/2,600
+[21:23:13 +129.4 min] search seed 12 random    step  3/12  best  1508.9  mean of step   810.3  runs   800/2,600
+[21:25:10 +131.4 min] search seed 12 random    step  4/12  best  1508.9  mean of step   782.2  runs 1,000/2,600
+[21:27:04 +133.3 min] search seed 12 random    step  5/12  best  1508.9  mean of step   948.1  runs 1,200/2,600
+[21:29:07 +135.3 min] search seed 12 random    step  6/12  best  1508.9  mean of step   691.5  runs 1,400/2,600
+[21:31:04 +137.3 min] search seed 12 random    step  7/12  best  1508.9  mean of step   910.5  runs 1,600/2,600
+[21:33:03 +139.3 min] search seed 12 random    step  8/12  best  1508.9  mean of step   822.8  runs 1,800/2,600
+[21:35:03 +141.3 min] search seed 12 random    step  9/12  best  1508.9  mean of step   760.1  runs 2,000/2,600
+[21:36:59 +143.2 min] search seed 12 random    step 10/12  best  1508.9  mean of step   891.6  runs 2,200/2,600
+[21:39:01 +145.2 min] search seed 12 random    step 11/12  best  1508.9  mean of step   868.5  runs 2,400/2,600
+[21:41:00 +147.2 min] search seed 12 random    step 12/12  best  1508.9  mean of step   666.5  runs 2,600/2,600
+[21:41:00 +147.2 min] random_12: finished, final train fitness 1508.9
+[21:41:00 +147.2 min] evolution_13: starting
+[21:43:01 +149.2 min] search seed 13 evolution step  0/12  best  1258.2  mean of step   695.8  runs   200/2,600
+[21:44:48 +151.0 min] search seed 13 evolution step  1/12  best  1378.9  mean of step  1074.9  runs   400/2,600
+[21:46:37 +152.8 min] search seed 13 evolution step  2/12  best  1465.8  mean of step  1270.7  runs   600/2,600
+[21:48:27 +154.7 min] search seed 13 evolution step  3/12  best  1560.0  mean of step  1405.3  runs   800/2,600
+[21:50:12 +156.4 min] search seed 13 evolution step  4/12  best  1603.4  mean of step  1443.1  runs 1,000/2,600
+[21:51:54 +158.1 min] search seed 13 evolution step  5/12  best  1603.4  mean of step  1506.2  runs 1,200/2,600
+[21:53:39 +159.9 min] search seed 13 evolution step  6/12  best  1603.4  mean of step  1523.6  runs 1,400/2,600
+[21:55:22 +161.6 min] search seed 13 evolution step  7/12  best  1608.6  mean of step  1539.6  runs 1,600/2,600
+[21:57:05 +163.3 min] search seed 13 evolution step  8/12  best  1619.4  mean of step  1547.0  runs 1,800/2,600
+[21:58:49 +165.0 min] search seed 13 evolution step  9/12  best  1619.4  mean of step  1537.2  runs 2,000/2,600
+[22:00:30 +166.7 min] search seed 13 evolution step 10/12  best  1619.4  mean of step  1571.6  runs 2,200/2,600
+[22:02:13 +168.4 min] search seed 13 evolution step 11/12  best  1621.2  mean of step  1575.3  runs 2,400/2,600
+[22:03:58 +170.2 min] search seed 13 evolution step 12/12  best  1621.2  mean of step  1565.5  runs 2,600/2,600
+[22:03:58 +170.2 min] evolution_13: finished, final train fitness 1621.2
+[22:03:58 +170.2 min] random_13: starting
+[22:05:59 +172.2 min] search seed 13 random    step  0/12  best  1258.2  mean of step   695.8  runs   200/2,600
+[22:07:59 +174.2 min] search seed 13 random    step  1/12  best  1435.2  mean of step   717.2  runs   400/2,600
+[22:09:56 +176.2 min] search seed 13 random    step  2/12  best  1435.2  mean of step   864.3  runs   600/2,600
+[22:11:55 +178.1 min] search seed 13 random    step  3/12  best  1508.3  mean of step   778.5  runs   800/2,600
+[22:13:54 +180.1 min] search seed 13 random    step  4/12  best  1508.3  mean of step   852.1  runs 1,000/2,600
+[22:15:53 +182.1 min] search seed 13 random    step  5/12  best  1508.3  mean of step   842.7  runs 1,200/2,600
+[22:17:56 +184.1 min] search seed 13 random    step  6/12  best  1508.3  mean of step   761.5  runs 1,400/2,600
+[22:19:56 +186.2 min] search seed 13 random    step  7/12  best  1508.3  mean of step   859.0  runs 1,600/2,600
+[22:21:56 +188.2 min] search seed 13 random    step  8/12  best  1508.3  mean of step   794.2  runs 1,800/2,600
+[22:23:54 +190.1 min] search seed 13 random    step  9/12  best  1508.3  mean of step   925.5  runs 2,000/2,600
+[22:25:51 +192.1 min] search seed 13 random    step 10/12  best  1508.3  mean of step   905.5  runs 2,200/2,600
+[22:27:52 +194.1 min] search seed 13 random    step 11/12  best  1510.5  mean of step   672.0  runs 2,400/2,600
+[22:29:52 +196.1 min] search seed 13 random    step 12/12  best  1510.5  mean of step   870.4  runs 2,600/2,600
+[22:29:52 +196.1 min] random_13: finished, final train fitness 1510.5
+[22:29:52 +196.1 min] evolution_14: starting
+[22:31:43 +197.9 min] search seed 14 evolution step  0/12  best  1289.6  mean of step   899.1  runs   200/2,600
+[22:33:32 +199.8 min] search seed 14 evolution step  1/12  best  1562.9  mean of step  1178.5  runs   400/2,600
+[22:35:08 +201.4 min] search seed 14 evolution step  2/12  best  1562.9  mean of step  1254.6  runs   600/2,600
+[22:36:49 +203.0 min] search seed 14 evolution step  3/12  best  1596.7  mean of step  1413.6  runs   800/2,600
+[22:38:29 +204.7 min] search seed 14 evolution step  4/12  best  1603.1  mean of step  1477.6  runs 1,000/2,600
+[22:40:06 +206.3 min] search seed 14 evolution step  5/12  best  1603.1  mean of step  1542.0  runs 1,200/2,600
+[22:41:45 +208.0 min] search seed 14 evolution step  6/12  best  1613.5  mean of step  1484.4  runs 1,400/2,600
+[22:43:22 +209.6 min] search seed 14 evolution step  7/12  best  1613.5  mean of step  1501.5  runs 1,600/2,600
+[22:44:57 +211.2 min] search seed 14 evolution step  8/12  best  1618.6  mean of step  1494.5  runs 1,800/2,600
+[22:46:33 +212.8 min] search seed 14 evolution step  9/12  best  1626.4  mean of step  1555.2  runs 2,000/2,600
+[22:48:17 +214.5 min] search seed 14 evolution step 10/12  best  1626.4  mean of step  1542.8  runs 2,200/2,600
+[22:49:59 +216.2 min] search seed 14 evolution step 11/12  best  1630.9  mean of step  1570.6  runs 2,400/2,600
+[22:51:37 +217.8 min] search seed 14 evolution step 12/12  best  1630.9  mean of step  1585.3  runs 2,600/2,600
+[22:51:38 +217.8 min] evolution_14: finished, final train fitness 1630.9
+[22:51:38 +217.8 min] random_14: starting
+[22:53:32 +219.7 min] search seed 14 random    step  0/12  best  1289.6  mean of step   899.1  runs   200/2,600
+[22:55:22 +221.6 min] search seed 14 random    step  1/12  best  1342.1  mean of step   897.2  runs   400/2,600
+[22:57:14 +223.5 min] search seed 14 random    step  2/12  best  1363.6  mean of step   807.8  runs   600/2,600
+[22:59:09 +225.4 min] search seed 14 random    step  3/12  best  1462.6  mean of step   743.0  runs   800/2,600
+[23:00:59 +227.2 min] search seed 14 random    step  4/12  best  1462.6  mean of step   889.0  runs 1,000/2,600
+[23:02:53 +229.1 min] search seed 14 random    step  5/12  best  1462.6  mean of step   918.6  runs 1,200/2,600
+[23:04:47 +231.0 min] search seed 14 random    step  6/12  best  1462.6  mean of step   775.9  runs 1,400/2,600
+[23:06:39 +232.9 min] search seed 14 random    step  7/12  best  1462.6  mean of step   871.3  runs 1,600/2,600
+[23:08:33 +234.8 min] search seed 14 random    step  8/12  best  1464.0  mean of step   795.8  runs 1,800/2,600
+[23:10:28 +236.7 min] search seed 14 random    step  9/12  best  1464.0  mean of step   937.8  runs 2,000/2,600
+[23:12:18 +238.5 min] search seed 14 random    step 10/12  best  1464.0  mean of step   712.9  runs 2,200/2,600
+[23:14:07 +240.3 min] search seed 14 random    step 11/12  best  1536.2  mean of step  1072.3  runs 2,400/2,600
+[23:15:57 +242.2 min] search seed 14 random    step 12/12  best  1536.2  mean of step   749.0  runs 2,600/2,600
+[23:15:57 +242.2 min] random_14: finished, final train fitness 1536.2
+[23:15:57 +242.2 min] evolution_15: starting
+[23:17:54 +244.1 min] search seed 15 evolution step  0/12  best  1312.1  mean of step   692.2  runs   200/2,600
+[23:19:40 +245.9 min] search seed 15 evolution step  1/12  best  1533.3  mean of step  1126.4  runs   400/2,600
+[23:21:21 +247.6 min] search seed 15 evolution step  2/12  best  1565.1  mean of step  1303.5  runs   600/2,600
+[23:23:01 +249.2 min] search seed 15 evolution step  3/12  best  1569.2  mean of step  1452.2  runs   800/2,600
+[23:24:38 +250.9 min] search seed 15 evolution step  4/12  best  1590.2  mean of step  1479.3  runs 1,000/2,600
+[23:26:14 +252.4 min] search seed 15 evolution step  5/12  best  1597.6  mean of step  1518.7  runs 1,200/2,600
+[23:27:49 +254.0 min] search seed 15 evolution step  6/12  best  1597.6  mean of step  1520.9  runs 1,400/2,600
+[23:29:30 +255.7 min] search seed 15 evolution step  7/12  best  1597.6  mean of step  1519.2  runs 1,600/2,600
+[23:31:05 +257.3 min] search seed 15 evolution step  8/12  best  1597.6  mean of step  1538.1  runs 1,800/2,600
+[23:32:45 +259.0 min] search seed 15 evolution step  9/12  best  1603.7  mean of step  1531.2  runs 2,000/2,600
+[23:34:23 +260.6 min] search seed 15 evolution step 10/12  best  1603.7  mean of step  1553.7  runs 2,200/2,600
+[23:36:01 +262.2 min] search seed 15 evolution step 11/12  best  1606.3  mean of step  1546.5  runs 2,400/2,600
+[23:37:39 +263.9 min] search seed 15 evolution step 12/12  best  1606.3  mean of step  1547.4  runs 2,600/2,600
+[23:37:39 +263.9 min] evolution_15: finished, final train fitness 1606.3
+[23:37:39 +263.9 min] random_15: starting
+[23:39:31 +265.7 min] search seed 15 random    step  0/12  best  1312.1  mean of step   692.2  runs   200/2,600
+[23:41:19 +267.5 min] search seed 15 random    step  1/12  best  1435.0  mean of step   890.4  runs   400/2,600
+[23:43:12 +269.4 min] search seed 15 random    step  2/12  best  1435.0  mean of step   722.0  runs   600/2,600
+[23:45:02 +271.2 min] search seed 15 random    step  3/12  best  1435.0  mean of step   864.4  runs   800/2,600
+[23:46:51 +273.1 min] search seed 15 random    step  4/12  best  1487.0  mean of step   778.8  runs 1,000/2,600
+[23:48:47 +275.0 min] search seed 15 random    step  5/12  best  1487.0  mean of step   752.2  runs 1,200/2,600
+[23:50:40 +276.9 min] search seed 15 random    step  6/12  best  1487.0  mean of step   775.9  runs 1,400/2,600
+[23:52:30 +278.7 min] search seed 15 random    step  7/12  best  1532.7  mean of step   908.7  runs 1,600/2,600
+[23:54:19 +280.5 min] search seed 15 random    step  8/12  best  1532.7  mean of step   882.8  runs 1,800/2,600
+[23:56:07 +282.3 min] search seed 15 random    step  9/12  best  1532.7  mean of step   902.8  runs 2,000/2,600
+[23:57:57 +284.2 min] search seed 15 random    step 10/12  best  1532.7  mean of step   735.4  runs 2,200/2,600
+[23:59:48 +286.0 min] search seed 15 random    step 11/12  best  1532.7  mean of step   862.1  runs 2,400/2,600
+[00:01:35 +287.8 min] search seed 15 random    step 12/12  best  1532.7  mean of step   795.7  runs 2,600/2,600
+[00:01:35 +287.8 min] random_15: finished, final train fitness 1532.7
+[00:01:35 +287.8 min] scoring 11 genomes on the train seeds
+[00:02:32 +288.8 min] scoring 11 genomes on the validation seeds
+[00:03:28 +289.7 min] genome for the 10,000-tick look (best on validation): evolution_14
+[00:03:28 +289.7 min] TEST: scoring 11 genomes on test seeds 401-430
+[00:06:13 +292.4 min] TEST: 10,000-tick runs of hand and evolution_14 on seeds 401-410
+[00:07:44 +294.0 min] all runs finished: 570 rows -> runs\evolution_experiment\runs.csv
+[00:07:44 +294.0 min] summary written -> runs\evolution_experiment\summary.md

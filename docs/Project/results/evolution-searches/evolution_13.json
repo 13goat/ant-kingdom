@@ -1,0 +1,350 @@
+{
+ "stamp": {
+  "version": "1.3.0",
+  "base": "configs/default.toml",
+  "world": {
+   "seed": 42,
+   "world": {
+    "width": 100,
+    "height": 100,
+    "obstacle_density": 0.08,
+    "food_cluster_count": 5,
+    "food_per_cluster": 400,
+    "nest_position": [
+     50,
+     50
+    ]
+   },
+   "colony": {
+    "initial_workers": 200,
+    "max_population": 500,
+    "energy_max": 100.0,
+    "energy_per_move": 0.15,
+    "energy_rest_gain": 2.0,
+    "return_energy_ratio": 0.3,
+    "health_max": 100.0,
+    "starvation_damage": 1.0,
+    "rest_health_gain": 0.5,
+    "carry_capacity": 1,
+    "perception_radius": 5,
+    "pathfinding": "astar",
+    "path_cache_size": 4096,
+    "explore_persistence": 0.85
+   },
+   "pheromone": {
+    "enabled": true,
+    "deposit": 1.0,
+    "trail_length": 40,
+    "evaporation": 0.02,
+    "follow_threshold": 0.05,
+    "cooldown": 20
+   },
+   "signals": {
+    "enabled": true,
+    "radius": 6
+   },
+   "roles": {
+    "scout_ratio": 0.0,
+    "soldier_ratio": 0.0,
+    "scout_perception_radius": 8,
+    "scout_signal_radius": 15,
+    "patrol_radius": 8
+   },
+   "danger": {
+    "enabled": false,
+    "first_spawn": 500,
+    "spawn_interval": 300,
+    "max_predators": 3,
+    "predator_health": 30.0,
+    "soldier_damage": 5.0,
+    "chase_radius": 6,
+    "alarm_cooldown": 30,
+    "avoid_radius": 8,
+    "give_up_ticks": 0,
+    "flee_avoid": false,
+    "sprint_interval": 0,
+    "satiety_kills": 0,
+    "handling_ticks": 0,
+    "soldier_hold": false
+   },
+   "queen": {
+    "enabled": false,
+    "decision_interval": 50,
+    "defend_window": 100,
+    "guard_radius": 10,
+    "conserve_deaths": 5,
+    "conserve_energy_ratio": 0.4,
+    "conserve_return_ratio": 0.5,
+    "explore_scout_ratio": 0.25,
+    "defend_soldier_ratio": 0.3
+   },
+   "engine": {
+    "max_ticks": 10000,
+    "target_tps": 60.0,
+    "check_invariants": false
+   },
+   "metrics": {
+    "sample_interval": 50
+   },
+   "render": {
+    "cell_size": 7,
+    "panel_width": 300,
+    "legend_width": 230,
+    "fps": 60
+   }
+  },
+  "genes": [
+   [
+    "colony.return_energy_ratio",
+    0.0,
+    1.0,
+    false,
+    false
+   ],
+   [
+    "colony.explore_persistence",
+    0.0,
+    1.0,
+    false,
+    false
+   ],
+   [
+    "pheromone.follow_threshold",
+    0.001,
+    1.0,
+    false,
+    true
+   ],
+   [
+    "pheromone.cooldown",
+    0,
+    200,
+    true,
+    false
+   ],
+   [
+    "roles.scout_ratio",
+    0.0,
+    1.0,
+    false,
+    false
+   ]
+  ],
+  "ticks": 1200,
+  "train": [
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210
+  ],
+  "settings": [
+   20,
+   5,
+   12,
+   0.15,
+   0.9
+  ]
+ },
+ "commit": "4957252",
+ "method": "evolution",
+ "search_seed": 13,
+ "runs": 2600,
+ "final": [
+  0.165095,
+  1.0,
+  0.037452,
+  200,
+  0.0
+ ],
+ "final_train_fitness": 1621.2,
+ "steps": [
+  {
+   "step": 0,
+   "runs": 200,
+   "sigma": 0.0,
+   "mean_fitness": 695.8100000000001,
+   "best_fitness": 1258.2,
+   "best": [
+    0.864798,
+    0.855303,
+    0.271063,
+    52,
+    0.077199
+   ]
+  },
+  {
+   "step": 1,
+   "runs": 400,
+   "sigma": 0.15,
+   "mean_fitness": 1074.895,
+   "best_fitness": 1378.9,
+   "best": [
+    0.49218,
+    0.655965,
+    0.116373,
+    65,
+    0.06186
+   ]
+  },
+  {
+   "step": 2,
+   "runs": 600,
+   "sigma": 0.135,
+   "mean_fitness": 1270.715,
+   "best_fitness": 1465.8,
+   "best": [
+    0.259167,
+    0.769332,
+    0.044863,
+    200,
+    0.0
+   ]
+  },
+  {
+   "step": 3,
+   "runs": 800,
+   "sigma": 0.12150000000000001,
+   "mean_fitness": 1405.2649999999999,
+   "best_fitness": 1560.0,
+   "best": [
+    0.14956,
+    0.908306,
+    0.116867,
+    185,
+    0.014366
+   ]
+  },
+  {
+   "step": 4,
+   "runs": 1000,
+   "sigma": 0.10935000000000002,
+   "mean_fitness": 1443.0549999999998,
+   "best_fitness": 1603.4,
+   "best": [
+    0.170782,
+    1.0,
+    0.113263,
+    190,
+    0.0
+   ]
+  },
+  {
+   "step": 5,
+   "runs": 1200,
+   "sigma": 0.09841500000000002,
+   "mean_fitness": 1506.15,
+   "best_fitness": 1603.4,
+   "best": [
+    0.170782,
+    1.0,
+    0.113263,
+    190,
+    0.0
+   ]
+  },
+  {
+   "step": 6,
+   "runs": 1400,
+   "sigma": 0.08857350000000001,
+   "mean_fitness": 1523.605,
+   "best_fitness": 1603.4,
+   "best": [
+    0.170782,
+    1.0,
+    0.113263,
+    190,
+    0.0
+   ]
+  },
+  {
+   "step": 7,
+   "runs": 1600,
+   "sigma": 0.07971615000000001,
+   "mean_fitness": 1539.57,
+   "best_fitness": 1608.6,
+   "best": [
+    0.206968,
+    0.984091,
+    0.062122,
+    191,
+    0.0
+   ]
+  },
+  {
+   "step": 8,
+   "runs": 1800,
+   "sigma": 0.07174453500000001,
+   "mean_fitness": 1547.025,
+   "best_fitness": 1619.4,
+   "best": [
+    0.200976,
+    1.0,
+    0.036155,
+    194,
+    0.006973
+   ]
+  },
+  {
+   "step": 9,
+   "runs": 2000,
+   "sigma": 0.06457008150000002,
+   "mean_fitness": 1537.24,
+   "best_fitness": 1619.4,
+   "best": [
+    0.200976,
+    1.0,
+    0.036155,
+    194,
+    0.006973
+   ]
+  },
+  {
+   "step": 10,
+   "runs": 2200,
+   "sigma": 0.058113073350000016,
+   "mean_fitness": 1571.6299999999999,
+   "best_fitness": 1619.4,
+   "best": [
+    0.200976,
+    1.0,
+    0.036155,
+    194,
+    0.006973
+   ]
+  },
+  {
+   "step": 11,
+   "runs": 2400,
+   "sigma": 0.052301766015000015,
+   "mean_fitness": 1575.27,
+   "best_fitness": 1621.2,
+   "best": [
+    0.165095,
+    1.0,
+    0.037452,
+    200,
+    0.0
+   ]
+  },
+  {
+   "step": 12,
+   "runs": 2600,
+   "sigma": 0.047071589413500016,
+   "mean_fitness": 1565.465,
+   "best_fitness": 1621.2,
+   "best": [
+    0.165095,
+    1.0,
+    0.037452,
+    200,
+    0.0
+   ]
+  }
+ ]
+}

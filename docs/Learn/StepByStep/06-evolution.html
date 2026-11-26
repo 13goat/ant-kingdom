@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1.4.0 — ML ตัวแรก: วิวัฒนาการระดับอาณานิคม | The first ML: colony-level evolution</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 3 · v1.4.0</div>
+  <h1>ML ตัวแรก: ให้วิวัฒนาการหาค่าที่ผมเคยตั้งด้วยมือ <span class="en">The first ML: letting evolution find the numbers I used to set by hand</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">ถึง v1.3.0 ตัวเลขทุกตัวในสมองของมดผมตั้งเอง และไม่มีอะไรบอกว่ามันดี บทนี้ให้อัลกอริทึมวิวัฒนาการหาค่าเหล่านั้นแทน แล้วตัดสินบน<strong>แผนที่ที่มันไม่เคยเห็น</strong> ผล: วิวัฒนาการชนะค่าที่ตั้งด้วยมือ และชนะการสุ่มที่ใช้งบเท่ากัน — แต่สิ่งที่สอนมากที่สุดคือสองครั้งที่เราเกือบสรุปผิด</p></div>
+    <div class="en"><p class="lead">Up to v1.3.0 every number in the ants' brain was mine, and nothing said it was good. This chapter lets an evolutionary algorithm find those numbers and judges it on <strong>maps it never saw</strong>. Result: evolution beat my values and beat random search with the same budget — but the most instructive part is the two times we nearly drew the wrong conclusion.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 3 · v1.4.0</span>
+    <span class="pill ok">implemented</span>
+    <span class="pill">อ่าน ~30 นาที · ~30 min read</span>
+    <span class="pill">docs v2.6.0 · v1.4.0</span>
+  </div>
+</header>
+
+<!-- ==================================================================== -->
+<h2>1 · ปัญหา <span class="en">The problem</span></h2>
+<div class="bi">
+  <div class="th">
+    <p>"กลับรังเมื่อพลังงานเหลือ 30%" "เดินตรงต่อด้วยโอกาส 85%" "ตาม trail ที่แรงกว่า 0.05" — ตัวเลขพวกนี้ผมเดาจากสามัญสำนึก แล้วใช้เป็น baseline ของทุกการทดลอง ถ้ามันแย่ ทุกการเทียบก่อนหน้านี้ก็เทียบกับคู่แข่งที่อ่อน</p>
+    <p>นี่คือจุดที่ ML เข้ามาครั้งแรกในโครงการ: แทนที่คนจะตั้งตัวเลข ให้<strong>ข้อมูล</strong>เป็นคนตั้ง แต่คำถามที่ยากไม่ใช่ "หาค่าที่ดีกว่าได้ไหม" — หาได้เสมอบนแผนที่ที่ใช้หา — คำถามคือ <strong>"ค่าที่หาได้ ดีกว่าจริง หรือแค่จำแผนที่ที่ใช้ฝึกได้?"</strong></p>
+  </div>
+  <div class="en">
+    <p>"Head home at 30% energy", "keep heading with 85% probability", "follow trails stronger than 0.05" — I guessed these from common sense and used them as the baseline for every experiment. If they are poor, every earlier comparison was against a weak opponent.</p>
+    <p>This is where ML enters the project: instead of a person setting the numbers, <strong>data</strong> sets them. The hard question is not "can we find better values?" — on the maps you search, you always can — it is <strong>"are they really better, or did the search memorise its training maps?"</strong></p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>2 · ภาพรวม <span class="en">Overview</span></h2>
+<div class="cmd">
+  <div class="label">the pipeline, M3.1 to M3.4 (REPORT Part V)</div>
+<pre class="out"><code>M3.1 genome      5 behaviour numbers; physics is off limits (a test refuses it)
+     probe       extreme genomes -> "never rest" looks good in SHORT episodes   (a hole!)
+M3.2 fitness     mean food after 1,200 ticks, on 10 training maps
+     pilot       900 &lt; T &lt; 1,500: long enough to punish "never rest", short of the 2,000 ceiling
+M3.3 evolution   20 random -> keep best 5 -> 20 mutated children -> x12 generations (2,600 runs)
+     control     random search, same 2,600 runs, same starting 20 genomes
+     dev run     train +113 over hand-set, validation only +26   ("it just overfits"?)
+M3.4 owner: D1   5 searches per method, not 1
+     gate review FAIL: the decision rule counts map luck as an effect (~29% false positives)
+                 -> rule rewritten BEFORE any test map was touched
+     run once    test maps 401-430                                    4 h 54 min
+     result      H10 supported (+88) . H11 supported (+57) . H12 inconclusive</code></pre>
+</div>
+
+<!-- ==================================================================== -->
+<h2>3 · แนวคิดหลัก <span class="en">Core ideas</span></h2>
+
+<h3>3.1 · Genome: เปลี่ยนได้เฉพาะการตัดสินใจ <span class="en">A genome may change decisions, never physics</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>genome คือตัวเลข 5 ตัว: <code>return_energy_ratio</code>, <code>explore_persistence</code>, <code>follow_threshold</code>, <code>cooldown</code>, <code>scout_ratio</code> การให้คะแนน genome คือเขียนตัวเลขลง config แล้วรัน simulation ตามปกติ — engine ไม่รู้ด้วยซ้ำว่ามีวิวัฒนาการ</p>
+    <p>เส้นแบ่งสำคัญ: ถ้าปล่อยให้แตะ <code>energy_per_move</code> หรือ <code>perception_radius</code> วิวัฒนาการจะ "ชนะ" ด้วยการทำให้โลกง่ายขึ้น (เดินฟรี มองไกล) ซึ่งเป็นการโกง ไม่ใช่การเรียนรู้ จึงมีรายการฟิลด์ที่อนุญาต 16 ตัว และ <code>Gene("colony.energy_per_move", ...)</code> จะ error ทันที — <strong>กฎที่ไม่มี test คือคำแนะนำ</strong> (หลักเดิมของบท architecture)</p>
+  </div>
+  <div class="en">
+    <p>A genome is five numbers. Scoring it means writing them into a config and running the ordinary simulation — the engine does not even know evolution exists.</p>
+    <p>The key line: allowed to touch <code>energy_per_move</code> or <code>perception_radius</code>, evolution would "win" by making the world easier (free walking, longer sight) — cheating, not learning. So there is an allowlist of 16 fields, and <code>Gene("colony.energy_per_move", ...)</code> raises at once. <strong>A rule without a test is a suggestion</strong> (the architecture chapter's principle).</p>
+  </div>
+</div>
+
+<h3>3.2 · Fitness คือสิ่งที่มันจะเรียน — และจะโกง <span class="en">The fitness is what it learns — and what it will game</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>เจ้าของเลือก fitness = อาหารที่เก็บได้เมื่อจบ episode ก่อนเขียนตัวประเมิน ผมลองรัน genome สุดขั้วดู แล้วเจอว่า <code>return_energy_ratio = 0</code> (ไม่กลับไปพักเลย) เก็บได้ 1,244 ก่อนทั้งรังอดตายที่ tick ~786</p>
+    <p>ถ้า episode สั้นกว่านั้น "ไม่ต้องพัก" จะไม่มีราคา และวิวัฒนาการ<strong>จะเจอมันก่อนเรา</strong> pilot จึงเลือกความยาว episode ให้ทั้งลงโทษกลยุทธ์นั้น (≥ 900 ticks) และยังไม่ชนเพดานอาหาร 2,000 (≤ 1,500 ticks) → 1,200 ticks</p>
+    <p>นี่คือ <em>reward hacking</em> ในรูปเล็กที่สุด: อัลกอริทึมไม่ได้ทำตามที่เรา<em>ตั้งใจ</em> มันทำตามที่เรา<em>วัด</em></p>
+  </div>
+  <div class="en">
+    <p>The owner chose fitness = food collected at the end of an episode. Before writing the evaluator I ran extreme genomes and found that <code>return_energy_ratio = 0</code> (never rest) collected 1,244 before the whole colony starved at tick ~786.</p>
+    <p>With shorter episodes "never rest" would be free and evolution <strong>would find it before we did</strong>. So the pilot chose an episode long enough to punish it (≥ 900 ticks) and short enough to stay off the 2,000-food ceiling (≤ 1,500) → 1,200 ticks.</p>
+    <p>This is <em>reward hacking</em> at its smallest: the algorithm does not do what we <em>meant</em>, it does what we <em>measure</em>.</p>
+  </div>
+</div>
+
+<h3>3.3 · แผนที่ 3 ชุด: ฝึก / ตรวจ / ทดสอบ <span class="en">Three sets of maps: train / validate / test</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>seed ของโลก = แผนที่ เราแบ่งเป็นสามชุดที่ไม่ซ้อนกัน: <strong>ฝึก</strong> 201–210 (ให้คะแนนระหว่างค้นหา) · <strong>ตรวจ</strong> 301–310 (ดูว่า overfit ไหมระหว่างพัฒนา) · <strong>ทดสอบ</strong> 401–430 (การทดลองจริง แตะครั้งเดียว)</p>
+    <p>ตัวประเมินปฏิเสธ seed ทดสอบจนกว่าขั้นทดสอบจะปลดล็อก และสคริปต์เขียน marker <em>ก่อน</em>ปลดล็อก ถ้า crash กลางทางก็รันซ้ำเงียบ ๆ ไม่ได้ — นี่คือ train/test split ของ ML ที่บังคับด้วยโค้ด ไม่ใช่ด้วยความตั้งใจ</p>
+  </div>
+  <div class="en">
+    <p>A world seed is a map. Three disjoint sets: <strong>train</strong> 201–210 (scoring during the search), <strong>validation</strong> 301–310 (watching for overfitting during development), <strong>test</strong> 401–430 (the real experiment, touched once).</p>
+    <p>The evaluator refuses test seeds until the test stage unlocks them, and the script writes a marker <em>before</em> unlocking, so a crash cannot be followed by a silent retry. ML's train/test split, enforced by code rather than by good intentions.</p>
+  </div>
+</div>
+
+<h3>3.4 · วิวัฒนาการ และคู่เทียบที่ทำให้มันมีความหมาย <span class="en">Evolution, and the control that makes it mean something</span></h3>
+<div class="cmd">
+  <div class="label">src/antkingdom/evolution/evolve.py — the whole algorithm</div>
+<pre class="out"><code>scored    = score([spec.random(gen) for _ in range(20)])        # generation 0
+survivors = best 5 of scored
+for generation in 1..12:
+    children = []
+    for _ in range(20):
+        parent = a random survivor
+        child  = parent + Gaussian noise (sigma, in each gene's 0..1 scale), clamped
+        children.append(child)
+    survivors = best 5 of (survivors + score(children))         # "+": parents compete too
+    sigma *= 0.9                                                # big steps first, small later</code></pre>
+</div>
+<div class="bi">
+  <div class="th">
+    <p>"ลองหลายอย่างแล้วเก็บตัวที่ดีที่สุด" ก็ชนะค่าที่ตั้งด้วยมือได้ แม้ไม่มีการคัดเลือกเลย ดังนั้นถ้าวิวัฒนาการชนะค่าที่ตั้งด้วยมือ ยังไม่ได้แปลว่า <em>selection + mutation</em> ทำงาน คู่เทียบที่ถูกคือ <strong>random search</strong> ที่ใช้จำนวนการรันเท่ากันพอดี และเริ่มจาก genome 20 ตัวชุดเดียวกัน ต่างกันแค่ "ทำอะไรต่อ"</p>
+    <p>อีกการตัดสินใจหนึ่ง: <strong>ไม่ใส่ค่าที่ตั้งด้วยมือในรุ่นแรก</strong> ถ้าใส่ วิวัฒนาการจะไม่มีวันแพ้มันบนแผนที่ฝึก — ชนะโดยของขวัญ ไม่ใช่โดยการค้นหา</p>
+  </div>
+  <div class="en">
+    <p>"Try many things and keep the best" can beat my values with no selection at all. So evolution beating the hand-set genome does not show that <em>selection + mutation</em> work. The right control is <strong>random search</strong> with exactly the same number of runs, starting from the same 20 genomes — differing only in what it does next.</p>
+    <p>One more decision: <strong>the hand-set genome is not in generation 0</strong>. If it were, evolution could never lose to it on the training maps — a win by gift, not by search.</p>
+  </div>
+</div>
+
+<h3>3.5 · ตรวจสถิติก่อนรัน ด้วยการจำลองกรณีที่ไม่มีผล <span class="en">Check the statistics before the run, with a null simulation</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>กฎตัดสินแรกของผม: จับคู่ตาม "การค้นหา" 5 คู่ แล้วทำ paired t-test ฟังดูถูก แต่ทั้ง 5 การค้นหาใช้<strong>ชุดแผนที่เดียวกัน</strong>และเทียบกับคะแนนค่าตั้งมือ<strong>ค่าเดียวกัน</strong> ถ้าแผนที่ทดสอบ 30 แผนที่บังเอิญเข้าทางกลยุทธ์หนึ่ง ทั้ง 5 คู่จะเอียงไปทางเดียวกันพร้อมกัน — t-test อ่านโชคนั้นเป็น "ผล"</p>
+    <p>reviewer อิสระไม่ได้เถียงด้วยเหตุผล มัน<strong>จำลอง</strong>: เอา genome ที่ไม่ได้ผ่านการคัดเลือก (ผลจริง = 0) สุ่มชุดแผนที่ 4,000 ครั้ง แล้วนับว่ากฎของผมบอก "มีนัยสำคัญ" บ่อยแค่ไหน ได้ ~29% แทนที่จะเป็น 5% เราแก้กฎก่อนแตะแผนที่ทดสอบสักแผนที่: H10/H11 ต้องผ่าน<strong>ทั้ง</strong>ตามการค้นหา (n = 5) <strong>และ</strong>ตามแผนที่ (n = 30) · H12 ใช้ Welch เทียบสองกลุ่มแผนที่ → จำลองซ้ำได้ 3–6%</p>
+  </div>
+  <div class="en">
+    <p>My first decision rule paired the five searches and ran a paired t-test. Sounds right, but all five shared <strong>the same maps</strong> and were compared with <strong>one</strong> hand-set score. If the 30 test maps happen to favour a strategy, all five pairs lean the same way at once — and the t-test reads that luck as an "effect".</p>
+    <p>The independent reviewer did not argue; it <strong>simulated</strong>: unselected genomes (true effect zero), 4,000 random map draws, and counted how often my rule said "significant". About 29%, not 5%. We rewrote the rule before touching a single test map: H10/H11 must pass <strong>both</strong> a by-search test (n = 5) <strong>and</strong> a by-map test (n = 30); H12 is a Welch test between the two map sets → 3–6% on the re-run null.</p>
+  </div>
+</div>
+<div class="box why">
+  <div class="bi">
+    <div class="th"><p><strong>ทำไมต้องจำลอง ไม่ใช่แค่คิด?</strong> เพราะคำถาม "กฎนี้ให้ผลบวกลวงบ่อยแค่ไหน" มีคำตอบเป็นตัวเลข และคำนวณได้ในไม่กี่นาที การถกเถียงว่า "น่าจะโอเค" ใช้เวลานานกว่าและผิดได้</p></div>
+    <div class="en"><p><strong>Why simulate rather than reason?</strong> "How often does this rule cry wolf?" has a numeric answer that takes minutes to compute. Arguing that it "should be fine" takes longer and can be wrong.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>4 · ผล <span class="en">Results</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th></th><th>คะแนนบนแผนที่ทดสอบ <span class="en">Test score</span></th><th>นำค่าตั้งมือ <span class="en">Lead over hand-set</span></th></tr>
+  <tr><td>ค่าที่ตั้งด้วยมือ <span class="en">hand-set (v1.3.0)</span></td><td>1,414</td><td>—</td></tr>
+  <tr><td>วิวัฒนาการ 5 รอบ <span class="en">evolution, 5 searches</span></td><td>1,479 – 1,525</td><td><strong>+88</strong> (+66 to +111)</td></tr>
+  <tr><td>random search 5 รอบ <span class="en">random search, 5 searches</span></td><td>1,403 – 1,473</td><td>+31 (−11 to +60)</td></tr>
+</table>
+</div>
+<div class="tablewrap">
+<table>
+  <tr><th>สมมติฐาน <span class="en">Hypothesis</span></th><th>ตามการค้นหา <span class="en">By search</span></th><th>ตามแผนที่ <span class="en">By map</span></th><th>คำตัดสิน <span class="en">Verdict</span></th></tr>
+  <tr><td>H10 ชนะค่าตั้งมือ<span class="en">beats hand-set</span></td><td>t = 9.60, 5/5</td><td>t = 5.58, 26/30</td><td><strong>supported</strong></td></tr>
+  <tr><td>H11 ชนะ random search งบเท่ากัน<span class="en">beats random search, equal budget</span></td><td>t = 2.83 (เกณฑ์ 2.776), 5/5</td><td>t = 3.93, 22/30</td><td><strong>supported</strong></td></tr>
+  <tr><td>H12 overfitting</td><td>—</td><td>Welch t = 1.57 (+130 ฝึก vs +88 ทดสอบ)</td><td><strong>inconclusive</strong></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th">
+    <p><strong>อ่านอย่างไร:</strong> ได้อาหารเพิ่ม ~6% ในเวลาเท่ากัน บน 26 จาก 30 แผนที่ที่ไม่เคยเห็น H11 ผ่านแบบเฉียด ๆ ในการทดสอบตามการค้นหา (ตัดการค้นหาตัวไหนออกก็ไม่ผ่าน) แต่ผ่านชัดตามแผนที่ — กฎต้องการทั้งสองและได้ทั้งสอง H12 "สรุปไม่ได้" <em>ไม่ใช่</em> "ไม่มี overfitting": ส่วนนำลดจาก +130 เหลือ +88 จริง แต่แผนที่ฝึก 10 แผนที่ให้พลังทางสถิติน้อย ที่น่าสนใจกว่าคือ random search <em>ไม่มี</em>ช่องว่างนี้ (+19 ฝึก, +31 ทดสอบ) — overfitting มาจากแรงคัดเลือก</p>
+  </div>
+  <div class="en">
+    <p><strong>How to read it:</strong> about 6% more food in the same time, on 26 of 30 unseen maps. H11 passes narrowly by search (leave out any one search and it fails) and clearly by map — the rule required both and got both. H12 "inconclusive" is <em>not</em> "no overfitting": the lead does fall from +130 to +88, but 10 training maps give little power. More telling: random search shows <em>no</em> such gap (+19 train, +31 test) — overfitting comes from selection pressure.</p>
+  </div>
+</div>
+<div class="box warn">
+  <div class="bi">
+    <div class="th"><p><strong>รอบพัฒนาหลอกเรา:</strong> การค้นหารอบเดียว (seed 1) นำค่าตั้งมือแค่ +26 บนแผนที่ตรวจ — ถ้าเชื่อรอบนั้น เราจะสรุปว่า "วิวัฒนาการแค่ overfit" ห้ารอบให้ +23 ถึง +90 รอบแรกแค่โชคไม่ดี <strong>การค้นหารอบเดียวคือเรื่องเล่า ไม่ใช่หลักฐาน</strong></p></div>
+    <div class="en"><p><strong>The development run misled us:</strong> one search (seed 1) led by only +26 on validation — believing it, we'd have concluded "evolution just overfits". Five searches gave +23 to +90; the first was merely unlucky. <strong>One search is an anecdote, not evidence.</strong></p></div>
+  </div>
+</div>
+
+<h3>4.1 · มันเรียนรู้อะไร <span class="en">What it learned</span></h3>
+<div class="tablewrap">
+<table>
+  <tr><th>ยีน <span class="en">Gene</span></th><th>ตั้งมือ <span class="en">Hand-set</span></th><th>วิวัฒนาการ 5 ตัว <span class="en">5 evolved</span></th><th>ความหมาย <span class="en">Reading</span></th></tr>
+  <tr><td><code>scout_ratio</code></td><td>0.0</td><td><strong>0 ทั้ง 5</strong></td><td>scout ไม่ขนอาหาร ในโลกนี้คุ้มไม่พอ<span class="en">scouts carry nothing; not worth it here</span></td></tr>
+  <tr><td><code>explore_persistence</code></td><td>0.85</td><td><strong>0.95 – 1.0</strong></td><td>เดินตรงจนชน<span class="en">walk straight until blocked</span></td></tr>
+  <tr><td><code>return_energy_ratio</code></td><td>0.30</td><td>0.14 – 0.40 (4/5 ต่ำกว่า)</td><td>หาอาหารนานขึ้นก่อนกลับ<span class="en">forage longer before heading home</span></td></tr>
+  <tr><td><code>follow_threshold</code></td><td>0.05</td><td>0.02 – 0.10</td><td>ใกล้ค่าเดิม คะแนนแบนแถวนั้น<span class="en">near mine; the score is flat there</span></td></tr>
+  <tr><td><code>cooldown</code></td><td>20</td><td>16 – 200</td><td>ไม่ตรงกันเลย = แทบไม่มีผล<span class="en">no agreement = hardly matters</span></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th"><p>ยีนที่การค้นหาอิสระ 5 รอบ<strong>เห็นตรงกัน</strong>คือยีนที่สำคัญ ยีนที่กระจายคือยีนที่ไม่สำคัญ — นี่คือ interpretability แบบง่ายที่สุด: ไม่ต้องเปิดดูข้างในโมเดล แค่ดูว่าการรันอิสระหลายรอบเห็นพ้องกันตรงไหน และเรายังตรวจว่ามันไม่โกง: ไม่มีมดตายสักตัวใน 570 รัน และ genome ที่รันยาว 10,000 ticks (ตัวที่กลับรังช้าที่สุด 0.14) เก็บครบ 2,000 มดรอดครบ</p></div>
+  <div class="en"><p>Genes on which five independent searches <strong>agree</strong> mattered; genes that scatter did not — interpretability at its simplest: no looking inside the model, just where independent runs concur. And we checked it didn't cheat: no ant died in 570 runs, and the genome run for 10,000 ticks (the one that heads home latest, 0.14) collected all 2,000 with every ant alive.</p></div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>5 · การตัดสินใจ <span class="en">Decisions</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>เรื่อง <span class="en">Decision</span></th><th>เลือก <span class="en">Chosen</span></th><th>ขนาด <span class="en">Size</span></th></tr>
+  <tr><td>Phase 3 ทำอะไรก่อน<span class="en">What Phase 3 does first</span></td><td>วิวัฒนาการระดับอาณานิคม (A) ไม่ใช่ RL หรือเกิด-แก่-ตาย<span class="en">colony-level evolution, not RL or in-world life cycles</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>Fitness และโลก<span class="en">Fitness and world</span></td><td>F1 อาหารที่เก็บได้ · E1 ไม่มีผู้ล่า<span class="en">F1 food collected · E1 no predators</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>ความยาว episode<span class="en">Episode length</span></td><td>1,200 ticks จาก pilot<span class="en">1,200 ticks, from the pilot</span></td><td>กลาง · Claude<span class="en">medium · Claude</span></td></tr>
+  <tr><td>อัลกอริทึม<span class="en">Algorithm</span></td><td>(μ+λ) 20/5/12, ไม่มี crossover, ไม่ใส่ค่าตั้งมือในรุ่นแรก<span class="en">(μ+λ) 20/5/12, no crossover, hand-set not seeded</span></td><td>กลาง · Claude<span class="en">medium · Claude</span></td></tr>
+  <tr><td>การออกแบบการทดลอง<span class="en">Experiment design</span></td><td>D1: วิธีละ 5 การค้นหา<span class="en">D1: five searches per method</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>กฎตัดสิน<span class="en">Decision rule</span></td><td>สองการทดสอบต้องตรงกัน (หลัง gate FAIL)<span class="en">both tests must agree (after the gate FAIL)</span></td><td>กลาง · Claude + reviewer<span class="en">medium · Claude + reviewer</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>6 · ลองเอง <span class="en">Try it</span></h2>
+<div class="cmd">
+  <div class="label">watch, then search</div>
+<pre class="out"><code>uv run antkingdom run --config configs/default.toml    # my hand-set colony
+uv run antkingdom run --config configs/evolved.toml    # the evolved one: straight walkers, no scouts
+uv run python scripts/evolve.py --seed 7 --population 6 --generations 2 --seeds 2 --ticks 300 --out runs/evolution/try
+                                                       # a tiny search in a few minutes
+uv run python scripts/evolve.py --seed 7               # a real search, ~1 hour on 10 cores
+                                                       # -> runs/evolution/seed7/curve.html (learning curve)</code></pre>
+</div>
+
+<!-- ==================================================================== -->
+<h2>7 · คำถามชวนคิด <span class="en">Questions</span></h2>
+<details class="filepreview">
+  <summary>Q1 · ทำไมไม่ให้วิวัฒนาการใช้ทั้ง 30 แผนที่ทดสอบในการฝึกด้วย จะได้ดีขึ้นอีก?<span class="hint">Why not train on the test maps too and get even better?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>มันจะดีขึ้นบนแผนที่พวกนั้นแน่นอน — และเราจะไม่มีทางรู้อีกเลยว่าดีขึ้นบนแผนที่ใหม่หรือเปล่า แผนที่ทดสอบมีค่าเพราะมัน<em>ไม่ได้</em>ถูกใช้ ใช้แล้วมันก็กลายเป็นแผนที่ฝึกอีกชุด ถ้าอยากฝึกบนแผนที่มากขึ้น ให้ใช้ seed ฝึกที่ยังว่าง (211–300) แล้วยังเก็บชุดทดสอบไว้</p></div>
+    <div class="en"><p>It would surely do better on those maps — and we could never again tell whether it does better on new ones. Test maps are valuable because they were <em>not</em> used; use them and they become more training maps. To train on more maps, use the free training seeds (211–300) and keep the test set untouched.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q2 · random search ก็ชนะค่าตั้งมือ (+31) แต่ pilot บอกว่าค่าตั้งมือชนะ genome สุ่ม 40/40 ขัดกันไหม?<span class="hint">Random search beat hand-set (+31), yet the pilot said hand-set beat 40/40 random genomes. Contradiction?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ไม่ pilot เทียบกับ genome สุ่ม<em>ทีละตัว</em> random search เก็บตัวที่ดีที่สุดจาก 260 ตัว ค่าตั้งมือดีกว่า genome สุ่มทั่วไป แต่ไม่ได้ดีที่สุด — "ดี" กับ "เหมาะที่สุด" ต่างกัน</p></div>
+    <div class="en"><p>No. The pilot compared against <em>single</em> random genomes; random search keeps the best of 260. My values beat a typical random genome but are not optimal — "good" and "optimal" differ.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q3 · ถ้าเปิดผู้ล่าและราชินี (โลก E2) ผลจะเหมือนเดิมไหม?<span class="hint">Would the result hold in the society world (predators + queen)?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ไม่รู้ และไม่ควรเดา ยีนจะเพิ่มเป็น ~15 ตัว สัญญาณรบกวนสูงขึ้น และ fitness F1 จะไม่เห็นการตายจากผู้ล่า ซึ่งตอนนั้นสำคัญ — นั่นคือเหตุผลที่ F2 (อาหาร + มดที่รอด) ถูกเก็บไว้สำหรับรอบถัดไป ต้องเป็นการทดลองใหม่ที่ประกาศล่วงหน้าของตัวเอง</p></div>
+    <div class="en"><p>Unknown, and not worth guessing. Genes grow to ~15, noise rises, and fitness F1 cannot see predator deaths, which would then matter — the reason F2 (food + survivors) was kept for a later round. It needs its own pre-registered experiment.</p></div>
+  </div></div>
+</details>
+
+<!-- ==================================================================== -->
+<h2>Checkpoint <span class="en">— before Phase 4</span></h2>
+<ul class="checklist">
+  <li data-id="v14c1"><input type="checkbox"><span>อธิบายได้ว่าทำไม genome ห้ามแตะ <code>energy_per_move</code><span class="en">Can explain why a genome may not touch <code>energy_per_move</code></span></span></li>
+  <li data-id="v14c2"><input type="checkbox"><span>อธิบายได้ว่าทำไมต้องเทียบกับ random search ไม่ใช่แค่ค่าตั้งมือ<span class="en">Can explain why the control is random search, not only hand-set</span></span></li>
+  <li data-id="v14c3"><input type="checkbox"><span>อ่าน REPORT Part V §34–35<span class="en">Read REPORT Part V sections 34–35</span></span></li>
+  <li data-id="v14c4"><input type="checkbox"><span>ดู <code>default.toml</code> กับ <code>evolved.toml</code> บนจอจริง เห็นมดเดินตรงกว่า<span class="en">Watched default.toml vs evolved.toml on screen and saw straighter walkers</span></span></li>
+  <li data-id="v14c5"><input type="checkbox"><span>รันการค้นหาเล็ก ๆ เองแล้วเปิด <code>curve.html</code><span class="en">Ran a tiny search and opened its <code>curve.html</code></span></span></li>
+</ul>
+
+<nav class="pager">
+  <a href="05-rerun.html">← v1.3.0 ทำการทดลองซ้ำ / Running it again</a>
+  <span style="color:var(--muted)">ถัดไป · Next: Phase 4 (RL)</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

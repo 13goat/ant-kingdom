@@ -1,6 +1,6 @@
 # Ant Kingdom AI Sandbox — Technical Report
 
-**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · v1.3.0 (calibrated predators, society re-run R5, Part IV) · **Status:** see [WIP.md](WIP.md)
+**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · v1.3.0 (calibrated predators, society re-run R5, Part IV) · v1.4.0 (colony-level evolution, the first machine learning, Part V) · **Status:** see [WIP.md](WIP.md)
 
 > Written for: the project owner, and anyone continuing the work. It explains what was built,
 > how and why, how it was verified, what the first experiment found, and what is known to be limited.
@@ -686,3 +686,164 @@ uv run python scripts/audit_predation.py             # mechanism audit (refuses 
 uv run python scripts/experiment_society_r5.py       # 50 runs
 uv run antkingdom run --config configs/society.toml  # watch it (society.toml = R5 settings)
 ```
+
+---
+
+# Part V — v1.4.0: Colony-level evolution (Phase 3, the first machine learning)
+
+## 32. Question and approach
+
+Until v1.3.0 every number in the ants' rules was set by hand, and nothing showed those numbers were good.
+Phase 3 asks: **can a learning algorithm find better settings than mine, measured on maps it has never seen?**
+(ADR 0019; spec `docs/Learn/Spec/PHASE3.md`.)
+
+The approach is *black-box optimisation*. Nothing in the simulation changed:
+
+| Piece | What it is | Record |
+|---|---|---|
+| **Genome** | 5 numbers that decide behaviour: when to go home (`return_energy_ratio`), how straight to walk (`explore_persistence`), how strong a trail must be to follow (`follow_threshold`), how long to ignore trails after a dead end (`cooldown`), the share of scouts (`scout_ratio`) | ADR 0020 |
+| **Fitness** | mean food collected after 1,200 ticks, averaged over 10 training maps | ADR 0021 |
+| **Algorithm** | a (μ + λ) evolution strategy: 20 random genomes; keep the best 5; make 20 mutated children; repeat for 12 generations (2,600 simulations) | ADR 0022 |
+| **Control** | random search: draw genomes blindly with the same 2,600 simulations, keep the best | ADR 0022 |
+
+A genome may only touch *decisions*. A test forbids genes that change the world's physics (energy costs,
+eyesight, food supply), because evolution would otherwise "win" by making the world easier.
+
+## 33. Method: three disjoint sets of maps
+
+The core rule of machine learning is that a model is judged on data it did not learn from.
+
+| Set | Seeds | Used for |
+|---|---|---|
+| Training | 201–210 | scoring genomes inside both searches |
+| Validation | 301–310 | watching for overfitting during development; choosing the genome for the long look |
+| Test | 401–430 | the pre-registered experiment, **run once** |
+
+The evaluator refuses a test seed unless the experiment's test stage unlocks it. Before the run:
+
+1. **Pilot** (training seeds, 420 runs) fixed the episode length at 1,200 ticks. Shorter episodes rewarded
+   "never go home to rest" (the colony starves *after* the episode). Longer episodes hit the ceiling of 2,000 food,
+   where every reasonable genome ties.
+2. **Development run** (search seed 1, training and validation only): evolution led the hand-set genome by +113 on
+   the training maps but only +26 on validation. That one search looked like pure overfitting.
+3. **Owner's choice (D1):** five independent searches per method, because one search cannot separate the method
+   from the luck of its seed.
+4. **Independent gate review → FAIL.** My first decision rule paired the five searches only. All five share the
+   same maps, so luck in the map draw counts as an "effect". In the reviewer's simulation with no real effect,
+   ~29% of draws came out "significant" instead of 5%. The rule was rewritten before anything ran. H10 and H11 must
+   now pass **both** a test by search (n = 5) and a test by map (n = 30). H12 is a two-sample (Welch) test on
+   per-map leads. The re-gate measured false-positive rates of 2.9–3.4% (H10) and 5.0–5.9% (H12).
+5. **Pre-registration** committed (`4957252`) before any search with seeds 11–15 and before any test seed was run.
+
+The run took 4 h 54 min. The PC went to sleep for 51 minutes during the second search. The process was suspended,
+not restarted, and the post-run review confirmed nothing was lost.
+
+## 34. Pre-registered results
+
+Data: [results/evolution-runs.csv](results/evolution-runs.csv) · summary:
+[results/evolution-summary.md](results/evolution-summary.md) · searches:
+[results/evolution-searches/](results/evolution-searches/)
+
+Mean food collected per 1,200-tick episode on the 30 test maps (world supply 2,000):
+
+| | Test score | Lead over hand-set |
+|---|---:|---:|
+| hand-set (v1.3.0) | 1,414 | — |
+| evolution, 5 searches | 1,479 – 1,525 (mean 1,502) | **+88** (+66 to +111) |
+| random search, 5 searches | 1,403 – 1,473 (mean 1,445) | +31 (−11 to +60) |
+
+| Hypothesis | By search (n = 5, \|t\| > 2.776) | By map (n = 30, \|t\| > 2.060) | **Verdict** |
+|---|---|---|---|
+| H10 evolved genomes beat the hand-set genome on test maps | +87.9, t = 9.60, 5/5 higher | +87.9, t = 5.58, 26/30 maps higher | **supported** |
+| H11 evolution beats random search at equal budget | +56.9, t = 2.83, 5/5 higher | +56.9, t = 3.93, 22/30 maps higher | **supported** |
+| H12 overfitting: the lead is larger on training than on test maps | — | Welch: +129.6 (training) vs +87.9 (test), difference +41.6, t = 1.57, df 19.7 | **inconclusive** |
+
+The post-run review recomputed every number independently from the raw runs. It reproduced 7 runs exactly
+(including state hashes) and one whole generation of a search.
+
+## 35. How to read the verdicts
+
+- **H10 is the project's first learned result.** Every one of the five searches found settings that beat mine on
+  maps none of them had seen. The gain is about **+6%** of food in the same time (1,414 → 1,502).
+  It is consistent: 26 of 30 test maps.
+- **H11 is supported, but only just on one of its two tests.** By search, t = 2.83 against a critical value of 2.776
+  (p ≈ 0.047). Leave out any one search and the other four are not significant (t 2.07–3.16 against 3.182).
+  The by-map test is clearly stronger (t = 3.93). Both were required, and both passed, so the verdict stands.
+  The honest description is "evolution beat random search by about 57 food, with a narrow margin across searches".
+- **Random search also beat my values** (+31, t = 3.16 by map; secondary, no verdict). The pilot found my genome
+  better than 40 of 40 *single* random genomes. The best of 260 random draws is better than mine. My values were
+  good, not optimal.
+- **H12 "inconclusive" is not "no overfitting".** The evolved lead does shrink from +130 on the training maps to +88 on
+  test maps. Ten training maps give the Welch test little power. Two more cautions, from the reviews:
+  - Some positive gap is expected from any best-of-N choice, so even "supported" would only have meant "detectable".
+  - The comparison that tells more is random search, which shows **no** such gap (+19 on training, +31 on test).
+    Selection pressure, not search alone, is what fits the training maps.
+- **The development run was unlucky, not representative.** Its validation lead (+26) is at the low end of the six
+  searches (validation leads +23 to +90). One search would have led to the wrong conclusion. That is the argument
+  for D1, now confirmed by the data.
+- **Verdicts are conditional** on one training set (seeds 201–210) and on this world (no predators, no queen).
+
+## 36. What evolution learned (secondary)
+
+| Gene | Hand-set | Evolution (5 finals) | Random search (5 finals) | Reading |
+|---|---:|---|---|---|
+| `scout_ratio` | 0.0 | **0 in all five** | 0.01 – 0.17 | Scouts never carry food. In this world they cost more than they find. Random search cannot hit exactly 0. Evolution reaches it by pushing against the edge of the range. |
+| `explore_persistence` | 0.85 | **0.95 – 1.0** (four at 1.0) | 0.82 – 0.98 | Keep walking straight until blocked. Turning at random wastes steps on a map with few walls. |
+| `return_energy_ratio` | 0.30 | 0.14 – 0.40 (four of five lower than 0.30) | 0.04 – 0.19 | Head home later and forage longer. Safe here because resting is quick and nothing hunts. |
+| `follow_threshold` | 0.05 | 0.02 – 0.10 | 0.002 – 0.27 | Evolution stays near my value. The score is fairly flat around it. |
+| `cooldown` | 20 | 16 – 200 | 39 – 183 | No agreement. This gene hardly matters in this world. |
+
+Read *across* the searches, this table is the interpretability result. Genes on which independent searches agree
+mattered. Genes that scatter did not.
+
+## 37. Did it cheat? (the long look and the deaths)
+
+The fitness counts food only, so a genome could in principle score at tick 1,200 by working its ants to death later.
+Three checks:
+
+- **No ant died** in any of the 570 runs. The minimum is 200 of 200 workers alive in every row.
+- **The long look** (pre-registered): the evolved genome with the best validation score (`evolution_14`) and the
+  hand-set genome, 10,000 ticks on test seeds 401–410. Both collected all 2,000 food and kept every worker. The evolved
+  genome reached half the food at tick 748, against 773.
+- `evolution_14` has the **lowest** `return_energy_ratio` of all five (0.14), so it is the genome most exposed to
+  starvation. It did not starve.
+
+Disclosed: `evolution_14` was chosen over `evolution_11` by 0.1 food of validation score, essentially a coin flip.
+And the long look is one genome on ten maps, which makes it a check, not a test.
+
+## 38. Lessons for the method
+
+1. **Review the statistics before the run, not only the code.** The gate's null simulation caught a decision rule
+   that would have reported map luck as an effect about 29% of the time. Fixing it cost an evening and no test seeds.
+2. **One search is an anecdote.** The development run suggested "no gain on unseen maps". Five searches showed a
+   consistent +88.
+3. **A strong baseline is the point.** Random search with an equal budget is what makes H11 meaningful. Without it,
+   any improvement could be credited to "trying many things" rather than to selection.
+4. **The fitness is the objective, and it can be gamed.** The pilot found the hole ("never rest" is free in short
+   episodes) before the search could, and the episode length closed it.
+5. **Long runs need a machine that stays awake.** The search stage was resumable and the test stage was
+   guarded against a silent second attempt. The OS sleep was survived, not prevented. Keep the PC awake next time.
+
+## 39. Limitations of v1.4.0
+
+| Limitation | Note |
+|---|---|
+| One world | No predators, no queen. The genome has 5 genes. Whether evolution helps in the society world (≈15 genes, noisier) is untested |
+| One training set | All searches trained on maps 201–210. A different training set could give different finals |
+| Five searches | Enough for H10; H11's by-search margin is narrow (section 35) |
+| Gain measured at 1,200 ticks | Over 10,000 ticks both colonies collect everything. The gain is in *speed*, not in the total |
+| No crossover, fixed settings | The algorithm's own settings (population, σ) were chosen once from the budget, not tuned |
+| Colony-level only | One genome for the whole colony. No individual differences, no evolution inside the world (Phase 3b) |
+
+## 40. Reproducing Part V
+
+```powershell
+uv run pytest                                              # full suite (356 tests)
+uv run python scripts/pilot_evolution.py                   # episode-length pilot (~12 min)
+uv run python scripts/evolve.py --seed 1                   # one development search + chart (~1 h)
+uv run python scripts/experiment_evolution.py --smoke      # the experiment end to end on a tiny world
+uv run python scripts/experiment_evolution.py              # the experiment (~4.7 h; test stage runs once)
+```
+
+The published runs reproduce bit for bit: the acceptance check `scripts/acceptance_v1_4.py` re-runs a 1,200-tick and
+a 10,000-tick test episode from `results/evolution-runs.csv` and compares state hashes.

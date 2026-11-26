@@ -1,0 +1,95 @@
+# The evolved colony (v1.4.0, ADR 0023): configs/default.toml with the five behaviour genes
+# found by evolution search 14 - the evolved genome with the best validation score, the one
+# chosen for the experiment's 10,000-tick look. Every other field is identical to default.toml.
+# Hand-set values are kept in the comments. Results: docs/Project/REPORT.md Part V.
+
+seed = 42
+
+[world]
+width = 100
+height = 100
+obstacle_density = 0.08   # fraction of cells that are walls (max 0.35, see ADR 0003)
+food_cluster_count = 5
+food_per_cluster = 400    # 2000 units in total (see ADR 0006)
+nest_position = [50, 50]
+
+[colony]
+initial_workers = 200
+max_population = 500
+
+energy_max = 100.0
+energy_per_move = 0.15
+energy_rest_gain = 2.0
+return_energy_ratio = 0.142072  # evolved (hand-set 0.30)
+
+health_max = 100.0
+starvation_damage = 1.0     # health lost per tick while energy is zero
+rest_health_gain = 0.5
+
+carry_capacity = 1
+perception_radius = 5
+
+pathfinding = "astar"       # "astar" or "greedy" (the baseline)
+path_cache_size = 4096
+explore_persistence = 1.0  # evolved (hand-set 0.85)
+
+[pheromone]               # food-trail stigmergy (ADR 0008)
+enabled = true
+deposit = 1.0             # laid on the food cell; fades with every step towards home
+trail_length = 40         # steps over which the deposit fades to zero
+evaporation = 0.02        # fraction lost per tick
+follow_threshold = 0.048246  # evolved (hand-set 0.05)
+cooldown = 16             # evolved (hand-set 20)
+
+[signals]                 # direct local messages, e.g. FOOD_FOUND (ADR 0009)
+enabled = true
+radius = 6                # cells (Chebyshev distance)
+
+[roles]                      # scouts and soldiers (ADR 0012); 0 = everyone is a worker
+scout_ratio = 0.0          # evolved (hand-set 0.0)
+soldier_ratio = 0.0
+scout_perception_radius = 8
+scout_signal_radius = 15
+patrol_radius = 8            # soldiers stay within this distance of the nest
+
+[danger]                     # predators (ADR 0013)
+enabled = false
+first_spawn = 500            # tick of the first possible spawn
+spawn_interval = 300
+max_predators = 3
+predator_health = 30.0
+soldier_damage = 5.0         # per soldier attack
+chase_radius = 6
+alarm_cooldown = 30          # ticks between one ant's DANGER calls
+avoid_radius = 8             # ants heed DANGER this close to the threat
+give_up_ticks = 0           # leave after this many ticks without a kill; 0 = never (ADR 0013 rev 2)
+flee_avoid = false          # fleeing ants keep out of a predator's reach (ADR 0013 rev 3)
+sprint_interval = 0         # every N ticks predators take an extra step; 0 = never (ADR 0013 rev 4)
+satiety_kills = 0           # a predator that has caught this many leaves, full; 0 = never (ADR 0013 rev 4)
+handling_ticks = 0           # after a kill a predator eats this many ticks; 0 = off (ADR 0013 rev 6)
+soldier_hold = false         # a soldier two steps from a predator waits for it (ADR 0013 rev 7)
+
+[queen]                      # colony priorities (ADR 0014)
+enabled = false
+decision_interval = 50
+defend_window = 100
+guard_radius = 10
+conserve_deaths = 5
+conserve_energy_ratio = 0.4
+conserve_return_ratio = 0.5
+explore_scout_ratio = 0.25
+defend_soldier_ratio = 0.3
+
+[engine]
+max_ticks = 10000
+target_tps = 60.0           # 0.0 means "as fast as possible"
+check_invariants = false    # expensive; turn on when debugging
+
+[metrics]
+sample_interval = 50        # ticks between metric samples
+
+[render]
+cell_size = 7
+panel_width = 300
+legend_width = 230         # colour key column; 0 hides it
+fps = 60

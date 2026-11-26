@@ -239,3 +239,44 @@ evidence → cited the no-predator match, 8/10) and 5 low (wording, audit figure
 ### 10.4 Not verified automatically
 
 - The R5 model on a real display (`antkingdom run --config configs/society.toml`) — **needs the owner's eyes**.
+
+## 11. v1.4.0 — colony-level evolution (Phase 3)
+
+| Check (v1.4.0) | Result |
+|-------|--------|
+| Automated tests | **357 passed** (+65 since v1.3.0) |
+| Lint | clean |
+| v1.4.0 acceptance | see the table below — `uv run python scripts/acceptance_v1_4.py` → [results/acceptance-v1.4.md](results/acceptance-v1.4.md) |
+| Backward compatibility | the engine did not change; a published R5 run re-runs to the same hash; the hand-set genome gives the pinned v1.1.0 hash |
+| Pre-registered experiment | 10 searches + 570 scoring runs; verdicts in REPORT §34 |
+| Reviews | gate before the run (FAIL on the decision rule → rewritten → PASS WITH NOTES); post-run review (PASS WITH NOTES, every number recomputed, 7 runs reproduced bit for bit); release review (11.3) |
+
+### 11.1 New tests
+
+| File | What it guards |
+|------|----------------|
+| `test_genome.py` (33) | the allowlist of 16 behaviour fields is pinned; a gene cannot name physics; `apply` changes only the genes and re-runs the config validators; the hand-set genome reproduces the pinned hash; unit-scale round trips; random genomes reproducible, valid, and drawn without touching the world's random stream; extreme genomes run with invariants on |
+| `test_fitness.py` (18) | the three seed sets are disjoint and clear of earlier seeds; other seeds refused; test seeds locked **before anything runs**; an episode is the ordinary simulation (same hash); the half-food tick is exact; a colony that dies out keeps its score; the cache counts the budget; parallel = serial |
+| `test_evolve.py` (11) | same search seed → identical generations; the best never gets worse; children sit next to a parent; genomes stay inside their ranges; random search spends exactly the budget; a search cannot reach a test seed; the progress callback changes nothing |
+| `test_stats.py` (+2) | Welch's two-sample t-test against a hand computation; verdicts and edge cases |
+| `test_architecture.py` | new layer rule: `evolution` may import only config, core and metrics |
+| `test_config.py` (+1) | `configs/evolved.toml` loads and differs from `default.toml` in the five genes only |
+
+### 11.2 Problems found during the work
+
+| Where | Problem | Caught by |
+|---|---|---|
+| M3.1 probe | "never rest" scores well if the episode ends before the colony starves (a hole in the fitness) | trying extreme genomes before writing the evaluator → episode length constraint (ADR 0021) |
+| M3.2 | `alive` counted the queen | a test of a colony that dies out |
+| gate | the first decision rule ignored map-sampling noise: ~29% false positives under a null | independent gate review with a null simulation → rule rewritten before any test seed |
+| gate | the run-once guard was written only at the end; saved searches were not verified | gate review → marker before unlocking, stamped and re-scored searches, atomic writes, clean-tree check |
+| run | the PC slept for 51 minutes during search 2 | Windows event log; the process was suspended, not restarted, which the post-run review confirmed |
+
+### 11.3 Release review
+
+See WORKLOG 2026-11-27.
+
+### 11.4 Not verified automatically
+
+- The evolved colony on a real display (`antkingdom run --config configs/evolved.toml`) — **needs the owner's eyes**.
+- Whether evolution helps in the society world (predators + queen) — not tested (REPORT §39).

@@ -1,4 +1,4 @@
-# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.3.0
+# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.4.0
 
 ## 1. ติดตั้ง (ครั้งเดียว)
 
@@ -192,6 +192,24 @@ antkingdom bench --ticks 10000 --seed 3 --out runs/bench3.json
 | `energy_per_move`, `return_energy_ratio` | มดต้องกลับไปพักบ่อยขึ้น / เสี่ยงอดตาย |
 | `explore_persistence` | ใกล้ 1 = เดินตรงไกล ๆ, ใกล้ 0 = เดินวนอยู่แถวเดิม |
 | `initial_workers` | มดมากขึ้นหาอาหารได้เร็วขึ้น — แต่เร็วขึ้นเป็นเส้นตรงไหม? |
+
+### 8.1 ให้วิวัฒนาการหาค่าเอง (v1.4.0)
+
+แทนที่จะเดาค่าทีละตัว ให้อัลกอริทึมวิวัฒนาการลองแทน (รายละเอียด: REPORT Part V)
+
+```powershell
+antkingdom run --config configs/evolved.toml          # ดูอาณานิคมที่วิวัฒน์มา (เทียบกับ default.toml)
+uv run python scripts/evolve.py --seed 7               # การค้นหาหนึ่งรอบ ~1 ชม. บน 10 cores
+uv run python scripts/evolve.py --seed 7 --population 6 --generations 2 --seeds 2 --ticks 300 --out runs/evolution/try
+                                                       # ลองเร็ว ๆ ไม่กี่นาที
+```
+
+ผลอยู่ที่ `runs/evolution/seed7/`: `summary.md` (genome ที่ดีที่สุด เทียบกับค่าที่ตั้งด้วยมือ), `curve.html` (learning curve —
+เปิดในเบราว์เซอร์), `steps.csv`, `genomes.csv`, `best.json`
+
+- `configs/evolved.toml` = `default.toml` ที่เปลี่ยนแค่ 5 ค่าพฤติกรรม: กลับรังช้าลง (0.14), เดินตรงเสมอ (1.0), ไม่มี scout
+- การค้นหาใช้แผนที่ฝึก 201–210 และตรวจบน 301–310 เท่านั้น แผนที่ทดสอบ 401+ ถูกล็อก (ใช้โดยการทดลองที่ประกาศล่วงหน้า)
+- วิวัฒน์ได้เฉพาะค่าพฤติกรรม ไม่ใช่กฎของโลก — ดูรายการใน `src/antkingdom/evolution/genome.py` (`BEHAVIOUR_FIELDS`)
 
 ## 9. แก้ปัญหา
 

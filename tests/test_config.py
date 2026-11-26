@@ -90,3 +90,17 @@ def test_missing_file_names_the_path() -> None:
     with pytest.raises(FileNotFoundError) as excinfo:
         load_config("configs/does_not_exist.toml")
     assert "does_not_exist.toml" in str(excinfo.value)
+
+
+def test_evolved_config_is_default_plus_the_published_evolved_genome() -> None:
+    """configs/evolved.toml = default.toml with evolution search 14's final genome (ADR 0023)."""
+    import json
+
+    from antkingdom.evolution import E1_GENES, Genome
+
+    default = load_config("configs/default.toml")
+    evolved = load_config("configs/evolved.toml")
+    search = Path("docs/Project/results/evolution-searches/evolution_14.json")
+    genome = Genome(tuple(json.loads(search.read_text(encoding="utf-8"))["final"]))
+    assert E1_GENES.apply(genome, default) == evolved
+    assert E1_GENES.read(evolved) == genome
