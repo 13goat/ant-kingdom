@@ -42,7 +42,7 @@
 | M2.8 viewer, review, การทดลอง 70 รัน, ตรวจรับ, release | ✅ | 266 | tag `v1.2.0` |
 | (viewer crash fix) | ✅ | 267 | tag `v1.2.1` |
 | M2.9 ปรับเทียบผู้ล่า (rev 2–7), pilot 8 รอบ, audit gate, R5, ตรวจรับ, release | ✅ | 292 | tag `v1.3.0` |
-| M3.1 Genome (ยีนที่อนุญาต, genome ↔ config) | ✅ | 325 | (commit นี้) |
+| M3.1 Genome (ยีนที่อนุญาต, genome ↔ config) | ✅ | 325 | `2b846ce` |
 
 ## ผลการตรวจ
 
