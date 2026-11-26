@@ -72,7 +72,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 เป็นข้อค้นพบที่ต้องรายงานตรง ๆ ไม่ใช่ปรับจนได้ผล; (2) ฟีเจอร์ที่ "ปิด" แอบดึงเลขสุ่มแล้วทำให้ Phase 1 reproduce ไม่ได้ —
 กันด้วย test เทียบกับ hash ของ `7dd7ebe`; (3) มดตามแต่ trail จนไม่สำรวจ — วัดด้วย coverage ที่ tick 1,000
 
-### Phase 3 — วิวัฒนาการ: ML ตัวแรก (spec: [Spec/PHASE3.md](../Learn/Spec/PHASE3.md), สถานะ: 🟡 วางแผน — v1.4.0)
+### Phase 3 — วิวัฒนาการ: ML ตัวแรก (spec: [Spec/PHASE3.md](../Learn/Spec/PHASE3.md), สถานะ: 🟡 กำลังทำ — M3.1 เสร็จ — v1.4.0)
 
 **แผนเปลี่ยน (2026-11-26, [ADR 0019](../decisions/0019-phase3-scope.md)):** roadmap เดิมให้ Phase 3 เป็น persona + เกิด-แก่-ตาย + genetics ในโลก
 เจ้าของโครงการเลือกทำ **การเรียนรู้ก่อน**: ให้อัลกอริทึมวิวัฒนาการหาค่าพฤติกรรมที่ผมเคยตั้งด้วยมือ โดยหน่วยที่ถูกคัดเลือกคืออาณานิคมทั้งรัง
@@ -82,7 +82,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 
 | ID | เนื้อหา | ผลลัพธ์ที่ตรวจได้ |
 |----|--------|------------------|
-| M3.1 | Genome: รายการยีน + ช่วงค่า, แปลง genome ↔ config, ห้ามแตะฟิสิกส์ | genome ของค่าตั้งมือ = v1.3.0 ทุก bit |
+| M3.1 ✅ | Genome: รายการยีน + ช่วงค่า, แปลง genome ↔ config, ห้ามแตะฟิสิกส์ ([ADR 0020](../decisions/0020-genome.md)) | genome ของค่าตั้งมือ = v1.3.0 ทุก bit |
 | M3.2 | Fitness + ตัวประเมินแบบขนาน, seed 3 ชุด (ฝึก 201+ / ตรวจ 301+ / ทดสอบ 401+), pilot เลือกความยาว episode | ประเมินซ้ำได้คะแนนเดิม · รู้ขนาดสัญญาณรบกวน |
 | M3.3 | วงวิวัฒนาการ (selection + mutation) + random search งบเท่ากัน + learning curve | fitness ชุดฝึกดีขึ้นตามรุ่น · seed เดียวกันให้ผลเดิม |
 | M3.4 | การทดลองที่ประกาศล่วงหน้าบน seed ทดสอบ (H10–H12), ตรวจพฤติกรรมผู้ชนะ, review, ตรวจรับ, บทเรียน 06, release | v1.4.0 |
@@ -96,7 +96,9 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 เฉลี่ยหลาย seed + paired; (4) **เวลาคำนวณ** (1 การรันเต็ม ≈ 34 s) → pilot เลือก episode / ประชากร / จำนวนรุ่น ให้หนึ่งรอบจบใน ~30 นาที;
 (5) วิวัฒนาการไม่ชนะ random search → รายงานตรง ๆ เป็นผลการค้นพบ
 
-**รอเจ้าของตัดสิน (PHASE3 §9):** fitness วัดจากอะไร · ฝึกในโลกที่มีหรือไม่มีผู้ล่า
+**เจ้าของตัดสินแล้ว (2026-11-26, [ADR 0021](../decisions/0021-fitness-environment-seeds.md)):** fitness = อาหารที่เก็บได้เมื่อจบ episode (F1) ·
+ฝึกในโลกที่ไม่มีผู้ล่า (E1, `default.toml`, 5 ยีน) · ความยาว episode เลือกจาก pilot ใน M3.2: ต้องไม่ชนเพดานอาหาร 2,000
+และยาวกว่าหนึ่งช่วงพลังงานของมด (~770 ticks) ไม่อย่างนั้น "ไม่ต้องพักเลย" จะเป็นคำตอบที่ดีที่สุด
 
 ## 5. สถาปัตยกรรม
 
@@ -114,6 +116,7 @@ src/antkingdom/
 ├─ eventlog/      sinks: JSONL
 ├─ persistence/   snapshot JSON
 ├─ render/        pygame-ce — ที่เดียวที่ import pygame
+├─ evolution/     genome (Phase 3) — ขับ simulation จากข้างนอก    (import config, core, metrics)
 └─ cli.py         คำสั่ง antkingdom run / headless / bench / show-world
 ```
 

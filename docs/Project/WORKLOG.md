@@ -396,3 +396,17 @@ H5 สรุปไม่ได้ · H6 เป็นจริง · **H7 ขั�
 - **เสนอ 3 ทาง:** A วิวัฒนาการระดับอาณานิคม · B ข้ามไป RL · C roadmap เดิมเต็มรูป → **เจ้าของเลือก A** → [ADR 0019](../decisions/0019-phase3-scope.md)
 - **เอกสาร:** PLAN.md §4 (Phase 3, M3.1–M3.4), spec ร่าง `docs/Learn/Spec/PHASE3.md` (ยังไม่ freeze: รอ fitness + สภาพแวดล้อม)
 - ยังไม่มีโค้ด
+
+## 2026-11-26 — Phase 3 เริ่ม: เจ้าของเลือก F1 + E1 → M3.1 Genome
+
+- **เจ้าของตัดสิน:** fitness = อาหารที่เก็บได้เมื่อจบ episode (F1) · ฝึกในโลกที่ไม่มีผู้ล่า (E1) → spec PHASE3 freeze · [ADR 0021](../decisions/0021-fitness-environment-seeds.md)
+- **M3.1** ([ADR 0020](../decisions/0020-genome.md)): แพ็กเกจใหม่ `evolution/` · `Gene` (ฟิลด์ + ช่วงค่า + สเกล linear/log) · `Genome` (tuple, frozen) ·
+  `GenomeSpec.read / apply / random / to_unit / from_unit / to_dict` · รายการที่อนุญาต 16 ฟิลด์ (`BEHAVIOUR_FIELDS`) — ยีนนอกรายการสร้างไม่ได้
+  - `E1_GENES` 5 ยีน: `return_energy_ratio`, `explore_persistence`, `follow_threshold` (log), `cooldown`, `scout_ratio` — ใช้ช่วงของ validator ไม่บีบรอบค่าที่ตั้งด้วยมือ
+  - engine ไม่เปลี่ยน · genome ของค่าตั้งมือ → config เท่ากับ `default.toml` และได้ hash `00993c1fd16394a0` (ค่าที่ pin ตั้งแต่ v1.1.0)
+  - กฎ layering ใหม่: `evolution` import ได้เฉพาะ config, core, metrics
+- **ลอง genome สุดขั้ว** (seed 131, 2,000 ticks, เปิด invariants — ดูเฉย ๆ ไม่ใช่การทดลอง): ไม่มีอะไรพัง · ค่าตั้งมือเก็บครบ 2,000 ·
+  ทุกยีนต่ำสุด 893 แล้วตายหมดที่ tick 782 · `scout_ratio = 1` หรือ `return_energy_ratio = 1` → 0
+- **รูรั่วของ F1 ที่เจอก่อนเขียนตัวประเมิน:** `return_energy_ratio = 0` (ไม่กลับไปพักเลย) เก็บได้ 1,244 ก่อนอดตายทั้งรังที่ tick ~786 →
+  ถ้า episode สั้นกว่า ~770 ticks "ไม่ต้องพัก" จะไม่มีราคา → บันทึกเป็นเงื่อนไขของความยาว episode ใน ADR 0021 (คู่กับเงื่อนไขไม่ชนเพดาน 2,000)
+- tests 292 → **325** · ruff ผ่าน

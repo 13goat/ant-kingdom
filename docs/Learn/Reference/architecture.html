@@ -293,6 +293,7 @@ sim = Simulation(cfg)                          # injected through the constructo
   <tr><td><code>behavior/</code></td><td>config, world, entities</td><td>core, render</td></tr>
   <tr><td><code>core/</code></td><td>ทุกอย่างข้างบน + protocols <span class="en">everything above + protocols</span></td><td>render, persistence — ผ่าน port เท่านั้น <span class="en">via ports only</span></td></tr>
   <tr><td><code>render/</code></td><td>ทุกอย่าง + pygame <span class="en">everything + pygame</span></td><td>—</td></tr>
+  <tr><td><code>evolution/</code> (Phase 3)</td><td>config, core, metrics</td><td>ที่เหลือทั้งหมด และไม่มีใคร import มันกลับ <span class="en">everything else; nothing imports it back</span></td></tr>
   <tr><td><code>metrics/</code>, <code>eventlog/</code>, <code>persistence/</code></td><td>config + base types</td><td>core — ให้ core เรียกลงมาแทน <span class="en">core calls down to them, never the reverse</span></td></tr>
 </table>
 </div>

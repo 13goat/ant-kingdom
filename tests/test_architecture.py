@@ -93,6 +93,8 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "eventlog": {"eventlog"},
     "persistence": {"core", "persistence"},
     "render": {"config", "world", "entities", "core", "eventlog", "persistence", "render"},
+    # Phase 3: evolution drives the simulation from outside; nothing imports it back.
+    "evolution": {"config", "core", "metrics", "evolution"},
 }
 
 
