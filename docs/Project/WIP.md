@@ -4,14 +4,14 @@
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
-การทดลองซ้ำของ v1.2.0 **จบแล้ว** (R2 → R5, รายงานใน REPORT Part IV, release v1.3.0) งานที่เหลือ:
+**Phase 3 = วิวัฒนาการระดับอาณานิคม (ML ตัวแรก)** — เจ้าของเลือกทางเลือก A เมื่อ 2026-11-26 ([ADR 0019](../decisions/0019-phase3-scope.md))
+แผน: [PLAN.md §4](PLAN.md) · spec ร่าง: [Spec/PHASE3.md](../Learn/Spec/PHASE3.md)
 
-1. 🟡 **รอเจ้าของโครงการ:** ดูหน้าจอจริง `uv run antkingdom run --config configs/society.toml` (ผู้ล่าจากไป, ทหารยืนรอ, panel "left")
-2. 🟡 **รอเจ้าของตัดสินใจ:** ทำการทดลองต่อเรื่องทหาร ("ทหารปกป้องมดงานไหม" วัดด้วยอัตราตายของมดที่ไม่ใช่ทหาร, REPORT §27) หรือเริ่ม **Phase 3**
-3. Phase 3 (persona traits, เกิด-แก่-ตาย, genetics) ต้องวางแผนใหม่ใน PLAN.md ก่อนลงมือ
-4. ไม่แตะ pinned hashes (Phase 1 parity, v1.2.1, R2 ปิด flee_avoid)
-
-ประวัติ R2–R5 อยู่ใน WORKLOG และ REPORT §22
+1. 🟡 **รอเจ้าของตัดสิน (PHASE3 §9):** fitness วัดจากอะไร · ฝึกในโลกที่มีหรือไม่มีผู้ล่า → แล้ว freeze spec + ADR 0021
+2. M3.1 Genome (ADR 0020) → M3.2 ตัวประเมิน → M3.3 วงวิวัฒนาการ → M3.4 การทดลอง + release v1.4.0
+3. 🟡 ยังรอ: ดูหน้าจอจริง `uv run antkingdom run --config configs/society.toml` (v1.3.0)
+4. พักไว้: การทดลองต่อเรื่องทหาร (REPORT §27) · Phase 3b (เกิด-แก่-ตายในโลก)
+5. ไม่แตะ pinned hashes · seed ที่ใช้แล้ว: 1–10 (การทดลอง), 101–130 (pilot/audit) · Phase 3 ใช้ 201+ / 301+ / 401+
 
 ## สถานะรวม
 
