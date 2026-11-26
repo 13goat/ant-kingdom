@@ -1,8 +1,8 @@
 # 0021 — Fitness, training environment, the three seed sets, and the compute budget
 
-- **Status:** decided in part — fitness and environment chosen by the owner on 2026-11-26 (F1 + E1).
-  Episode length, number of training seeds and the budget are **open until the M3.2 pilot** and will be added
-  here as a revision before any evolution run.
+- **Status:** decided — fitness and environment chosen by the owner on 2026-11-26 (F1 + E1);
+  episode length **T = 1,200 ticks** fixed by the M3.2 pilot (Revision 1 below).
+  Population size, generations and seeds per evaluation belong to ADR 0022.
 - **Size:** big (what the first ML experiment optimises).
 
 ## Options put to the owner
@@ -68,3 +68,37 @@ evaluation are chosen to fit, and recorded here and in ADR 0022.
 F1 does not see deaths. In E1 almost nobody dies unless a genome makes them starve, and constraint 2 is there so
 that starving costs food inside the episode. If the winning genome still turns out to burn ants, that is a finding
 to report, and the argument for F2 in the next experiment.
+
+## Revision 1 — the pilot: T = 1,200 ticks (M3.2, 2026-11-26)
+
+`scripts/pilot_evolution.py`: the hand-set genome, the never-rest genome and 40 random genomes on training seeds
+201–210, 3,000 ticks, food recorded every 100 ticks (420 runs; nothing selected). Full table:
+`docs/Project/results/pilot-evolution-summary.md`.
+
+| T | hand-set food (mean ± sd) | hand-set runs at the ceiling | never-rest minus hand-set |
+|---:|---:|---:|---:|
+| 800 | 1,179 ± 95 | 0% | +44 |
+| 900 | 1,297 ± 131 | 0% | −74 |
+| **1,200** | **1,493 ± 146** | **0%** | **−270** |
+| 1,500 | 1,738 ± 125 | 0% | −515 |
+| 1,600 | 1,803 ± 125 | 10% | −580 |
+| 2,400 | 2,000 ± 0 | 100% | −777 |
+
+- **The two constraints do not conflict.** Never resting stops paying from T = 900 (every never-rest colony is dead
+  by tick 800, having collected 1,223); the hand-set genome first touches the ceiling at T = 1,600.
+  The usable window is 900–1,500.
+- **T = 1,200**, the middle of the window: never resting costs 270 food (18%), and the hand-set colony has collected
+  75% of the supply (highest single map: 1,697), which leaves room for a genome that forages faster.
+- **Noise.** At T = 1,200 random genomes differ far more from each other (sd of their means 424) than maps differ
+  (sd across maps ~94), and scores on seeds 201–205 rank them the same as on 206–210 (Spearman 0.99).
+  Coarse ranking is easy. The hard part is near the top: the per-map difference from the hand-set genome has
+  sd 40–110, so a gain of ~50 food needs about 10 seeds to stand out.
+- **The hand-set genome beat all 40 random genomes at every T from 300 up.** The best random one (−74 at T = 1,200)
+  is close to the hand-set values. So the baseline is strong, and "evolution does not beat hand-set" is a live
+  possible result for H10. No random genome lost a single ant.
+- **Cost.** 16.9 s per 3,000-tick run with 10 workers busy, so ~6.8 s per 1,200-tick episode: a 30-minute run on
+  10 workers buys ~2,600 episodes (e.g. 260 genome evaluations on 10 seeds). ADR 0022 decides how to spend it,
+  or whether to ask for a longer run.
+- **Still open to gaming, and how it will be seen:** a genome that would starve *after* tick 1,200 is not punished.
+  `alive` is reported for every episode, and the winner will also be run for the full 10,000 ticks before its score
+  is believed (M3.4).
