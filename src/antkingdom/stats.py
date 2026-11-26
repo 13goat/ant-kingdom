@@ -119,3 +119,43 @@ def mean_sd(values: Sequence[float]) -> tuple[float, float, int]:
         return math.nan, math.nan, 0
     sd = statistics.stdev(clean) if len(clean) > 1 else 0.0
     return statistics.fmean(clean), sd, len(clean)
+
+
+@dataclass(frozen=True)
+class WelchResult:
+    """Outcome of comparing two independent groups (unequal variances allowed)."""
+
+    n_a: int
+    n_b: int
+    mean_diff: float  # mean(a) - mean(b)
+    t: float
+    df: float  # Welch-Satterthwaite degrees of freedom
+    significant: bool  # |t| above the 5% two-sided critical value at floor(df)
+
+    def verdict(self, expected: str) -> str:
+        """'supported', 'contradicted' or 'inconclusive' for 'lower' or 'higher' (a vs b)."""
+        if not self.significant:
+            return "inconclusive"
+        return "supported" if (expected == "lower") == (self.mean_diff < 0) else "contradicted"
+
+
+def welch(a: Sequence[float], b: Sequence[float]) -> WelchResult:
+    """Welch's two-sample t-test: are the means of two independent groups different?
+
+    For groups that are not matched pair by pair - e.g. a measure taken on one
+    set of maps against the same measure on a different set of maps.
+
+    Raises:
+        ValueError: if either group has fewer than two values.
+    """
+    if len(a) < 2 or len(b) < 2:
+        raise ValueError(f"each group needs at least 2 values, got {len(a)} and {len(b)}")
+    diff = statistics.fmean(a) - statistics.fmean(b)
+    va, vb = statistics.variance(a) / len(a), statistics.variance(b) / len(b)
+    if va + vb == 0:
+        t = 0.0 if diff == 0 else math.copysign(math.inf, diff)
+        df = float(len(a) + len(b) - 2)
+    else:
+        t = diff / math.sqrt(va + vb)
+        df = (va + vb) ** 2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
+    return WelchResult(len(a), len(b), diff, t, df, abs(t) > t_critical(math.floor(df)))

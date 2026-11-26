@@ -108,7 +108,8 @@ fitness = คะแนนของ genome = ผลงานเฉลี่ยเ
 | H11 | วิวัฒนาการชนะ random search ที่งบเท่ากัน | evolved vs random |
 | H12 | มี overfitting: ส่วนต่างบน seed ฝึก มากกว่าบน seed ทดสอบ | train gap vs test gap |
 
-กฎตัดสินเดิม (ADR 0011): paired t-test ตาม seed, สองด้าน, α = 0.05
+กฎตัดสิน ([ADR 0023](../../decisions/0023-evolution-experiment-preregistration.md)): วิธีละ 5 การค้นหา (search seed 11–15), ทดสอบบน seed 401–430 ·
+H10, H11 ต้องมีนัยสำคัญ**ทั้ง**เมื่อจับคู่ตามการค้นหา (5 คู่) **และ**ตามแผนที่ (30 คู่) · H12 = Welch t-test ของส่วนนำต่อแผนที่ (ฝึก 10 vs ทดสอบ 30) · สองด้าน, α = 0.05
 
 ## 9. การตัดสินใจของเจ้าของโครงการ (2026-11-26, [ADR 0021](../../decisions/0021-fitness-environment-seeds.md))
 

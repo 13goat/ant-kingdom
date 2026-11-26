@@ -107,3 +107,14 @@ def test_bad_settings_are_refused() -> None:
         EvolutionSettings(4, 2, 1, 0.0, 0.9, 1)
     with pytest.raises(ValueError, match="sigma"):
         EvolutionSettings(4, 2, 1, 0.1, 1.5, 1)
+
+
+def test_on_step_reports_every_step_without_changing_the_search(
+    base: SimulationConfig, steps: list
+) -> None:
+    seen: list = []
+    assert evolve(Evaluator(E1_GENES, base, TICKS), SEEDS, SETTINGS, on_step=seen.append) == steps
+    assert seen == steps
+    seen_rs: list = []
+    rs = random_search(Evaluator(E1_GENES, base, TICKS), SEEDS, 24, 6, 9, on_step=seen_rs.append)
+    assert seen_rs == rs

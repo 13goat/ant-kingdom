@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from antkingdom.stats import mean_sd, paired, t_critical
+from antkingdom.stats import mean_sd, paired, t_critical, welch
 
 
 def test_t_values_match_a_hand_computation() -> None:
@@ -63,3 +63,25 @@ def test_direction_counts_follow_the_expected_direction() -> None:
     assert r.in_direction("higher") == "2/3 higher"
     assert r.in_direction("lower") == "1/3 lower"
     assert r.in_direction("any") == "1 lower, 2 higher"
+
+
+def test_welch_matches_a_hand_computation() -> None:
+    """a = 1..5 (mean 3, var 2.5), b = 2,4,..,12 (mean 7, var 14)."""
+    r = welch([1, 2, 3, 4, 5], [2, 4, 6, 8, 10, 12])
+    assert r.mean_diff == -4
+    assert r.t == pytest.approx(-4 / math.sqrt(2.5 / 5 + 14 / 6))
+    assert r.df == pytest.approx((0.5 + 14 / 6) ** 2 / (0.5**2 / 4 + (14 / 6) ** 2 / 5))
+    assert r.significant == (abs(r.t) > t_critical(math.floor(r.df)))
+    assert (r.n_a, r.n_b) == (5, 6)
+
+
+def test_welch_verdicts_and_edges() -> None:
+    high = welch([10, 11, 12, 13], [1, 2, 3, 4])
+    assert high.significant
+    assert high.verdict("higher") == "supported"
+    assert high.verdict("lower") == "contradicted"
+    assert welch([1, 2, 3, 4], [1.1, 2, 3, 3.9]).verdict("higher") == "inconclusive"
+    assert welch([5, 5], [5, 5]).t == 0.0
+    assert welch([6, 6], [5, 5]).t == math.inf
+    with pytest.raises(ValueError, match="at least 2"):
+        welch([1], [1, 2])

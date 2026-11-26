@@ -22,7 +22,7 @@ generation exactly.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from antkingdom.core.rng import RandomSource
@@ -71,8 +71,17 @@ def _ranked(pool: list[tuple[Genome, float]]) -> list[tuple[Genome, float]]:
     return sorted(pool, key=lambda item: -item[1])
 
 
-def evolve(evaluator: Evaluator, seeds: Sequence[int], settings: EvolutionSettings) -> list[Step]:
-    """Run the evolution strategy; one Step per generation, generation 0 first."""
+def evolve(
+    evaluator: Evaluator,
+    seeds: Sequence[int],
+    settings: EvolutionSettings,
+    on_step: Callable[[Step], None] | None = None,
+) -> list[Step]:
+    """Run the evolution strategy; one Step per generation, generation 0 first.
+
+    `on_step` is called with each finished Step (for progress output); it cannot
+    change the search.
+    """
     spec = evaluator.spec
     gen = RandomSource(settings.seed).gen
 
@@ -82,6 +91,8 @@ def evolve(evaluator: Evaluator, seeds: Sequence[int], settings: EvolutionSettin
     scored = score([spec.random(gen) for _ in range(settings.population)])
     survivors = _ranked(scored)[: settings.parents]
     steps = [_step(0, evaluator, survivors, scored, 0.0)]
+    if on_step:
+        on_step(steps[-1])
 
     sigma = settings.sigma
     for index in range(1, settings.generations + 1):
@@ -94,12 +105,19 @@ def evolve(evaluator: Evaluator, seeds: Sequence[int], settings: EvolutionSettin
         scored = score(children)
         survivors = _ranked(survivors + scored)[: settings.parents]
         steps.append(_step(index, evaluator, survivors, scored, sigma))
+        if on_step:
+            on_step(steps[-1])
         sigma *= settings.sigma_decay
     return steps
 
 
 def random_search(
-    evaluator: Evaluator, seeds: Sequence[int], budget: int, batch: int, seed: int
+    evaluator: Evaluator,
+    seeds: Sequence[int],
+    budget: int,
+    batch: int,
+    seed: int,
+    on_step: Callable[[Step], None] | None = None,
 ) -> list[Step]:
     """Draw random genomes until `budget` simulation runs are spent; keep the best.
 
@@ -109,6 +127,7 @@ def random_search(
         budget: simulation runs allowed (evolution's `runs` after its last generation).
         batch: genomes per Step, so the two learning curves have comparable points.
         seed: the search's own random stream.
+        on_step: called with each finished Step (for progress output).
     """
     if batch < 1:
         raise ValueError(f"batch must be >= 1, got {batch}")
@@ -120,6 +139,8 @@ def random_search(
         scored = list(zip(genomes, evaluator.fitnesses(genomes, seeds), strict=True))
         best = _ranked(best + scored)[:1]
         steps.append(_step(len(steps), evaluator, best, scored, 0.0))
+        if on_step:
+            on_step(steps[-1])
     return steps
 
 

@@ -85,7 +85,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 | M3.1 ✅ | Genome: รายการยีน + ช่วงค่า, แปลง genome ↔ config, ห้ามแตะฟิสิกส์ ([ADR 0020](../decisions/0020-genome.md)) | genome ของค่าตั้งมือ = v1.3.0 ทุก bit |
 | M3.2 ✅ | Fitness + ตัวประเมินแบบขนาน, seed 3 ชุด (ฝึก 201+ / ตรวจ 301+ / ทดสอบ 401+), pilot เลือกความยาว episode = 1,200 ticks | ประเมินซ้ำได้คะแนนเดิม · รู้ขนาดสัญญาณรบกวน |
 | M3.3 ✅ | วงวิวัฒนาการ (selection + mutation) + random search งบเท่ากัน + learning curve ([ADR 0022](../decisions/0022-evolution-algorithm.md)) | fitness ชุดฝึกดีขึ้นตามรุ่น · seed เดียวกันให้ผลเดิม |
-| M3.4 | การทดลองที่ประกาศล่วงหน้าบน seed ทดสอบ (H10–H12), ตรวจพฤติกรรมผู้ชนะ, review, ตรวจรับ, บทเรียน 06, release | v1.4.0 |
+| M3.4 🟡 | การทดลองที่ประกาศล่วงหน้าบน seed ทดสอบ (H10–H12, [ADR 0023](../decisions/0023-evolution-experiment-preregistration.md)), ตรวจพฤติกรรมผู้ชนะ, review, ตรวจรับ, บทเรียน 06, release | v1.4.0 |
 | (3b) | traits รายตัว + เกิด-แก่-ตาย + สืบทอดในโลก | ตัดสินใจหลัง M3.4 |
 
 **สิ่งที่ engine ไม่ต้องเปลี่ยน:** genome คือค่า config ชุดหนึ่ง การประเมิน = การรัน simulation ตามปกติ โค้ดใหม่อยู่ในแพ็กเกจใหม่ `evolution/`
