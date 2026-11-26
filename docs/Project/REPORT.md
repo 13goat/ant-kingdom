@@ -1,6 +1,6 @@
-# Ant Kingdom AI Sandbox — Phase 1 Technical Report
+# Ant Kingdom AI Sandbox — Technical Report
 
-**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · **Status:** see [WIP.md](WIP.md)
+**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · v1.3.0 (calibrated predators, society re-run R5, Part IV) · **Status:** see [WIP.md](WIP.md)
 
 > Written for: the project owner, and anyone continuing the work. It explains what was built,
 > how and why, how it was verified, what the first experiment found, and what is known to be limited.
@@ -458,4 +458,187 @@ uv run python scripts/acceptance_v1_2.py             # 9 criteria
 uv run python scripts/experiment_society.py          # 70 runs, ~10 min on 5 cores
 uv run python scripts/explore_society.py             # exploratory tables
 antkingdom run --config configs/society.toml         # watch it
+```
+---
+
+# Part IV — v1.3.0: Calibrated predators and the society re-run (R5)
+
+## 21. Why a re-run
+
+Part III's predation verdicts could not be read with confidence (section 16). A pilot on separate seeds
+then found something worse than poor calibration: a **nest siege** (ADR 0013 rev 2). A predator could stand
+at the nest edge; ants stepped out, saw it, stepped back, and nothing happened for the rest of the run.
+In v1.2.0 seeds 1–2 without soldiers, foraging and predation stopped near tick 1,000 and stayed stopped for
+~9,000 ticks. The v1.2.0 verdicts stand as recorded; the re-run is a separate experiment reported beside them.
+
+Two things changed in the measures, both pre-registered in ADR 0015 and kept through R5:
+
+- **`predation_rate`** = predation deaths ÷ ant-ticks × 100,000 replaces cumulative deaths, so that
+  "lived longer" can no longer look like "was eaten more" (section 18, lesson 2).
+- **Missing values get two verdicts.** Verdict A drops the seed; verdict B sets the missing value to the
+  run length. Section 16 showed why: the dropped seeds were the failures a treatment prevented.
+
+## 22. Four attempts, three sealed unread
+
+| Attempt | Pre-registered | What the review found | Fix | Results |
+|---|---|---|---|---|
+| R2 | ADR 0015 | **Entrance massacre**: fleeing ants ran home past a predator standing at the door | rev 3 `flee_avoid` | sealed unread |
+| R3 | ADR 0016 | **Sprint overshoot** (a fast predator stepped past the ant it had reached) and **single-file deaths** (stacked ants fled the same way) | rev 5 | sealed unread |
+| R4 | ADR 0017 | **Frozen warned ants** (a bug in my own rev 5 fix: ants avoided an old danger spot on their way home, up to 9,005 ticks) and **chain kills** | rev 6 | sealed unread |
+| **R5** | ADR 0018 | post-run review: **PASS** on every check | — | reported below |
+
+Each review ran while the experiment was running, without anyone reading the results. When it found a
+mechanism artifact large enough to bear on a hypothesis, the owner decided the fix before any result was
+read, the output files were moved to `runs/society_r{2,3,4}_UNREAD/`, and their SHA-256 were written into the ADR.
+This kept every fix independent of the outcome it would change. Section 30 opens them, as ADR 0018 required,
+*after* this part was written.
+
+Between the attempts, pilots on seeds 101+ chose the settings (pilot rounds 1–8,
+[results/](results/) `pilot*-summary.md`). Two of them changed the model, not only its numbers:
+
+- **Pilot 4:** with fleeing fixed, a predator moving at the ants' speed could not catch an alert worker.
+  Nothing could be tuned. The owner chose faster predators, and proposed **satiety**: a predator that
+  has eaten its fill leaves (rev 4).
+- **Pilot 5:** faster predators always ate their fill, so deaths were set by the arrival schedule, not by
+  anything the colony did — a hidden ceiling. Pilot 6 found the middle ground (speed 1.0625: one extra step
+  every 16 ticks; give up after 50 idle ticks).
+
+## 23. The final predator model
+
+All switches are off by default and outside the state hash when off, so v1.0.0, v1.1.0, v1.2.0/v1.2.1 and
+R2 reproduce bit for bit (pinned hashes in the tests).
+
+| Rev | Switch (R5 value) | What it does |
+|---|---|---|
+| 2 | `give_up_ticks 50` | a predator that catches nothing for 50 ticks leaves — ends the siege |
+| 3 | `flee_avoid true` | a fleeing ant never steps next to a predator (outside the nest) |
+| 4 | `sprint_interval 16`, `satiety_kills 10` | one extra step every 16 ticks; leaves after 10 kills |
+| 6 | `handling_ticks 2` | after a kill the predator eats for 2 ticks: no moving, no catching |
+| 7 | `soldier_hold true` | a soldier two steps away holds and lets the predator come, so it strikes first |
+
+Rev 5 is not in the table: its three parts were a stand-still fix for a predator on its prey (kept), a tie-break
+rotated by ant id (kept), and "warned ants remember the danger spot" (reverted in rev 6 — it was the R4 bug).
+
+**Properties of the model, disclosed before R5 ran (ADR 0018), not bugs:**
+
+1. **Predation is "a chase lasting through a sprint tick."** About 99% of non-soldier deaths fall on sprint
+   ticks; a chase that spans none almost never ends in a death (2 of 3,510 in the gate audit).
+2. **The flee goal is always home.** A predator on the homeward side makes a chase about 6× as often fatal.
+3. **Most deaths are late:** 66–73% come after tick ~4,000, when the food is gone and ants explore an empty map.
+4. **Soldiers striking an eating predator** can be caught on its first active tick: 4–6% of deaths with soldiers.
+5. **A soldier caught on a sprint tick can still die before striking:** 1.5–2.4%.
+6. **Map edges:** 8–11% of deaths are within one cell of the edge, because predators spawn there.
+7. **Soldiers die fighting:** 26–33% of the dead in soldier conditions.
+
+## 24. Method: an audit gate before pre-registration
+
+R2–R4 shared one weakness: the mechanism was examined *after* the run. For R5 the order changed.
+
+```
+pilot (seeds 101+) → my audit (seeds 101–110) → independent gate audit (seeds 111–130, reviewer's own classifier)
+                   → pre-register (commit) → run once → post-run review → read the results
+```
+
+- **The audit** (`scripts/audit_predation.py`, refuses seeds 1–10) classifies every predation death: near the
+  nest, stacked, chain, after a meal, closing in, spawn tick, sprint tick, unseen, soldier. It also measures the
+  longest time an ant stood still.
+- **Pass threshold:** no implementation artifact carries ≥ 5% of predation deaths in any condition, or shifts
+  ≥ 5 percentage points between compared conditions.
+- **The gate worked.** Its first pass was **FAIL**: soldiers stepping in from distance 2 died before striking —
+  13–18% of deaths, decided by the parity of the distance. That became rev 7; the re-audit
+  ([results/audit-R5-candidate.md](results/audit-R5-candidate.md)) dropped it to 0%, and the re-gate passed.
+  No experiment had to be sealed.
+
+The design was R4's, unchanged: seeds 1–10, 10,000 ticks, E1 soldiers 0 / 0.1 / 0.2 (queen off, no scouts),
+E2 queen off / on (scouts 0.05, soldiers 0.1), paired t-test by seed, two-sided, α = 0.05, |t| > 2.262.
+E3 (scouts, no predators) was not re-run: it would reproduce v1.2.0 bit for bit, and H9 stands.
+
+The pre-registration was committed at `8a40dfb` (21:27:33); the results were written at 21:31:20. The post-run
+review re-ran 3 runs (every column matched, including the state hash) and recomputed every number with numpy/scipy.
+
+## 25. Pre-registered results (R5)
+
+Data: [results/society-r5-runs.csv](results/society-r5-runs.csv) · summary: [results/society-r5-summary.md](results/society-r5-summary.md)
+
+| Hypothesis | Comparison | Metric | Mean change | t | Seeds in expected direction | **Verdict** |
+|---|---|---|---:|---:|---|---|
+| H5-R5 soldiers reduce predation | soldiers 0.1 vs 0 | predation_rate | −0.93 | −1.63 | 7/10 lower | **inconclusive** |
+| H6-R5 soldiers slow foraging | soldiers 0.2 vs 0 | ticks_to_half_food | +105 | +6.83 | 10/10 higher | **supported** |
+| H7-R5 the queen reduces predation | queen on vs off | predation_rate | −0.37 | −1.31 | 6/10 lower | **inconclusive** |
+| H8-R5 the queen changes foraging speed | queen on vs off | ticks_to_half_food | +101 | +8.44 | 10/10 slower | **supported** |
+
+No seed was dropped, so verdicts A and B are identical. The calibration held: every colony was alive at
+tick 10,000, every colony collected all 2,000 food, and without soldiers 74.5 ± 19.0 of 200 ants were eaten —
+neither floor nor ceiling.
+
+## 26. R5 beside v1.2.0
+
+| Hypothesis | v1.2.0 (cumulative deaths, uncalibrated) | R5 (rate, calibrated) |
+|---|---|---|
+| H5 soldiers reduce predation | inconclusive (+9.6 deaths, t +0.45) | inconclusive (−0.93, t −1.63) |
+| H6 soldiers slow foraging | supported (+103 ticks, 3 seeds dropped) | supported (+105 ticks, none dropped) |
+| H7 the queen reduces predation | **contradicted** (+23.3 deaths, t +2.27) | inconclusive (−0.37, t −1.31) |
+| H8 the queen changes foraging speed | supported (+112 ticks, slower) | supported (+101 ticks, slower) |
+
+- **The foraging results replicate.** Soldiers and the queen each cost about 100 ticks to half the food, under two
+  different predator models, with every seed in the same direction. These are the most robust findings of Phase 2.
+- **The contradiction in H7 did not survive.** With a rate measure and colonies that all survive, "the queen's
+  colonies are eaten more" disappears. This fits the explanation offered in section 17 (the queen's colonies
+  lived longer and so had longer to be eaten), but R5 does not prove it: R5 changed the model and the measure at once.
+- **Neither predation hypothesis is supported.** The point estimates lean the expected way (7/10 and 6/10 seeds),
+  but the seed-to-seed spread is as large as the effect. Inconclusive is not "no effect".
+
+## 27. Who dies (secondary — reported, not judged)
+
+| Condition | Predation deaths | of which soldiers | non-soldiers | ants alive at end |
+|---|---:|---:|---:|---:|
+| soldiers 0 | 74.5 ± 19.0 | 0.0 | 74.5 ± 19.0 | 126 ± 19 |
+| soldiers 0.1 | 61.4 ± 23.4 | 15.3 ± 5.3 | 46.1 ± 19.2 | 140 ± 23 |
+| soldiers 0.2 | 45.9 ± 12.4 | 13.2 ± 5.8 | 32.7 ± 10.4 | 155 ± 12 |
+| queen off | 47.8 ± 13.8 | 13.6 ± 5.3 | 34.2 ± 9.3 | 153 ± 14 |
+| queen on | 42.0 ± 11.0 | 15.3 ± 7.5 | 26.7 ± 7.2 | 159 ± 11 |
+
+**Exploratory (chosen after seeing the data — a hypothesis for the next experiment, not a finding):**
+soldiers seem to *move* deaths onto themselves as much as prevent them. With soldiers 0.1, non-soldier
+deaths fall by 28.4 per run (paired t = −3.61, 8/10 seeds lower), while total deaths fall less because
+about 15 soldiers die. With the queen on, non-soldier deaths fall by 7.5 (t = −2.16, 6/10 — not significant).
+H5 counted all deaths, so the protection and the soldiers' own losses partly cancel. A future
+pre-registration could ask the sharper question: *do soldiers protect the workers?*
+
+The queen spent 39% of ticks in EXPLORE, 38% in DEFEND, 22% in GATHER and 1% in CONSERVE.
+
+## 28. Lessons for the method
+
+1. **Audit the mechanism before pre-registering, with an independent second audit.** Three runs were sealed
+   because problems surfaced after the run; the gate found the fourth problem before anything ran.
+2. **Classify every outcome event, not just the total.** Each artifact (siege, massacre, overshoot, stacking,
+   freezing, closing in) was invisible in averages and obvious in a per-death table.
+3. **A fix is new code and needs the same scrutiny.** The R4 bug was introduced by my own rev 5 fix; its test
+   checked the wrong thing. Regression tests are now checked to *fail* on the pre-fix code.
+4. **Sealing results unread is cheap and keeps fixes honest.** Every fix was chosen without knowing how it would
+   move a verdict.
+5. **"Nothing tunable" is a finding.** Pilots 4 and 5 showed that the model, not the numbers, was wrong.
+
+## 29. Limitations of R5
+
+| Limitation | Note |
+|---|---|
+| Predation is tied to sprint ticks | Property 1: chases are decided by the speed schedule; a different chase model could change H5/H7 |
+| Food reaches the ceiling | Every colony collects all 2,000 food; R5 cannot tell whether predators change *how much* a colony gathers |
+| Most deaths happen on an empty map | Property 3: after tick ~4,000 the colony has nothing left to forage |
+| Model and measure changed together | Differences between R5 and v1.2.0 cannot be attributed to one change |
+| Ten seeds | The predation effects are smaller than the seed-to-seed spread; more seeds might resolve H5 and H7 |
+| v1.2.0 limitations still apply | Full energy at start, DEFEND recruits only at home, safe nest (section 19) |
+
+## 30. Side notes: R2, R3 and R4 unsealed
+
+*Pending: added in the commit after sections 21–29, once the sealed files are opened.*
+
+## 31. Reproducing Part IV
+
+```powershell
+uv run pytest                                        # full suite
+uv run python scripts/audit_predation.py             # mechanism audit (refuses seeds 1-10)
+uv run python scripts/experiment_society_r5.py       # 50 runs
+antkingdom run --config configs/society.toml         # watch it (society.toml = R5 settings)
 ```
