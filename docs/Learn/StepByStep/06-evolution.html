@@ -159,16 +159,16 @@ for generation in 1..12:
 </div>
 <div class="bi">
   <div class="th">
-    <p><strong>อ่านอย่างไร:</strong> ได้อาหารเพิ่ม ~6% ในเวลาเท่ากัน บน 26 จาก 30 แผนที่ที่ไม่เคยเห็น H11 ผ่านแบบเฉียด ๆ ในการทดสอบตามการค้นหา (ตัดการค้นหาตัวไหนออกก็ไม่ผ่าน) แต่ผ่านชัดตามแผนที่ — กฎต้องการทั้งสองและได้ทั้งสอง H12 "สรุปไม่ได้" <em>ไม่ใช่</em> "ไม่มี overfitting": ส่วนนำลดจาก +130 เหลือ +88 จริง แต่แผนที่ฝึก 10 แผนที่ให้พลังทางสถิติน้อย ที่น่าสนใจกว่าคือ random search <em>ไม่มี</em>ช่องว่างนี้ (+19 ฝึก, +31 ทดสอบ) — overfitting มาจากแรงคัดเลือก</p>
+    <p><strong>อ่านอย่างไร:</strong> ได้อาหารเพิ่ม ~6% ในเวลาเท่ากัน บน 26 จาก 30 แผนที่ที่ไม่เคยเห็น H11 ผ่านแบบเฉียด ๆ ในการทดสอบตามการค้นหา (ตัดการค้นหาตัวไหนออกก็ไม่ผ่าน) แต่ผ่านชัดตามแผนที่ — กฎต้องการทั้งสองและได้ทั้งสอง H12 "สรุปไม่ได้" <em>ไม่ใช่</em> "ไม่มี overfitting": ส่วนนำลดจาก +130 เหลือ +88 จริง แต่แผนที่ฝึก 10 แผนที่ให้พลังทางสถิติน้อย ที่น่าสนใจกว่าคือ random search <em>ไม่มี</em>ช่องว่างนี้ (+19 ฝึก, +31 ทดสอบ) — ชี้ว่าช่องว่างนั้น (ถ้ามีจริง) มาจากแรงคัดเลือกของวิวัฒนาการ แต่ยังไม่ได้ทดสอบ</p>
   </div>
   <div class="en">
-    <p><strong>How to read it:</strong> about 6% more food in the same time, on 26 of 30 unseen maps. H11 passes narrowly by search (leave out any one search and it fails) and clearly by map — the rule required both and got both. H12 "inconclusive" is <em>not</em> "no overfitting": the lead does fall from +130 to +88, but 10 training maps give little power. More telling: random search shows <em>no</em> such gap (+19 train, +31 test) — overfitting comes from selection pressure.</p>
+    <p><strong>How to read it:</strong> about 6% more food in the same time, on 26 of 30 unseen maps. H11 passes narrowly by search (leave out any one search and it fails) and clearly by map — the rule required both and got both. H12 "inconclusive" is <em>not</em> "no overfitting": the lead does fall from +130 to +88, but 10 training maps give little power. More telling: random search shows <em>no</em> such gap (+19 train, +31 test) — which suggests the gap, if real, comes from evolution's selection pressure. That was not tested.</p>
   </div>
 </div>
 <div class="box warn">
   <div class="bi">
-    <div class="th"><p><strong>รอบพัฒนาหลอกเรา:</strong> การค้นหารอบเดียว (seed 1) นำค่าตั้งมือแค่ +26 บนแผนที่ตรวจ — ถ้าเชื่อรอบนั้น เราจะสรุปว่า "วิวัฒนาการแค่ overfit" ห้ารอบให้ +23 ถึง +90 รอบแรกแค่โชคไม่ดี <strong>การค้นหารอบเดียวคือเรื่องเล่า ไม่ใช่หลักฐาน</strong></p></div>
-    <div class="en"><p><strong>The development run misled us:</strong> one search (seed 1) led by only +26 on validation — believing it, we'd have concluded "evolution just overfits". Five searches gave +23 to +90; the first was merely unlucky. <strong>One search is an anecdote, not evidence.</strong></p></div>
+    <div class="th"><p><strong>รอบพัฒนาหลอกเรา:</strong> การค้นหารอบเดียว (seed 1) นำค่าตั้งมือแค่ +26 บนแผนที่ตรวจ — ถ้าเชื่อรอบนั้น เราจะสรุปว่า "วิวัฒนาการแค่ overfit" ห้ารอบให้ +23 ถึง +90 รอบแรกต่ำเป็นอันดับสองจากหกรอบ <strong>การค้นหารอบเดียวคือเรื่องเล่า ไม่ใช่หลักฐาน</strong></p></div>
+    <div class="en"><p><strong>The development run misled us:</strong> one search (seed 1) led by only +26 on validation — believing it, we'd have concluded "evolution just overfits". Five searches gave +23 to +90; the first was the second-lowest of six. <strong>One search is an anecdote, not evidence.</strong></p></div>
   </div>
 </div>
 
@@ -184,8 +184,8 @@ for generation in 1..12:
 </table>
 </div>
 <div class="bi">
-  <div class="th"><p>ยีนที่การค้นหาอิสระ 5 รอบ<strong>เห็นตรงกัน</strong>คือยีนที่สำคัญ ยีนที่กระจายคือยีนที่ไม่สำคัญ — นี่คือ interpretability แบบง่ายที่สุด: ไม่ต้องเปิดดูข้างในโมเดล แค่ดูว่าการรันอิสระหลายรอบเห็นพ้องกันตรงไหน และเรายังตรวจว่ามันไม่โกง: ไม่มีมดตายสักตัวใน 570 รัน และ genome ที่รันยาว 10,000 ticks (ตัวที่กลับรังช้าที่สุด 0.14) เก็บครบ 2,000 มดรอดครบ</p></div>
-  <div class="en"><p>Genes on which five independent searches <strong>agree</strong> mattered; genes that scatter did not — interpretability at its simplest: no looking inside the model, just where independent runs concur. And we checked it didn't cheat: no ant died in 570 runs, and the genome run for 10,000 ticks (the one that heads home latest, 0.14) collected all 2,000 with every ant alive.</p></div>
+  <div class="th"><p>ยีนที่การค้นหาอิสระ 5 รอบ<strong>เห็นตรงกัน</strong>น่าจะเป็นยีนที่สำคัญ ยีนที่กระจายน่าจะเป็นยีนที่คะแนนแบน (ยังไม่ได้ทดสอบด้วยการถอดยีนทีละตัว) — นี่คือ interpretability แบบง่ายที่สุด: ไม่ต้องเปิดดูข้างในโมเดล แค่ดูว่าการรันอิสระหลายรอบเห็นพ้องกันตรงไหน และเรายังตรวจว่ามันไม่โกง: ไม่มีมดตายสักตัวใน 570 รัน และ genome ที่รันยาว 10,000 ticks (ตัวที่กลับรังช้าที่สุด 0.14) เก็บครบ 2,000 มดรอดครบ</p></div>
+  <div class="en"><p>Genes on which five independent searches <strong>agree</strong> probably matter; genes that scatter probably sit on a flat score (not tested by removing genes one at a time) — interpretability at its simplest: no looking inside the model, just where independent runs concur. And we checked it didn't cheat: no ant died in 570 runs, and the genome run for 10,000 ticks (the one that heads home latest, 0.14) collected all 2,000 with every ant alive.</p></div>
 </div>
 
 <!-- ==================================================================== -->
@@ -207,7 +207,7 @@ for generation in 1..12:
 <div class="cmd">
   <div class="label">watch, then search</div>
 <pre class="out"><code>uv run antkingdom run --config configs/default.toml    # my hand-set colony
-uv run antkingdom run --config configs/evolved.toml    # the evolved one: straight walkers, no scouts
+uv run antkingdom run --config configs/evolved.toml    # the evolved one: straight walkers that head home later
 uv run python scripts/evolve.py --seed 7 --population 6 --generations 2 --seeds 2 --ticks 300 --out runs/evolution/try
                                                        # a tiny search in a few minutes
 uv run python scripts/evolve.py --seed 7               # a real search, ~1 hour on 10 cores

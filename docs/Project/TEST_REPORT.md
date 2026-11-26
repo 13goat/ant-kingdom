@@ -260,7 +260,7 @@ evidence → cited the no-predator match, 8/10) and 5 low (wording, audit figure
 | `test_evolve.py` (11) | same search seed → identical generations; the best never gets worse; children sit next to a parent; genomes stay inside their ranges; random search spends exactly the budget; a search cannot reach a test seed; the progress callback changes nothing |
 | `test_stats.py` (+2) | Welch's two-sample t-test against a hand computation; verdicts and edge cases |
 | `test_architecture.py` | new layer rule: `evolution` may import only config, core and metrics |
-| `test_config.py` (+1) | `configs/evolved.toml` loads and differs from `default.toml` in the five genes only |
+| `test_config.py` (+1) | `configs/evolved.toml` loads and equals `default.toml` plus evolution search 14's genome (four values differ; `scout_ratio` stays 0) |
 
 ### 11.2 Problems found during the work
 
@@ -270,11 +270,15 @@ evidence → cited the no-predator match, 8/10) and 5 low (wording, audit figure
 | M3.2 | `alive` counted the queen | a test of a colony that dies out |
 | gate | the first decision rule ignored map-sampling noise: ~29% false positives under a null | independent gate review with a null simulation → rule rewritten before any test seed |
 | gate | the run-once guard was written only at the end; saved searches were not verified | gate review → marker before unlocking, stamped and re-scored searches, atomic writes, clean-tree check |
-| run | the PC slept for 51 minutes during search 2 | Windows event log; the process was suspended, not restarted, which the post-run review confirmed |
+| run | the PC slept for about 50 minutes during search 2 | Windows event log; the process was suspended, not restarted, which the post-run review confirmed |
 
 ### 11.3 Release review
 
-See WORKLOG 2026-11-27.
+Independent reviewer (fresh context) recomputed every number in REPORT Part V and lesson 06 from the raw runs:
+all correct. **READY AFTER FIXES:** 2 high (an over-general claim that random search beat the hand-set genome;
+a cause of overfitting stated as fact), 5 medium (test count, interpretation of gene agreement stated as
+fact, "unlucky" development run, acceptance re-run at the release commit, front pages still at v1.2.0) and
+5 low (sleep length, run time, "no scouts", wording) — all fixed. Acceptance re-run at the release commit.
 
 ### 11.4 Not verified automatically
 

@@ -18,6 +18,13 @@ baseline shows A* halves the time to collect half the food (960 vs 1,810 ticks) 
 starvation (0 vs 108 deaths per run on average), with large map-to-map variance for greedy that a
 single-seed test would have hidden.
 
+Later parts add communication and a colony society (Parts II–IV, rule-based, each with a pre-registered
+experiment). Part V adds the first machine learning: a colony-level evolution strategy that searches five
+behaviour parameters. In a pre-registered test on 30 unseen maps, the five evolved genomes collected 88 more
+food per 1,200-tick episode than the hand-set parameters (about +6%), and 57 more than random search with the
+same budget. Both results passed a by-search and a by-map test. Overfitting to the training maps was visible
+but not significant.
+
 ---
 
 ## 1. Objectives
@@ -735,7 +742,7 @@ The evaluator refuses a test seed unless the experiment's test stage unlocks it.
    per-map leads. The re-gate measured false-positive rates of 2.9–3.4% (H10) and 5.0–5.9% (H12).
 5. **Pre-registration** committed (`4957252`) before any search with seeds 11–15 and before any test seed was run.
 
-The run took 4 h 54 min. The PC went to sleep for 51 minutes during the second search. The process was suspended,
+The run took 4 h 54 min. The PC went to sleep for about 50 minutes (19:57–20:47, Windows event log) during the second search. The process was suspended,
 not restarted, and the post-run review confirmed nothing was lost.
 
 ## 34. Pre-registered results
@@ -771,30 +778,32 @@ The post-run review recomputed every number independently from the raw runs. It 
   The by-map test is clearly stronger (t = 3.93). Both were required, and both passed, so the verdict stands.
   The honest description is "evolution beat random search by about 57 food, with a narrow margin across searches".
 - **Random search also beat my values** (+31, t = 3.16 by map; secondary, no verdict). The pilot found my genome
-  better than 40 of 40 *single* random genomes. The best of 260 random draws is better than mine. My values were
-  good, not optimal.
+  better than 40 of 40 *single* random genomes. In four of five searches the best of 260 random draws beat mine on the test maps
+  (search 11's did not: −11). My values were good, not optimal.
 - **H12 "inconclusive" is not "no overfitting".** The evolved lead does shrink from +130 on the training maps to +88 on
   test maps. Ten training maps give the Welch test little power. Two more cautions, from the reviews:
   - Some positive gap is expected from any best-of-N choice, so even "supported" would only have meant "detectable".
   - The comparison that tells more is random search, which shows **no** such gap (+19 on training, +31 on test).
-    Selection pressure, not search alone, is what fits the training maps.
-- **The development run was unlucky, not representative.** Its validation lead (+26) is at the low end of the six
-  searches (validation leads +23 to +90). One search would have led to the wrong conclusion. That is the argument
-  for D1, now confirmed by the data.
+    This suggests that the gap, if real, comes from evolution's stronger selection on the training maps.
+    The two methods' gaps were not compared formally, so this is an inference, not a finding.
+- **The development run was not representative.** Its validation lead (+26) is the second-lowest of the six
+  searches (validation leads +23 to +90). One search alone could have led to the wrong conclusion, which is the
+  argument for D1.
 - **Verdicts are conditional** on one training set (seeds 201–210) and on this world (no predators, no queen).
 
 ## 36. What evolution learned (secondary)
 
-| Gene | Hand-set | Evolution (5 finals) | Random search (5 finals) | Reading |
+| Gene | Hand-set | Evolution (5 finals) | Random search (5 finals) | Reading (interpretation, not tested) |
 |---|---:|---|---|---|
 | `scout_ratio` | 0.0 | **0 in all five** | 0.01 – 0.17 | Scouts never carry food. In this world they cost more than they find. Random search cannot hit exactly 0. Evolution reaches it by pushing against the edge of the range. |
-| `explore_persistence` | 0.85 | **0.95 – 1.0** (four at 1.0) | 0.82 – 0.98 | Keep walking straight until blocked. Turning at random wastes steps on a map with few walls. |
-| `return_energy_ratio` | 0.30 | 0.14 – 0.40 (four of five lower than 0.30) | 0.04 – 0.19 | Head home later and forage longer. Safe here because resting is quick and nothing hunts. |
+| `explore_persistence` | 0.85 | **0.95 – 1.0** (four at 1.0) | 0.82 – 0.98 | Keep walking straight until blocked. Possibly because turning at random wastes steps on a map with few walls. |
+| `return_energy_ratio` | 0.30 | 0.14 – 0.40 (four of five lower than 0.30) | 0.04 – 0.19 | Leans towards heading home later, but scatters. Plausibly safe here because resting is quick and nothing hunts. |
 | `follow_threshold` | 0.05 | 0.02 – 0.10 | 0.002 – 0.27 | Evolution stays near my value. The score is fairly flat around it. |
-| `cooldown` | 20 | 16 – 200 | 39 – 183 | No agreement. This gene hardly matters in this world. |
+| `cooldown` | 20 | 16 – 200 | 39 – 183 | No agreement. The score is probably flat in this gene, in this world. |
 
-Read *across* the searches, this table is the interpretability result. Genes on which independent searches agree
-mattered. Genes that scatter did not.
+Read *across* the searches, this table is the interpretability result. Agreement between independent searches
+suggests a gene matters; scatter suggests the score is flat in it, or that genes trade off against each other.
+No ablation was run, so these readings are hypotheses.
 
 ## 37. Did it cheat? (the long look and the deaths)
 
@@ -838,11 +847,11 @@ And the long look is one genome on ten maps, which makes it a check, not a test.
 ## 40. Reproducing Part V
 
 ```powershell
-uv run pytest                                              # full suite (356 tests)
+uv run pytest                                              # full suite (357 tests)
 uv run python scripts/pilot_evolution.py                   # episode-length pilot (~12 min)
 uv run python scripts/evolve.py --seed 1                   # one development search + chart (~1 h)
 uv run python scripts/experiment_evolution.py --smoke      # the experiment end to end on a tiny world
-uv run python scripts/experiment_evolution.py              # the experiment (~4.7 h; test stage runs once)
+uv run python scripts/experiment_evolution.py              # the experiment (~4 h awake; test stage runs once)
 ```
 
 The published runs reproduce bit for bit: the acceptance check `scripts/acceptance_v1_4.py` re-runs a 1,200-tick and

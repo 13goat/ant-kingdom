@@ -207,7 +207,9 @@ uv run python scripts/evolve.py --seed 7 --population 6 --generations 2 --seeds 
 ผลอยู่ที่ `runs/evolution/seed7/`: `summary.md` (genome ที่ดีที่สุด เทียบกับค่าที่ตั้งด้วยมือ), `curve.html` (learning curve —
 เปิดในเบราว์เซอร์), `steps.csv`, `genomes.csv`, `best.json`
 
-- `configs/evolved.toml` = `default.toml` ที่เปลี่ยนแค่ 5 ค่าพฤติกรรม: กลับรังช้าลง (0.14), เดินตรงเสมอ (1.0), ไม่มี scout
+- `configs/evolved.toml` = `default.toml` ที่เปลี่ยนแค่ 4 ค่าพฤติกรรม: กลับรังช้าลง (0.14), เดินตรงเสมอ (1.0),
+  `follow_threshold` 0.048, `cooldown` 16 (`scout_ratio` ยังเป็น 0 เหมือนเดิม)
+- ถ้ายังไม่ได้ติดตั้งด้วย `deploy.ps1` ให้เติม `uv run` หน้าคำสั่ง `antkingdom`
 - การค้นหาใช้แผนที่ฝึก 201–210 และตรวจบน 301–310 เท่านั้น แผนที่ทดสอบ 401+ ถูกล็อก (ใช้โดยการทดลองที่ประกาศล่วงหน้า)
 - วิวัฒน์ได้เฉพาะค่าพฤติกรรม ไม่ใช่กฎของโลก — ดูรายการใน `src/antkingdom/evolution/genome.py` (`BEHAVIOUR_FIELDS`)
 

@@ -143,7 +143,7 @@ Null simulation, 4,000 map draws, unselected genomes (nominal rate 5%):
 
 ## Outcome (2026-11-27)
 
-Run once, 19:13–00:07 (the PC slept 19:57–20:48; the process was suspended, not restarted). Post-run independent
+Run once, 19:13–00:07 (the PC slept about 50 minutes, 19:57–20:47; the process was suspended, not restarted). Post-run independent
 review: PASS WITH NOTES — every number recomputed from `runs.csv`, 7 runs and one generation reproduced exactly.
 
 | Hypothesis | By search | By map | Verdict |

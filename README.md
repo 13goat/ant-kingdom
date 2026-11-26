@@ -4,10 +4,11 @@ A deterministic 2D ant-colony simulation built as a test bed for learning AI/ML 
 200 rule-based ants forage on a grid with A\* navigation, memory, energy and starvation. Every run is
 reproducible from its seed, can be saved and resumed exactly, and explains individual ants' decisions.
 
-**Release:** v1.2.0 — Phase 1 (foraging baseline) and Phase 2: communication (pheromone trails,
-messages) and society (scouts, soldiers, predators, a queen who sets priorities). Pheromone cut the
-average time to collect half the food by 17–28%; the v1.2.0 experiment was pre-registered, and its
-verdicts — including one that went against the hypothesis — are reported as they came out.
+**Release:** v1.4.0 — Phase 1 (foraging baseline), Phase 2 (communication and a colony society) and
+Phase 3: the first machine learning. A colony-level evolution strategy searched five behaviour
+parameters. On 30 unseen maps, the evolved settings collected about 6% more food than the hand-set ones,
+and beat random search with the same budget. Every experiment is pre-registered, and its verdicts are
+reported as they came out ([REPORT.md](docs/Project/REPORT.md), Parts I–V).
 
 ![viewer](docs/Project/img/viewer-society.png)
 
@@ -19,6 +20,8 @@ antkingdom run --explain 5                                    # watch; ant 5's r
 antkingdom headless --ticks 10000 --out runs/exp1             # results to CSV / JSONL / JSON
 antkingdom bench --ticks 10000                                # A* vs greedy on the same map
 antkingdom run --config configs/society.toml                  # everything on: roles, predators, queen
+antkingdom run --config configs/evolved.toml                  # the colony whose behaviour evolution found
+uv run python scripts/evolve.py --seed 7                      # run an evolution search yourself (~1 h)
 ```
 
 Without installing: prefix any command with `uv run` inside this folder.
@@ -34,7 +37,7 @@ Without installing: prefix any command with `uv run` inside this folder.
 | [docs/Project/WORKLOG.md](docs/Project/WORKLOG.md) | What was done, in order, with commands and problems found |
 | [docs/Project/PLAN.md](docs/Project/PLAN.md) | The plan the work followed |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
-| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: lessons M1.0–M1.2, Phase 2 communication, reference chapters |
+| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: Phase 1 lessons, Phase 2 (communication, society, the re-run), Phase 3 (evolution), reference chapters |
 
 ## Development
 
