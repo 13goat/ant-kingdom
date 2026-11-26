@@ -1,6 +1,6 @@
 # WIP — กระดานสถานะ
 
-> อัปเดตล่าสุด: 2026-11-26 · **v1.3.0** released · Phase 3 กำลังทำ: **M3.1–M3.2 เสร็จ** → ต่อ M3.3
+> อัปเดตล่าสุด: 2026-11-26 · **v1.3.0** released · Phase 3 กำลังทำ: **M3.1–M3.3 เสร็จ** → ต่อ M3.4
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
@@ -11,14 +11,17 @@
 2. ✅ M3.1 Genome ([ADR 0020](../decisions/0020-genome.md)): `src/antkingdom/evolution/genome.py`, `E1_GENES` 5 ยีน, 33 tests
 3. ✅ M3.2 ตัวประเมิน: `evolution/fitness.py` (`Evaluator`: รันขนาน, cache, นับ `runs`, ปฏิเสธ seed ทดสอบ 401+ จนกว่าจะปลดล็อก)
    pilot ([results/pilot-evolution-summary.md](results/pilot-evolution-summary.md)) → **episode = 1,200 ticks** (ADR 0021 rev 1)
-   ▶ **ถัดไป M3.3 วงวิวัฒนาการ** (`evolution/evolve.py` + random search งบเท่ากัน + learning curve CSV/กราฟ) → ADR 0022
-   ต้องตัดสินใน ADR 0022: ขนาดประชากร / จำนวนรุ่น / seed ต่อการประเมิน — งบ 30 นาทีบน 10 workers ซื้อได้ ~2,600 episodes
-   (6.8 s ต่อ episode) · ใกล้ค่าที่ตั้งด้วยมือ สัญญาณรบกวนแบบ paired sd 40–110 → ต้องใช้ ~10 seed ต่อการประเมิน
-   ข้อควรรู้: ค่าที่ตั้งด้วยมือชนะ genome สุ่มครบ 40/40 → H10 อาจไม่เป็นจริง (รายงานตรง ๆ)
-   แล้ว M3.4 การทดลอง (ADR 0023) + release v1.4.0
+4. ✅ M3.3 วงวิวัฒนาการ ([ADR 0022](../decisions/0022-evolution-algorithm.md)): `evolution/evolve.py` ((μ+λ): ประชากร 20, เก็บ 5, 12 รุ่น, σ 0.15×0.9)
+   + `random_search` งบเท่ากัน + `scripts/evolve.py` (CSV, สรุป, กราฟ `curve.html`) · รุ่นแรกไม่ใส่ค่าที่ตั้งด้วยมือ
+   รันพัฒนา seed 1 ([results/evolution-dev-seed1-summary.md](results/evolution-dev-seed1-summary.md), 55 นาที):
+   ชุดฝึก วิวัฒนาการ 1,606 / สุ่ม 1,544 / ตั้งมือ 1,493 · **ชุดตรวจ 1,459 / 1,452 / 1,433 — ไม่ต่างกัน** (overfit กับ 10 แผนที่)
+   ▶ **ถัดไป M3.4** — ก่อนเขียน ADR 0023 ต้องถามเจ้าของ (เรื่องใหญ่): การออกแบบการทดลอง
+   (จำนวนการค้นหาอิสระต่อวิธี · จำนวน seed ฝึกต่อการประเมิน · งบเวลา) — ตัวเลือกอยู่ในคำตอบล่าสุดของ chat / ADR 0022 ท้ายไฟล์
+   แล้ว: ประกาศล่วงหน้า (ADR 0023) → review อิสระ → รันบน seed ทดสอบ 401+ ครั้งเดียว → ตรวจพฤติกรรมผู้ชนะ (รัน 10,000 ticks)
+   → REPORT Part V → บทเรียน 06 → ตรวจรับ → release v1.4.0
 3. 🟡 ยังรอ: ดูหน้าจอจริง `uv run antkingdom run --config configs/society.toml` (v1.3.0)
 4. พักไว้: การทดลองต่อเรื่องทหาร (REPORT §27) · Phase 3b (เกิด-แก่-ตายในโลก)
-5. ไม่แตะ pinned hashes · seed ที่ใช้แล้ว: 1–10 (การทดลอง), 101–131 (pilot/audit/probe) · Phase 3: ฝึก 201–300 (pilot ใช้ 201–210 แล้ว) / ตรวจ 301–400 / ทดสอบ 401–500 (สองชุดหลังยังไม่เคยแตะ)
+5. ไม่แตะ pinned hashes · seed ที่ใช้แล้ว: 1–10 (การทดลอง), 101–131 (pilot/audit/probe) · Phase 3: ฝึก 201–300 (ใช้ 201–210 แล้ว) / ตรวจ 301–400 (ใช้ 301–310 แล้ว) / ทดสอบ 401–500 (ยังไม่เคยแตะ)
 
 ## สถานะรวม
 
@@ -47,6 +50,7 @@
 | M2.9 ปรับเทียบผู้ล่า (rev 2–7), pilot 8 รอบ, audit gate, R5, ตรวจรับ, release | ✅ | 292 | tag `v1.3.0` |
 | M3.1 Genome (ยีนที่อนุญาต, genome ↔ config) | ✅ | 325 | `2b846ce` |
 | M3.2 ตัวประเมิน fitness + pilot ความยาว episode | ✅ | 343 | `6bb561f` |
+| M3.3 วงวิวัฒนาการ + random search + learning curve | ✅ | 353 | `14a0944` + รันพัฒนา |
 
 ## ผลการตรวจ
 

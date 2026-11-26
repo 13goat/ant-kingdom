@@ -1,0 +1,23 @@
+{
+  "hand": {
+    "colony.return_energy_ratio": 0.3,
+    "colony.explore_persistence": 0.85,
+    "pheromone.follow_threshold": 0.05,
+    "pheromone.cooldown": 20,
+    "roles.scout_ratio": 0.0
+  },
+  "evolution": {
+    "colony.return_energy_ratio": 0.467694,
+    "colony.explore_persistence": 1.0,
+    "pheromone.follow_threshold": 0.0483,
+    "pheromone.cooldown": 170,
+    "roles.scout_ratio": 0.0
+  },
+  "random": {
+    "colony.return_energy_ratio": 0.209996,
+    "colony.explore_persistence": 0.991686,
+    "pheromone.follow_threshold": 0.151103,
+    "pheromone.cooldown": 174,
+    "roles.scout_ratio": 0.049484
+  }
+}
