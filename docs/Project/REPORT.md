@@ -582,6 +582,7 @@ neither floor nor ceiling.
 
 - **The foraging results replicate.** Soldiers and the queen each cost about 100 ticks to half the food, under two
   different predator models, with every seed in the same direction. These are the most robust findings of Phase 2.
+  *(Added after unsealing: see section 30, note 4 — the measure barely depends on the predator model.)*
 - **The contradiction in H7 did not survive.** With a rate measure and colonies that all survive, "the queen's
   colonies are eaten more" disappears. This fits the explanation offered in section 17 (the queen's colonies
   lived longer and so had longer to be eaten), but R5 does not prove it: R5 changed the model and the measure at once.
@@ -632,7 +633,45 @@ The queen spent 39% of ticks in EXPLORE, 38% in DEFEND, 22% in GATHER and 1% in 
 
 ## 30. Side notes: R2, R3 and R4 unsealed
 
-*Pending: added in the commit after sections 21–29, once the sealed files are opened.*
+Opened after sections 21–29 were committed (`c5796ba`), as ADR 0018 step 5 required. Before opening, all nine
+files were checked against the SHA-256 recorded in ADR 0015–0017: **9/9 matched**, so the files are the ones
+sealed on 2026-11-25. These runs are **not evidence for any hypothesis**: each was run on a model with a known
+artifact. They are reported because hiding them would be worse, and because they show what the artifacts did.
+The files are copied to [results/](results/) as `society-r{2,3,4}-runs.csv` and `society-r{2,3,4}-summary.md`.
+
+| Hypothesis | v1.2.0 | R2 (massacre) | R3 (overshoot, stacking) | R4 (frozen ants, chains) | **R5** |
+|---|---|---|---|---|---|
+| H5 soldiers reduce predation | inconclusive | **supported** (−10.89, t −4.78, 10/10) | inconclusive (t −1.60) | inconclusive (t −0.63) | **inconclusive** (t −1.63) |
+| H6 soldiers slow foraging | supported | supported (+103) | supported (+105) | supported (+105) | **supported** (+105) |
+| H7 the queen reduces predation | contradicted | **supported** (−10.30, t −6.58, 10/10) | inconclusive (t −1.31) | **supported** (−1.62, t −2.98) | **inconclusive** (t −1.31) |
+| H8 the queen changes foraging speed | supported | supported (+107) | supported (+97) | supported (+100) | **supported** (+101) |
+
+**1. R2 would have reported the two strongest effects in the project — and both were artifacts.**
+In R2, a colony without soldiers lost 175 of 200 ants. The entrance massacre was concentrated at the door (78–94% of
+deaths within one cell of the nest in my check on seeds 121–125), which is where soldiers patrol and where the
+queen's DEFEND gathers them. Soldiers cut the mean death rate by about half and the queen by about three quarters,
+lower on 10 of 10 seeds.
+Once fleeing ants stopped running past the predator (R3 onward), the effect shrank to the seed-to-seed noise.
+Had R2 been read and accepted, this report would claim "soldiers and the queen strongly protect the colony".
+This is the clearest case in the project for reviewing the mechanism before reading the results.
+
+**2. R4's supported H7 did not survive the fix.** With the queen off, R4 lost 91.5 ants per run, more than any
+other condition in R3–R5. Its soldiers were almost wiped out: all 20 died on 9 of 10 seeds (19 on the tenth), and with
+soldiers 0.1 in E1 all 20 died on every seed.
+R4 carried the frozen-ant bug and chain kills; R5, with both fixed, does not support H7. The data cannot say which
+artifact produced the effect, only that it disappeared with them.
+
+**3. R3 and R5 agree.** Same four verdicts, similar effects (H5 −0.89 vs −0.93; H7 −0.59 vs −0.37). R3's two bugs
+(overshoot, stacking) did not change the verdicts.
+
+**4. The foraging results are robust partly because the measure barely sees the predators** — this qualifies
+section 26's first bullet. `ticks_to_half_food` is identical, seed for seed, in R3, R4 and R5 for 45 of 50 runs, and
+across all four re-runs for 31 of 50. Colonies reach half their food at ticks 490–1,270, soon after the first
+predator can arrive (tick 500), so the predator model rarely changes it. H6 and H8 therefore measure mainly the
+cost of taking ants off foraging — soldiers do not forage, and the queen starts in EXPLORE and turns 25% of the
+colony into scouts (section 16) — rather than an interaction with predators.
+
+None of these runs changes a verdict. The reported experiment is R5 (section 25).
 
 ## 31. Reproducing Part IV
 

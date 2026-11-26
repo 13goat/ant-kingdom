@@ -88,3 +88,6 @@ Following step 3, the owner decided **before anyone read any result** to fix the
 | runs.csv | `e09c46cd9e0cd52f55cc313eccdd2234f4a93cdec74391f320c400e5185fa886` |
 | summary.md | `4582b1c16b580c94ee13fa6127e8da20662e2ced65340279cf15f5f958a0b6c3` |
 | stdout.txt | `7ccd9bc81c79c06b67bf26a5181dc21f177341761dfabda6635c9d8ada14e476` |
+
+**Unsealed 2026-11-26**, after the R5 report was committed (`c5796ba`), as ADR 0018 step 5 required. All three
+SHA-256 above matched before opening. Reported as a disclosed side note, not as evidence: REPORT section 30.

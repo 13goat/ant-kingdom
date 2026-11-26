@@ -69,3 +69,6 @@ tick (3–4%). Files moved unread to `runs/society_r4_UNREAD/`; SHA-256 at the d
 | runs.csv | `45d1a69ad2b2ca67fe32f5aacecf67d6145d77e93c3ad91f441075bf49485d00` |
 | summary.md | `ca507f11e07724d2c0869dd730b1f76cec5e6374a029a74d6fbd28b713a51a3f` |
 | stdout.txt | `c3f7bdc46538e4c7ad0410654b851e70fb75b5ab1e73f000c5edd75d23321504` |
+
+**Unsealed 2026-11-26**, after the R5 report was committed (`c5796ba`), as ADR 0018 step 5 required. All three
+SHA-256 above matched before opening. Reported as a disclosed side note, not as evidence: REPORT section 30.

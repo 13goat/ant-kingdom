@@ -90,3 +90,6 @@ pre-register again (R3, ADR 0016). The R2 output files were moved unread to `run
 | stdout.txt | `19b6dc109b0ae55671fb380ec54a5b09f100cea77b2967d6028cc1d627aab46a` |
 
 They may be read after R3's results are reported, as a disclosed side-by-side comparison — never to choose R3's design.
+
+**Unsealed 2026-11-26**, after the R5 report was committed (`c5796ba`), as ADR 0018 step 5 required. All three
+SHA-256 above matched before opening. Reported as a disclosed side note, not as evidence: REPORT section 30.
