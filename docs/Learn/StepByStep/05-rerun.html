@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1.3.0 — ทำการทดลองซ้ำให้ถูกวิธี | Running the experiment again, properly</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 2 · v1.3.0</div>
+  <h1>ทำการทดลองซ้ำให้ถูกวิธี: ผู้ล่าที่ปรับเทียบแล้ว และ R5 <span class="en">Running the experiment again, properly: calibrated predators and R5</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">v1.2.0 ให้คำตัดสินที่อ่านไม่ออก เราจึงทำใหม่ — และพลาดอีก 3 ครั้ง ทุกครั้ง review พบว่า<strong>กลไกของแบบจำลอง</strong> ไม่ใช่พฤติกรรมของอาณานิคม เป็นตัวกำหนดว่าใครตาย บทนี้เล่าว่าเราปิดผนึกผลทั้ง 3 ครั้งโดยไม่อ่าน เปลี่ยนลำดับการทำงานเป็น "ตรวจกลไกก่อนประกาศ" แล้วได้ R5 ที่ผ่าน — และเมื่อเปิดผลที่ปิดผนึกไว้ เราเห็นว่ามันจะหลอกเราอย่างไร</p></div>
+    <div class="en"><p class="lead">v1.2.0 gave verdicts no one could read, so we ran it again — and failed three more times. Each time a review found that <strong>the model's mechanics</strong>, not the colony's behaviour, decided who died. This chapter is about sealing those results unread, changing the order of work to "audit the mechanism before pre-registering", getting an R5 that passed — and, on opening the sealed files, seeing how they would have fooled us.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 2 · v1.3.0</span>
+    <span class="pill ok">implemented</span>
+    <span class="pill">อ่าน ~30 นาที · ~30 min read</span>
+    <span class="pill">docs v2.5.0 · v1.3.0</span>
+  </div>
+</header>
+
+<!-- ==================================================================== -->
+<h2>1 · ปัญหา <span class="en">The problem</span></h2>
+<div class="bi">
+  <div class="th">
+    <p>v1.2.0 มีปัญหาสองชั้น ชั้นแรกเรารู้ตั้งแต่รายงาน: ผู้ล่าโหดเกิน มดตาย 160–196 จาก 200 ตัวชี้วัด "ตายสะสม" จึง<strong>ชนเพดาน</strong> และนับเวลาที่อยู่รอดไปด้วย</p>
+    <p>ชั้นที่สองพบตอน pilot: <strong>การล้อมรัง</strong> ผู้ล่ายืนติดขอบรัง มดก้าวออกมา เห็น แล้วถอยกลับ ทุก tick ไปจนจบ ไม่มีใครตาย ไม่มีใครหาอาหาร ใน v1.2.0 seed 1–2 ที่ไม่มีทหาร ทุกอย่างหยุดที่ tick ~1,000 อีก 9,000 ticks ที่เหลือวัดแค่ "การรอ"</p>
+    <p>คำถามของบทนี้จึงไม่ใช่ "ทหารช่วยไหม" แต่คือ <strong>"เราจะรู้ได้อย่างไรว่าผลที่ได้มาจากสิ่งที่เราตั้งใจจำลอง ไม่ใช่จากรอยรั่วของกลไก?"</strong></p>
+  </div>
+  <div class="en">
+    <p>v1.2.0 had two layers of trouble. The first was known when it was reported: predators were too lethal (160–196 of 200 ants died), so "cumulative deaths" <strong>hit a ceiling</strong> and also counted survival time.</p>
+    <p>The second was found by a pilot: a <strong>nest siege</strong>. A predator stood at the nest edge; ants stepped out, saw it, stepped back, every tick to the end. Nobody died, nobody foraged. In v1.2.0 seeds 1–2 without soldiers, everything stopped near tick 1,000; the remaining 9,000 ticks measured waiting.</p>
+    <p>So this chapter's question is not "do soldiers help?" but <strong>"how do we know a result comes from what we meant to model, not from a leak in the mechanics?"</strong></p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>2 · ภาพรวม: 4 ครั้ง ผ่าน 1 <span class="en">Overview: four attempts, one passed</span></h2>
+<div class="cmd">
+  <div class="label">what each attempt ran into (REPORT section 22)</div>
+<pre class="out"><code>v1.2.0  ceiling + nest siege              -> rev 2  predators give up and leave
+  pilot 1-3 (seeds 101+)
+R2      entrance massacre                  -> rev 3  fleeing ants keep clear      [sealed unread]
+  pilot 4: equal speed = nobody caught     -> rev 4  faster + satiety (owner's idea)
+  pilot 5: always full = schedule decides     pilot 6 finds the middle
+R3      sprint overshoot, single file      -> rev 5                              [sealed unread]
+R4      frozen ants (bug in MY rev 5 fix)  -> rev 6  revert + handling time      [sealed unread]
+  ---- change of method: audit BEFORE pre-registering ----
+  my audit PASS -> independent gate FAIL (soldiers die before striking) -> rev 7 -> gate PASS
+R5      pre-register -> run once -> post-run review PASS -> read          [reported]</code></pre>
+</div>
+<div class="cmd">
+  <div class="label">the order of work that finally held</div>
+<pre class="out"><code>pilot          seeds 101+ only      choose settings, look for anything odd
+my audit       seeds 101-110        classify EVERY death; artifacts &lt; 5% ?
+gate audit     seeds 111-130        an independent reviewer, their own classifier
+pre-register   git commit           design + hypotheses + test, before any run on seeds 1-10
+run once       seeds 1-10
+post-run review                     did the script do what was registered? recompute every number
+read the results</code></pre>
+</div>
+
+<!-- ==================================================================== -->
+<h2>3 · แนวคิดหลัก <span class="en">Core ideas</span></h2>
+
+<h3>3.1 · วัดเป็นอัตรา ไม่ใช่ยอดสะสม <span class="en">Measure a rate, not a total</span></h3>
+<div class="bi">
+  <div class="th"><p><code>predation_rate</code> = จำนวนที่ถูกล่า ÷ ant-ticks × 100,000 โดย ant-ticks คือผลรวมของ "จำนวนมดที่มีชีวิต × เวลา" อาณานิคมที่อยู่นานหรือมีมดมากก็มีโอกาสถูกกินมาก การหารด้วย exposure ทำให้ "อยู่นานกว่า" ไม่กลายเป็น "ถูกกินมากกว่า" อีก — นี่คือหลักเดียวกับที่ระบาดวิทยาใช้ "อัตราต่อคน-ปี"</p></div>
+  <div class="en"><p><code>predation_rate</code> = predation deaths ÷ ant-ticks × 100,000, where ant-ticks sums living ants × time. A colony that lasts longer or keeps more ants has more chances to be eaten; dividing by exposure stops "lived longer" from looking like "was eaten more" — the same idea as epidemiology's rate per person-year.</p></div>
+</div>
+
+<h3>3.2 · ปิดผนึกโดยไม่อ่าน <span class="en">Seal it unread</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>เมื่อ review พบปัญหาในกลไกขณะที่ผลยังไม่มีใครอ่าน เราย้ายไฟล์ผลไปที่ <code>runs/society_rN_UNREAD/</code> และบันทึก SHA-256 ลง ADR ทันที</p>
+    <p>ทำไม? ถ้าอ่านผลก่อนแล้วค่อยเลือกวิธีแก้ ทุกการเลือกจะถูกสงสัยได้ว่า "แก้เพราะผลไม่ถูกใจ" — แม้เราจะไม่ได้ตั้งใจ สมองก็เอนเอียงได้ การไม่รู้ผลทำให้การแก้ทุกครั้ง<strong>เป็นอิสระจากผลที่มันจะเปลี่ยน</strong> SHA-256 คือหลักฐานว่าไฟล์ที่เปิดทีหลังเป็นไฟล์เดิม ไม่ถูกแก้ระหว่างทาง (ตอนเปิด: ตรง 9/9)</p>
+  </div>
+  <div class="en">
+    <p>When a review found a mechanism problem while the results were still unread, the files went to <code>runs/society_rN_UNREAD/</code> and their SHA-256 went into the ADR straight away.</p>
+    <p>Why? If you read the results and then choose the fix, every choice can be suspected of "fixed because the result disappointed" — and even unintended bias is real. Not knowing makes every fix <strong>independent of the outcome it will move</strong>. The SHA-256 proves the files opened later are the ones sealed (at opening: 9/9 matched).</p>
+  </div>
+</div>
+
+<h3>3.3 · จัดประเภทการตายทุกราย <span class="en">Classify every death</span></h3>
+<div class="bi">
+  <div class="th"><p>ปัญหาทุกตัวในบทนี้ — ล้อมรัง สังหารหน้ารัง เดินเลยเหยื่อ ตายเรียงแถว ยืนนิ่ง ทหารตายก่อนได้ตี — <strong>มองไม่เห็นในค่าเฉลี่ย</strong> แต่เห็นชัดเมื่อถามทีละศพว่า "ตายที่ไหน ตอนไหน ผู้ล่าเพิ่งทำอะไร" <code>scripts/audit_predation.py</code> ติดป้ายให้ทุกการตาย แล้วตั้งเกณฑ์: ไม่มี artifact ใดเกิน 5% ของการตาย หรือต่างกันเกิน 5 จุดระหว่างเงื่อนไขที่เทียบกัน</p>
+  <p>สิ่งที่<em>ไม่ใช่บั๊กแต่เป็นคุณสมบัติของแบบจำลอง</em> เช่น "เกือบทุกการตายเกิดใน tick ที่ผู้ล่าวิ่งเร็ว" ต้อง<strong>เปิดเผยก่อนรัน</strong> (ADR 0018 มี 7 ข้อ) เพื่อไม่ให้ใครต้องเดาเอง</p></div>
+  <div class="en"><p>Every problem in this chapter — siege, entrance massacre, overshoot, single-file deaths, freezing, soldiers dying before striking — <strong>was invisible in averages</strong> and obvious once you ask, death by death, "where, when, and what was the predator just doing?" <code>scripts/audit_predation.py</code> labels every death; the bar: no artifact above 5% of deaths, or a gap above 5 points between compared conditions.</p>
+  <p>What is <em>not a bug but a property of the model</em> — e.g. "almost every death falls on a predator's sprint tick" — must be <strong>disclosed before the run</strong> (ADR 0018 lists seven), so no reader has to guess.</p></div>
+</div>
+
+<h3>3.4 · "ไม่มีปุ่มให้ปรับ" ก็คือผลการค้นพบ <span class="en">"Nothing to tune" is a finding</span></h3>
+<div class="bi">
+  <div class="th"><p>pilot 4: ผู้ล่าเร็วเท่ามด มดที่ระวังตัวหนีพ้นเสมอ — จะปรับจำนวนหรือรัศมีเท่าไหร่ก็ไม่มีใครถูกจับ pilot 5: ผู้ล่าเร็วขึ้นนิดเดียวก็กินครบโควตาทุกครั้ง ยอดตายถูกกำหนดโดย<em>ตารางการมาถึง</em> ไม่ใช่อาณานิคม — เพดานที่ซ่อนอยู่ ทั้งสองบอกว่า<strong>ต้องแก้แบบจำลอง ไม่ใช่ตัวเลข</strong> และเป็นการตัดสินใจใหญ่ที่ต้องถามเจ้าของ</p></div>
+  <div class="en"><p>Pilot 4: at equal speed, an alert ant always escaped — no count or radius made anyone die. Pilot 5: slightly faster predators always ate their fill, so deaths were set by the <em>arrival schedule</em>, not the colony — a hidden ceiling. Both said <strong>change the model, not the numbers</strong>, which is a big decision for the owner.</p></div>
+</div>
+
+<h3>3.5 · การแก้บั๊กคือโค้ดใหม่ <span class="en">A fix is new code</span></h3>
+<div class="bi">
+  <div class="th"><p>R4 ถูกปิดผนึกเพราะบั๊กที่ผมสร้างเองตอนแก้ R3: มดที่ถูกเตือน "จำจุดอันตราย" แล้วหลบจุดนั้น — แม้มันจะอยู่บนทางกลับบ้านและไม่มีผู้ล่าแล้ว มดบางตัวยืนนิ่ง 9,005 ticks test ของผมแค่เช็คว่า "เป้าหมายไม่ใช่รัง" ซึ่งผ่าน แต่ไม่ได้เช็คสิ่งที่สำคัญ: <em>มดกลับถึงบ้านไหม</em></p>
+  <p>ตั้งแต่นั้น regression test ต้อง<strong>ล้มบนโค้ดก่อนแก้</strong> (ตรวจด้วย <code>git stash push -- src</code>) ถ้า test ผ่านทั้งก่อนและหลังแก้ มันไม่ได้ทดสอบการแก้</p></div>
+  <div class="en"><p>R4 was sealed because of a bug I introduced while fixing R3: warned ants "remembered the danger spot" and avoided it — even when it lay on their way home and no predator was left. Some stood still for 9,005 ticks. My test only checked "the goal is not home", which passed, instead of what mattered: <em>does the ant get home?</em></p>
+  <p>Since then a regression test must <strong>fail on the pre-fix code</strong> (checked with <code>git stash push -- src</code>). A test that passes before and after the fix does not test the fix.</p></div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>4 · การตัดสินใจ <span class="en">Decisions</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>เรื่อง <span class="en">Decision</span></th><th>เลือก <span class="en">Chosen</span></th><th>ขนาด <span class="en">Size</span></th></tr>
+  <tr><td>v1.2.0 อ่านไม่ออก<span class="en">v1.2.0 unreadable</span></td><td>pilot แล้วประกาศใหม่ ไม่แก้คำตัดสินเดิม<span class="en">pilot, then pre-register again; old verdicts stand</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>การล้อมรัง<span class="en">Nest siege</span></td><td>ผู้ล่ายอมแพ้แล้วจากไป (rev 2)<span class="en">predators give up and leave</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>ไม่มีใครถูกจับ (pilot 4)<span class="en">Nobody caught</span></td><td>ผู้ล่าเร็วกว่า + ความอิ่ม — ความอิ่มเป็นข้อเสนอของเจ้าของ (rev 4)<span class="en">faster + satiety — satiety was the owner's proposal</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>review พบปัญหาระหว่างรัน R2/R3/R4<span class="en">Review finds a problem mid-run</span></td><td>ปิดผนึกโดยไม่อ่าน แก้ แล้วประกาศใหม่<span class="en">seal unread, fix, pre-register again</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>ปิดผนึก 3 ครั้งติด<span class="en">Sealed three times running</span></td><td>เปลี่ยนวิธี: audit + gate อิสระก่อนประกาศ<span class="en">change method: audit + independent gate first</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>gate FAIL: ทหารตายก่อนตี<span class="en">Gate FAIL: soldiers die before striking</span></td><td>ทหารยืนรอให้ผู้ล่าเข้ามา (rev 7)<span class="en">soldiers hold their ground</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>สวิตช์ใหม่ทุกตัว<span class="en">Every new switch</span></td><td>ปิดเป็นค่าเริ่มต้น ไม่อยู่ใน hash เมื่อปิด<span class="en">off by default, out of the hash when off</span></td><td>เล็ก · Claude<span class="en">small · Claude</span></td></tr>
+  <tr><td>เวอร์ชัน<span class="en">Version</span></td><td>v1.3.0 — ฟีเจอร์ใหม่ที่เข้ากันได้ย้อนหลัง<span class="en">new backward-compatible features</span></td><td>เล็ก · Claude<span class="en">small · Claude</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>5 · แผนที่โค้ด <span class="en">Code map</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>ไฟล์ <span class="en">File</span></th><th>เพิ่มอะไร <span class="en">What changed</span></th></tr>
+  <tr><td><code>config/models.py</code></td><td><code>DangerConfig</code> + 6 ฟิลด์: <code>give_up_ticks</code>, <code>flee_avoid</code>, <code>sprint_interval</code>, <code>satiety_kills</code>, <code>handling_ticks</code>, <code>soldier_hold</code><span class="en">six new danger fields, all off by default</span></td></tr>
+  <tr><td><code>danger/predators.py</code></td><td>นาฬิกายอมแพ้, sprint ตามตารางที่ขึ้นกับ tick, ความอิ่ม, เวลากิน (<code>busy</code>) — ยังดึงเลขสุ่ม 2 ตัวต่อก้าวเสมอ<span class="en">give-up clock, tick-based sprint, satiety, eating time — still two draws per step</span></td></tr>
+  <tr><td><code>entities/predator.py</code></td><td><code>idle_ticks</code>, <code>left</code>, <code>busy</code><span class="en">new state, saved in snapshots</span></td></tr>
+  <tr><td><code>core/engine.py</code></td><td><code>_keep_clear</code>: ก้าวที่ไปติดผู้ล่าถูกแทนด้วยช่องปลอดภัย · fingerprint ใส่ฟิลด์ใหม่เฉพาะเมื่อเปิด<span class="en">unsafe steps replaced by safe ones; new fields hashed only when on</span></td></tr>
+  <tr><td><code>behavior/policy.py</code></td><td>มดที่หนีบอกตำแหน่งผู้ล่า (<code>Decision.avoid</code>) · ทหารระยะ 2 ยืนรอ<span class="en">fleeing ants name the threat; soldiers at distance 2 hold</span></td></tr>
+  <tr><td><code>scripts/pilot_society.py</code></td><td>pilot 8 รอบ บน seed 101+<span class="en">eight pilot rounds on seeds 101+</span></td></tr>
+  <tr><td><code>scripts/audit_predation.py</code> <em>(ใหม่ · new)</em></td><td>ติดป้ายทุกการตาย + วัดมดยืนนิ่ง · ปฏิเสธ seed 1–10<span class="en">labels every death, measures freezing, refuses seeds 1–10</span></td></tr>
+  <tr><td><code>scripts/experiment_society_r{2..5}.py</code></td><td>หนึ่งสคริปต์ต่อการประกาศ ไม่แก้ของเก่า<span class="en">one script per pre-registration; old ones untouched</span></td></tr>
+  <tr><td><code>scripts/acceptance_v1_3.py</code> <em>(ใหม่ · new)</em></td><td>ตรวจรับ 9 ข้อ รวม "ผลที่เผยแพร่แล้วรันซ้ำได้ทุก bit"<span class="en">9 criteria, incl. published runs reproduce bit for bit</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>6 · กรณีศึกษา: ถ้าเราอ่าน R2 <span class="en">Case study: if we had read R2</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>สมมติฐาน <span class="en">Hypothesis</span></th><th>v1.2.0</th><th>R2</th><th>R3</th><th>R4</th><th>R5 ✅</th></tr>
+  <tr><td>H5 ทหารลดการถูกล่า<span class="en">soldiers reduce predation</span></td><td>สรุปไม่ได้</td><td><strong>เป็นจริง</strong> t −4.78</td><td>สรุปไม่ได้</td><td>สรุปไม่ได้</td><td>สรุปไม่ได้ t −1.63</td></tr>
+  <tr><td>H6 ทหารทำให้หาอาหารช้า<span class="en">soldiers slow foraging</span></td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง +105</td></tr>
+  <tr><td>H7 ราชินีลดการถูกล่า<span class="en">the queen reduces predation</span></td><td>ขัดแย้ง</td><td><strong>เป็นจริง</strong> t −6.58</td><td>สรุปไม่ได้</td><td><strong>เป็นจริง</strong> t −2.98</td><td>สรุปไม่ได้ t −1.31</td></tr>
+  <tr><td>H8 ราชินีเปลี่ยนความเร็วหาอาหาร<span class="en">the queen changes foraging speed</span></td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง</td><td>เป็นจริง +101</td></tr>
+</table>
+</div>
+<div class="box warn">
+  <span class="tag">ผลที่แรงที่สุดในโปรเจกต์ มาจากรอยรั่ว <span class="en">The strongest effects in the project came from a leak</span></span>
+  <div class="bi">
+    <div class="th"><p>R2 บอกว่าทหารและราชินีปกป้องอาณานิคมได้ชัดมาก ทุกแผนที่ 10/10 แต่ R2 มีการสังหารหน้ารัง — มดที่หนีวิ่งกลับรังผ่านผู้ล่าที่ยืนขวางประตู และประตูรังคือที่ที่ทหารเฝ้าอยู่พอดี เมื่อแก้การหนีแล้ว (R3–R5) ผลหดลงจนอยู่ในระดับเดียวกับความต่างระหว่างแผนที่ ถ้าเราอ่าน R2 แล้วเชื่อ รายงานจะประกาศผลที่ไม่จริง พร้อมสถิติที่ดูน่าเชื่อถือมาก — <strong>t ใหญ่ไม่ได้แปลว่ากลไกถูก</strong></p></div>
+    <div class="en"><p>R2 says soldiers and the queen strongly protect the colony, on 10 of 10 maps. But R2 had the entrance massacre — fleeing ants ran home past a predator blocking the door, and the door is exactly where soldiers stand guard. Once fleeing was fixed (R3–R5), the effect shrank to the size of map-to-map noise. Had we read and believed R2, the report would announce an effect that is not real, with very convincing statistics — <strong>a large t does not mean the mechanism is right</strong>.</p></div>
+  </div>
+</div>
+<div class="box why">
+  <span class="tag">ทำไมผลการหาอาหารคงที่ทุกครั้ง <span class="en">Why the foraging verdicts never moved</span></span>
+  <div class="bi">
+    <div class="th"><p>H6 และ H8 "เป็นจริง" ทุกครั้งไม่ใช่เพราะมันแข็งแรงต่อแบบจำลองผู้ล่าที่ต่างกันเท่านั้น <code>ticks_to_half_food</code> ตรงกันทุกค่าใน R3, R4, R5 ถึง 45 จาก 50 รัน เพราะอาณานิคมเก็บอาหารได้ครึ่งหนึ่งที่ tick 490–1,270 ราว ๆ เวลาที่ผู้ล่าตัวแรกมาถึงได้ (tick 500) — R5 ที่ไม่มีทหารตรงกับเงื่อนไข<em>ไม่มีผู้ล่าเลย</em>ของ v1.2.0 ถึง 8 จาก 10 แผนที่ ตัวชี้วัดนี้จึง<strong>แทบมองไม่เห็นผู้ล่า</strong> สิ่งที่มันวัดจริงคือ "เอามดออกจากการหาอาหารแล้วช้าลงเท่าไหร่" (ทหารไม่หาอาหาร ราชินีเริ่มที่ EXPLORE) — ผลที่ทำซ้ำได้ ไม่ได้แปลว่ามันตอบคำถามที่เราคิดว่ามันตอบ</p></div>
+    <div class="en"><p>H6 and H8 were supported every time not only because they are robust to different predator models. <code>ticks_to_half_food</code> is identical in R3, R4 and R5 for 45 of 50 runs: colonies reach half their food at ticks 490–1,270, around when the first predator can arrive (tick 500) — R5 without soldiers equals v1.2.0's <em>no-predator</em> condition on 8 of 10 maps — so the measure <strong>barely sees predators</strong>. What it measures is the cost of taking ants off foraging (soldiers don't forage; the queen starts in EXPLORE). A result that replicates does not necessarily answer the question you think it answers.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>7 · test เป็นภาษาคน <span class="en">The tests, in plain language</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>สัญญา <span class="en">Promise</span></th><th>มาจาก <span class="en">Came from</span></th></tr>
+  <tr><td>ผู้ล่าที่เห็นเหยื่อแต่จับไม่ได้เลย ต้องจากไปเมื่อครบเวลา การฆ่ารีเซ็ตนาฬิกา<span class="en">A predator that sees prey but never catches any must leave; a kill resets the clock</span></td><td>pilot 1 (ล้อมรัง)</td></tr>
+  <tr><td>ปิดสวิตช์ใหม่ = hash ของ v1.2.1 และ R2 ที่ pin ไว้ก่อนสวิตช์มีอยู่<span class="en">Switches off = the v1.2.1 and R2 hashes, pinned before the switches existed</span></td><td>หลักการ parity</td></tr>
+  <tr><td>มดที่ออกจากรังไม่ก้าวไปติดผู้ล่าที่มองเห็น<span class="en">An ant leaving the nest never steps next to a predator it can see</span></td><td>review R2</td></tr>
+  <tr><td>ผู้ล่าที่วิ่งเร็วจับมดที่อยู่ข้าง ๆ ได้ ไม่เดินเลยไป<span class="en">A sprinting predator catches the ant next to it instead of stepping past</span></td><td>review R3</td></tr>
+  <tr><td>มดที่ซ้อนกันบนช่องผู้ล่ากระจายคนละทาง<span class="en">Ants stacked on a predator scatter in different directions</span></td><td>review R3</td></tr>
+  <tr><td>มดที่ถูกเตือน กลับถึงบ้านได้ แม้ทางกลับผ่านจุดอันตรายเก่า — <strong>ล้มบนโค้ด R4</strong><span class="en">A warned ant gets home even past an old danger spot — <strong>fails on R4's code</strong></span></td><td>review R4</td></tr>
+  <tr><td>ผู้ล่าที่กำลังกินหรือเพิ่งเข้าแผนที่ยังดึงเลขสุ่ม 2 ตัวต่อก้าว<span class="en">An eating or entering predator still draws two numbers per step</span></td><td>หลักการ RNG</td></tr>
+  <tr><td>ทหารที่อยู่ห่าง 2 ช่องได้ตีก่อนเมื่อเปิด <code>soldier_hold</code> และไม่ได้ตีเมื่อปิด<span class="en">A soldier two away lands the first blow with <code>soldier_hold</code>, and none without it</span></td><td>gate R5</td></tr>
+  <tr><td>save แล้ว load ระหว่างที่ทุกอย่างเปิดอยู่ = รันตรง<span class="en">Save/load with everything on = a straight run</span></td><td>หลักการ determinism</td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>8 · ทดลองด้วยตัวเอง <span class="en">Try it yourself</span></h2>
+<div class="step">
+  <h3><span class="num">1</span> ดูแบบจำลองที่ใช้ใน R5 <span class="en">&nbsp;· Watch the R5 model</span></h3>
+  <div class="cmd"><div class="label">PowerShell</div><pre><code>antkingdom run --config configs/society.toml</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>หลัง tick 500 สังเกตผู้ล่า: มันไล่ แต่ส่วนใหญ่จับไม่ได้ แล้วจากไป (ตัวนับ "left" ใน panel) ดูว่ามดที่หนีอ้อมผู้ล่าแทนที่จะวิ่งผ่าน และทหารที่ยืนรอแทนที่จะเดินเข้าไป</p></div>
+    <div class="en"><p>After tick 500 watch a predator: it chases, mostly fails, and leaves (the "left" counter in the panel). See fleeing ants detour round it instead of running past, and soldiers waiting instead of stepping in.</p></div>
+  </div>
+</div>
+<div class="step">
+  <h3><span class="num">2</span> ตรวจกลไกด้วยตัวเอง <span class="en">&nbsp;· Audit the mechanism yourself</span></h3>
+  <div class="cmd"><div class="label">PowerShell — ~1 min</div><pre><code>uv run python scripts/audit_predation.py --seeds 101 102 103 --out runs/my_audit
+uv run python scripts/audit_predation.py --seeds 5</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>คำสั่งแรก: เปิด <code>runs/my_audit/audit-R5.md</code> ดูคอลัมน์ <code>sprint_tick</code> (ควรสูง — คุณสมบัติที่เปิดเผยไว้) เทียบกับ <code>near_nest</code>, <code>stacked</code>, <code>closing_in</code> (ควรต่ำ — artifact) คำสั่งที่สอง: ควรถูกปฏิเสธ เพราะ seed 1–10 เป็นของการทดลอง</p></div>
+    <div class="en"><p>First command: open <code>runs/my_audit/audit-R5.md</code>; <code>sprint_tick</code> should be high (a disclosed property), <code>near_nest</code>, <code>stacked</code>, <code>closing_in</code> low (artifacts). The second should be refused: seeds 1–10 belong to the experiment.</p></div>
+  </div>
+</div>
+<div class="step">
+  <h3><span class="num">3</span> วิเคราะห์ R5 ซ้ำจากข้อมูล <span class="en">&nbsp;· Re-analyse R5 from the data</span></h3>
+  <div class="cmd"><div class="label">PowerShell</div><pre><code>New-Item -ItemType Directory -Force runs/r5_check
+Copy-Item docs/Project/results/society-r5-runs.csv runs/r5_check/runs.csv
+uv run python scripts/experiment_society_r5.py --from-csv --out runs/r5_check</code></pre></div>
+  <div class="bi">
+    <div class="th"><p>ไม่รันจำลองใหม่ แค่คำนวณสถิติจาก CSV — ตัวเลขใน <code>runs/r5_check/summary.md</code> ควรตรงกับ REPORT §25</p></div>
+    <div class="en"><p>No simulation, only the statistics from the CSV — the numbers in <code>runs/r5_check/summary.md</code> should match REPORT section 25.</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>9 · คำถามเช็คความเข้าใจ <span class="en">Check your understanding</span></h2>
+<details class="filepreview">
+  <summary>Q1 · ทำไมไม่อ่านผล R2 ก่อน แล้วค่อยตัดสินใจว่าจะแก้ไหม?<span class="hint">Why not read R2 first, then decide whether to fix?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ถ้าผลออกมาตรงใจ จะมีแรงจูงใจให้ "ไม่ต้องแก้ก็ได้" ถ้าไม่ตรงใจ จะมีแรงจูงใจให้แก้จนตรง การตัดสินใจจะผูกกับผล การปิดผนึกตัดทางเลือกนั้นทิ้ง และ §6 แสดงว่ามันสำคัญจริง: R2 "สวย" มาก แต่ผิด</p></div>
+    <div class="en"><p>If the result pleased us there would be pressure to "leave it"; if not, pressure to fix until it did. The decision would be tied to the outcome. Sealing removes that option — and section 6 shows it mattered: R2 looked great and was wrong.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q2 · ทำไม gate ต้องใช้ seed อื่น และ classifier ของ reviewer เอง?<span class="hint">Why must the gate use other seeds and the reviewer's own classifier?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>seed อื่น: กันไม่ให้เราปรับแบบจำลองจนพอดีกับ seed ชุดเดียว และไม่แตะ seed 1–10 ของการทดลอง classifier ของตัวเอง: ถ้า reviewer ใช้เครื่องมือของผม เขาจะมองไม่เห็นสิ่งที่เครื่องมือผมมองไม่เห็น — gate รอบแรกพบหมวดที่เครื่องมือผมขาดถึง 4 หมวด</p></div>
+    <div class="en"><p>Other seeds: so the model isn't tuned to one set, and seeds 1–10 stay untouched. Their own classifier: with my tool they would be blind to what my tool is blind to — the first gate found four categories my audit lacked.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q3 · H7 ใน v1.2.0 "ขัดแย้ง" แต่ใน R5 "สรุปไม่ได้" — R5 พิสูจน์ว่าคำอธิบาย "อยู่นานจึงถูกกินมาก" ถูกไหม?<span class="hint">Does R5 prove the "lived longer, eaten more" explanation of v1.2.0's H7?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ไม่ R5 เปลี่ยนทั้งแบบจำลองผู้ล่าและตัวชี้วัดพร้อมกัน ผลที่หายไปจึงสอดคล้องกับคำอธิบายนั้น แต่แยกไม่ได้ว่ามาจากการเปลี่ยนไหน ถ้าจะพิสูจน์ต้องเปลี่ยนทีละตัว</p></div>
+    <div class="en"><p>No. R5 changed the predator model and the measure at once, so the disappearance fits that explanation but cannot be attributed to either change. Proving it would need one change at a time.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>Q4 · ถ้าจะออกแบบการทดลองถัดไปเรื่องทหาร ควรถามอะไร?<span class="hint">What should the next soldier experiment ask?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ข้อมูลเชิงสำรวจของ R5 บอกว่าทหารอาจรับการตายส่วนหนึ่งมาไว้ที่ตัวเอง: มดที่ไม่ใช่ทหารตายลด 28.4 ตัว (8/10 แผนที่) แต่ทหารตายเอง ~15 ตัว H5 นับรวมทั้งสองจึงหักล้างกัน — ระวัง: ส่วนหนึ่งเป็นเพราะมีมดที่ไม่ใช่ทหารน้อยกว่า (180 vs 200) จึงต้องวัดเป็น<em>สัดส่วน</em> (37.3% → 25.6%) ไม่ใช่จำนวน คำถามที่คมกว่าคือ "ทหารปกป้องมดงานไหม" วัดด้วยอัตราการตายของ<em>มดที่ไม่ใช่ทหาร</em> — และต้องประกาศล่วงหน้า ไม่ใช่ตัดสินจากตัวเลขที่เห็นแล้ว</p></div>
+    <div class="en"><p>R5's exploratory data suggest soldiers take part of the deaths onto themselves: non-soldier deaths fall by 28.4 (8/10 maps) while ~15 soldiers die. H5 counted both, so they cancel. Careful: part of the fall is just a smaller pool (180 vs 200 non-soldiers), so compare <em>shares</em> (37.3% → 25.6%), not counts. The sharper question is "do soldiers protect the workers?", measured by the <em>non-soldier</em> death rate — pre-registered, not judged from numbers already seen.</p></div>
+  </div></div>
+</details>
+
+<!-- ==================================================================== -->
+<h2>Checkpoint <span class="en">— before Phase 3</span></h2>
+<ul class="checklist">
+  <li data-id="v13c1"><input type="checkbox"><span>อธิบายได้ว่าทำไม <code>predation_rate</code> ดีกว่ายอดตายสะสม<span class="en">Can explain why a rate beats a cumulative count</span></span></li>
+  <li data-id="v13c2"><input type="checkbox"><span>อ่าน REPORT Part IV และ §30 (ผลที่เปิดผนึก)<span class="en">Read REPORT Part IV and section 30 (the unsealed runs)</span></span></li>
+  <li data-id="v13c3"><input type="checkbox"><span>รัน audit บน seed 101–103 และเห็นว่า seed 5 ถูกปฏิเสธ<span class="en">Ran the audit on seeds 101–103 and saw seed 5 refused</span></span></li>
+  <li data-id="v13c4"><input type="checkbox"><span>ดู <code>configs/society.toml</code> บนจอจริง เห็นผู้ล่าจากไปและทหารยืนรอ<span class="en">Watched society.toml on screen: predators leaving, soldiers holding</span></span></li>
+  <li data-id="v13c5"><input type="checkbox"><span>อ่าน ADR 0018 ส่วน "Disclosed before the run"<span class="en">Read ADR 0018's "Disclosed before the run"</span></span></li>
+</ul>
+
+<nav class="pager">
+  <a href="04-society.html">← v1.2.0 บทบาท ผู้ล่า ราชินี / Society</a>
+  <span style="color:var(--muted)">ถัดไป · Next: Phase 3</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

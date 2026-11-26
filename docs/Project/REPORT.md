@@ -525,10 +525,11 @@ rotated by ant id (kept), and "warned ants remember the danger spot" (reverted i
    ticks; a chase that spans none almost never ends in a death (2 of 3,510 in the gate audit).
 2. **The flee goal is always home.** A predator on the homeward side makes a chase about 6× as often fatal.
 3. **Most deaths are late:** 66–73% come after tick ~4,000, when the food is gone and ants explore an empty map.
-4. **Soldiers striking an eating predator** can be caught on its first active tick: 4–6% of deaths with soldiers.
+4. **Soldiers striking an eating predator** can be caught on its first active tick: 4–6% of deaths with soldiers
+   by my audit; 10–15% by the gate reviewer's broader classifier (ADR 0013 rev 7).
 5. **A soldier caught on a sprint tick can still die before striking:** 1.5–2.4%.
-6. **Map edges:** 8–11% of deaths are within one cell of the edge, because predators spawn there.
-7. **Soldiers die fighting:** 26–33% of the dead in soldier conditions.
+6. **Map edges:** 8–11% of deaths are within one cell of the edge (8–13% by the gate reviewer), because predators spawn there.
+7. **Soldiers die fighting:** 26–33% of the dead in soldier conditions (pilot and audit figure; in R5 itself, up to 36% with the queen on).
 
 ## 24. Method: an audit gate before pre-registration
 
@@ -581,7 +582,7 @@ neither floor nor ceiling.
 | H8 the queen changes foraging speed | supported (+112 ticks, slower) | supported (+101 ticks, slower) |
 
 - **The foraging results replicate.** Soldiers and the queen each cost about 100 ticks to half the food, under two
-  different predator models, with every seed in the same direction. These are the most robust findings of Phase 2.
+  different predator models, with every seed in the same direction (for v1.2.0 H6, after its 3 dropped seeds: 7/7). These are the most robust findings of Phase 2.
   *(Added after unsealing: see section 30, note 4 — the measure barely depends on the predator model.)*
 - **The contradiction in H7 did not survive.** With a rate measure and colonies that all survive, "the queen's
   colonies are eaten more" disappears. This fits the explanation offered in section 17 (the queen's colonies
@@ -600,10 +601,13 @@ neither floor nor ceiling.
 | queen on | 42.0 ± 11.0 | 15.3 ± 7.5 | 26.7 ± 7.2 | 159 ± 11 |
 
 **Exploratory (chosen after seeing the data — a hypothesis for the next experiment, not a finding):**
-soldiers seem to *move* deaths onto themselves as much as prevent them. With soldiers 0.1, non-soldier
-deaths fall by 28.4 per run (paired t = −3.61, 8/10 seeds lower), while total deaths fall less because
-about 15 soldiers die. With the queen on, non-soldier deaths fall by 7.5 (t = −2.16, 6/10 — not significant).
-H5 counted all deaths, so the protection and the soldiers' own losses partly cancel. A future
+soldiers may shift part of the deaths onto themselves. With soldiers 0.1, non-soldier deaths fall by 28.4 per run
+(paired t = −3.61, 8/10 seeds lower), while total deaths fall less because about 15 soldiers die. Part of that fall
+is mechanical: soldiers 0.1 has 180 non-soldiers instead of 200, worth about 7.5 deaths at the same per-ant rate.
+As a share of the starting non-soldiers the fall is 37.3% → 25.6% (paired t = −2.80, 8/10 lower), so an effect
+remains beyond the smaller pool. With the queen on, non-soldier deaths fall by 7.5 (t = −2.16, 6/10 — not
+significant), and the queen also adds soldiers, which shrinks the worker pool in the same way.
+H5 counted all deaths, so any protection and the soldiers' own losses partly cancel. A future
 pre-registration could ask the sharper question: *do soldiers protect the workers?*
 
 The queen spent 39% of ticks in EXPLORE, 38% in DEFEND, 22% in GATHER and 1% in CONSERVE.
@@ -666,8 +670,9 @@ artifact produced the effect, only that it disappeared with them.
 
 **4. The foraging results are robust partly because the measure barely sees the predators** — this qualifies
 section 26's first bullet. `ticks_to_half_food` is identical, seed for seed, in R3, R4 and R5 for 45 of 50 runs, and
-across all four re-runs for 31 of 50. Colonies reach half their food at ticks 490–1,270, soon after the first
-predator can arrive (tick 500), so the predator model rarely changes it. H6 and H8 therefore measure mainly the
+across all four re-runs for 31 of 50. Colonies reach half their food at ticks 490–1,270, around the time the first
+predator can arrive (tick 500), so the predator model rarely changes it. Most directly: in R5 without soldiers,
+`ticks_to_half_food` equals v1.2.0's no-predator condition (E3, scouts 0) on 8 of 10 seeds. H6 and H8 therefore measure mainly the
 cost of taking ants off foraging — soldiers do not forage, and the queen starts in EXPLORE and turns 25% of the
 colony into scouts (section 16) — rather than an interaction with predators.
 
@@ -679,5 +684,5 @@ None of these runs changes a verdict. The reported experiment is R5 (section 25)
 uv run pytest                                        # full suite
 uv run python scripts/audit_predation.py             # mechanism audit (refuses seeds 1-10)
 uv run python scripts/experiment_society_r5.py       # 50 runs
-antkingdom run --config configs/society.toml         # watch it (society.toml = R5 settings)
+uv run antkingdom run --config configs/society.toml  # watch it (society.toml = R5 settings)
 ```

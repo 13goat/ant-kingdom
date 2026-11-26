@@ -1,7 +1,7 @@
 # Test Report
 
 > Written for: the project owner, to see how each release was verified and re-run any check.
-> Sections 1–7: v1.0.0. Section 8: v1.1.0. Section 9: v1.2.0.
+> Sections 1–7: v1.0.0. Section 8: v1.1.0. Section 9: v1.2.0. Section 10: v1.2.1 and v1.3.0.
 > Raw evidence: [results/acceptance.md](results/acceptance.md) · [results/baseline-summary.md](results/baseline-summary.md) ·
 > [results/baseline-runs.csv](results/baseline-runs.csv) · screenshot [img/viewer.png](img/viewer.png)
 
@@ -191,3 +191,51 @@ the analysis was re-run from the saved CSV (`--from-csv`).
 
 - The new glyphs, legend section and panel lines on a real display — **needs the owner's eyes**
   (`antkingdom run --config configs/society.toml`).
+---
+
+## 10. v1.2.1 and v1.3.0 — viewer fix, calibrated predators, society re-run R5
+
+**v1.2.1** fixed a viewer crash (a soldier turned worker by the queen kept its GUARDING task for one tick and had
+no colour). Fix + a test that draws every role × task pair; 267 passed. The simulation was not affected.
+
+| Check (v1.3.0) | Result |
+|-------|--------|
+| Automated tests | **292 passed** (+25 since v1.2.1) |
+| Lint | clean |
+| v1.3.0 acceptance | **9 / 9** — `uv run python scripts/acceptance_v1_3.py` → [results/acceptance-v1.3.md](results/acceptance-v1.3.md) |
+| Backward compatibility | new switches off: v1.2.0 and R2 published runs re-run to the same final hash; Phase 1, v1.1.0, v1.2.1 and R2 hashes pinned in tests |
+| Pre-registered experiment | R5, 50 runs; verdicts in REPORT §25 |
+| Reviews | gate audit before R5 (FAIL → rev 7 → PASS); post-run review of R5 (PASS); release review of REPORT Part IV (see 10.3) |
+
+### 10.1 New tests (all in `test_society.py`)
+
+| Group | What it guards |
+|------|----------------|
+| Give-up (rev 2) | a predator that never catches anything leaves; a kill resets the clock; off = no departures and the v1.2.1 hash; v1.2.0 snapshots load; save/resume with departures (flee on and off) |
+| Keep clear (rev 3) | fleeing and warned ants name the threat; an ant leaving the nest does too; soldiers never avoid; an unsafe step is replaced, a safe one kept; off = the pinned R2 hash |
+| Sprint, satiety (rev 4) | extra step on schedule with two draws per step, independent of ants; a full predator leaves; off never fills; save/resume with everything on |
+| Review fixes (rev 5–6) | a sprinting predator catches the ant next to it; stacked ants scatter; **a warned ant gets home past an old danger spot** (fails on R4's code); eating and entering predators still draw two numbers per step |
+| Soldier hold (rev 7) | a soldier two away holds; an engine test in which it lands the first blow only with the rule on |
+
+Every regression test written after a review was checked to **fail on the pre-fix code** (`git stash push -- src`).
+
+### 10.2 Problems found during the work
+
+| Where | Problem | Caught by |
+|---|---|---|
+| rev 2 | Adding a config field changed v1.2.0's state hash (the danger config is hashed as JSON) | re-running 4 published runs; fields now hashed only when on |
+| rev 4 | A satiety line inserted in the wrong place dropped the give-up idle counter from the hash | the pinned R2 hash test |
+| rev 5 | "Warned ants remember the danger spot" froze ants for up to 9,005 ticks; its test checked the wrong thing | R4 review → R4 sealed, rev 6 reverts it |
+| R2–R4 | Mechanism artifacts (entrance massacre, overshoot, stacking, frozen ants, chain kills) | independent reviews during each run → sealed unread |
+| gate | Soldiers stepping in from distance 2 died before striking (13–18% of deaths) | independent gate audit before R5 → rev 7 |
+
+### 10.3 Release review
+
+Independent reviewer (fresh context) recomputed every number in REPORT Part IV with scipy, checked process claims
+against ADRs/WORKLOG/git, re-hashed the sealed files (9/9) and checked release readiness: **no high findings**.
+2 medium (exploratory non-soldier counts ignored the smaller worker pool → per-ant share added, t −2.80; §30 note 4
+evidence → cited the no-predator match, 8/10) and 5 low (wording, audit figures from both classifiers, a missing `uv run`) — all fixed.
+
+### 10.4 Not verified automatically
+
+- The R5 model on a real display (`antkingdom run --config configs/society.toml`) — **needs the owner's eyes**.
