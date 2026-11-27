@@ -27,26 +27,24 @@ import numpy as np
 from antkingdom.behavior.decision import Decision, Observation
 from antkingdom.config.models import SimulationConfig
 from antkingdom.core.engine import Simulation
-from antkingdom.core.rng import RandomSource
-from antkingdom.learning.features import FeatureEncoder
-from antkingdom.learning.network import Weights, masked, scores
-from antkingdom.learning.options import Option, OptionSet
+from antkingdom.learning.network import (
+    Weights,
+    probabilities,
+    sample_options,
+    softmax_rows,
+)
+from antkingdom.learning.options import Option
+from antkingdom.learning.policy import NetworkPolicy
 
 REWARDS = ("ant", "colony")
+__all__ = ["REWARDS", "Rollout", "SamplingPolicy", "run_rollout", "softmax_rows"]
 
 
-def softmax_rows(logits: np.ndarray) -> np.ndarray:
-    """Row-wise softmax; -inf entries get probability exactly 0."""
-    top = logits.max(axis=1, keepdims=True)
-    e = np.exp(logits - top)
-    return e / e.sum(axis=1, keepdims=True)
+class SamplingPolicy(NetworkPolicy):
+    """A sampling brain that also records every transition, for training.
 
-
-class SamplingPolicy:
-    """Draws options from the network's probabilities and records what happened.
-
-    Not pure, on purpose: it is the training-time behaviour policy. It plugs into
-    the engine through `decide_batch` only.
+    It samples exactly as the evaluated brain does (`NetworkPolicy` with a seed);
+    the only addition is the record of what it saw, chose and earned.
     """
 
     def __init__(self, cfg: SimulationConfig, weights: Weights, seed: int) -> None:
@@ -57,15 +55,8 @@ class SamplingPolicy:
             weights: the current network.
             seed: seed of the sampling stream (independent of the map seed).
         """
-        self.options = OptionSet(cfg)
-        self.encoder = FeatureEncoder(cfg, self.options)
-        self.weights = weights
-        self._gen = RandomSource(seed).gen
+        super().__init__(cfg, weights, sample_seed=seed)
         self.records: list[tuple[np.ndarray, ...]] = []
-
-    def decide(self, obs: Observation, explain: bool = False) -> Decision:
-        """Not supported: a sampling policy decides for the whole colony at once."""
-        raise TypeError("SamplingPolicy decides through decide_batch only (no explained ants)")
 
     def decide_batch(self, observations: Sequence[Observation]) -> list[Decision]:
         """Sample one option per ant and record the transitions of this tick."""
@@ -75,11 +66,9 @@ class SamplingPolicy:
             return []
         features = self.encoder.encode_batch(observations)
         legal = np.stack([self.options.legal(obs) for obs in observations])
-        probs = softmax_rows(masked(scores(self.weights, features), legal))
-        cumulative = np.cumsum(probs, axis=1)
-        u = self._gen.random(n) * cumulative[:, -1]
-        chosen = (cumulative > u[:, None]).argmax(axis=1)
-        chosen = np.where(legal[np.arange(n), chosen], chosen, int(Option.EXPLORE))
+        probs = probabilities(self.weights, features, legal)
+        assert self._gen is not None
+        chosen = sample_options(probs, legal, self._gen)
         logp = np.log(probs[np.arange(n), chosen])
         ants = np.fromiter((obs.ant_id for obs in observations), dtype=np.int64, count=n)
         delivered = np.fromiter((obs.carrying for obs in observations), dtype=np.float64, count=n)

@@ -297,6 +297,23 @@ def test_labelled_concat_keeps_everything() -> None:
 # ============================================================= evaluator
 
 
+def test_pool_scores_a_brain_by_sampling_with_a_fixed_seed_per_map() -> None:
+    from antkingdom.learning.evaluate import eval_sample_seed
+    from antkingdom.learning.policy import NetworkPolicy
+
+    base = _small()
+    w = init_weights(seed=12)
+    with Pool(1) as pool:
+        sampled = pool.episodes(base, w, [213], 150)[0]
+        greedy = pool.episodes(base, w, [213], 150, greedy=True)[0]
+        again = pool.episodes(base, w, [213], 150, repeat=1)[0]
+    cfg = base.model_copy(update={"seed": 213})
+    direct = run_episode(cfg, 150, policy=NetworkPolicy(cfg, w, eval_sample_seed(213)))
+    assert sampled.state_hash == direct.state_hash
+    assert sampled.state_hash != greedy.state_hash
+    assert again.state_hash != sampled.state_hash  # another repeat, another stream
+
+
 def test_pool_scores_the_rules_like_run_episode_and_parallel_equals_serial() -> None:
     base = _small()
     seeds = [211, 212]

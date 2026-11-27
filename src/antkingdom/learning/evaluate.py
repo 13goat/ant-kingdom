@@ -18,11 +18,20 @@ from antkingdom.learning.policy import NetworkPolicy
 from antkingdom.learning.rollout import Rollout, run_rollout
 from antkingdom.learning.seeds import check_seeds
 
+# A sampling brain's stream on map s is seeded with eval_sample_seed(s), fixed so
+# that every reported score can be re-run exactly (ADR 0025 rev 2).
+EVAL_SAMPLE_OFFSET = 1_000_000
 
-def _episode(job: tuple[dict[str, Any], Weights | None, int]) -> Episode:
-    data, weights, ticks = job
+
+def eval_sample_seed(map_seed: int, repeat: int = 0) -> int:
+    """The sampling seed used when scoring a brain on `map_seed` (repeat 0, 1, ...)."""
+    return EVAL_SAMPLE_OFFSET * (1 + repeat) + map_seed
+
+
+def _episode(job: tuple[dict[str, Any], Weights | None, int, int | None]) -> Episode:
+    data, weights, ticks, sample_seed = job
     cfg = SimulationConfig.model_validate(data)
-    policy = NetworkPolicy(cfg, weights) if weights is not None else None
+    policy = NetworkPolicy(cfg, weights, sample_seed) if weights is not None else None
     return run_episode(cfg, ticks, policy=policy)
 
 
@@ -63,12 +72,30 @@ class Pool:
         return list(self._pool.map(fn, jobs))
 
     def episodes(
-        self, base: SimulationConfig, weights: Weights | None, seeds: Sequence[int], ticks: int
+        self,
+        base: SimulationConfig,
+        weights: Weights | None,
+        seeds: Sequence[int],
+        ticks: int,
+        *,
+        greedy: bool = False,
+        repeat: int = 0,
     ) -> list[Episode]:
-        """Greedy episodes of a brain (None = the rules) on each seed."""
+        """Episodes of a brain (None = the rules) on each map seed.
+
+        A brain samples, seeded by `eval_sample_seed(map, repeat)`, unless `greedy`.
+        """
         if self.check:
             check_seeds(list(seeds), unlock_test=self.unlock_test)
-        jobs = [(base.model_copy(update={"seed": s}).model_dump(), weights, ticks) for s in seeds]
+        jobs = [
+            (
+                base.model_copy(update={"seed": s}).model_dump(),
+                weights,
+                ticks,
+                None if greedy or weights is None else eval_sample_seed(s, repeat),
+            )
+            for s in seeds
+        ]
         return self._map(_episode, jobs)
 
     def rollouts(

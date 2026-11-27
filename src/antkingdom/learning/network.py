@@ -29,6 +29,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+from numpy.random import Generator
 
 from antkingdom.core.rng import RandomSource
 from antkingdom.learning.features import FEATURE_NAMES, FEATURE_VERSION, N_FEATURES
@@ -129,6 +130,32 @@ def masked(logits: np.ndarray, legal: np.ndarray) -> np.ndarray:
 def best_options(weights: Weights, features: np.ndarray, legal: np.ndarray) -> np.ndarray:
     """Greedy choice: the legal option with the highest score (first on ties)."""
     return np.argmax(masked(scores(weights, features), legal), axis=1)
+
+
+def softmax_rows(logits: np.ndarray) -> np.ndarray:
+    """Row-wise softmax; -inf entries get probability exactly 0."""
+    top = logits.max(axis=1, keepdims=True)
+    e = np.exp(logits - top)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+def probabilities(weights: Weights, features: np.ndarray, legal: np.ndarray) -> np.ndarray:
+    """The policy's probability of each option (0 for illegal ones)."""
+    return softmax_rows(masked(scores(weights, features), legal))
+
+
+def sample_options(probs: np.ndarray, legal: np.ndarray, gen: Generator) -> np.ndarray:
+    """Draw one option per row in proportion to `probs`, one uniform number per row.
+
+    The single definition of sampling, used both in training and by a sampling brain
+    (ADR 0025 rev 2), so the brain evaluated is exactly the brain trained.
+    """
+    n = probs.shape[0]
+    cumulative = np.cumsum(probs, axis=1)
+    u = gen.random(n) * cumulative[:, -1]
+    chosen = (cumulative > u[:, None]).argmax(axis=1)
+    # Rounding can never land on an illegal option, but make it impossible anyway.
+    return np.where(legal[np.arange(n), chosen], chosen, 0)
 
 
 # ------------------------------------------------------------------- files

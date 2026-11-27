@@ -304,11 +304,15 @@ class Simulation:
         if decide_batch is not None:
             batch = decide_batch([obs for _, obs in observed])
             decided = [(ant, d) for (ant, _), d in zip(observed, batch, strict=True)]
-            # Explained ants are decided again, with reasons. A pure policy gives the
-            # same choice both ways, so watching an ant does not change the run.
-            for ant, obs in observed:
-                if ant.id in self._explain:
-                    self._log_decision(ant, obs, self.policy.decide(obs, explain=True))
+            # Explained ants: a policy that can describe an applied decision does so
+            # (a sampling brain must not draw again). Otherwise a pure policy decides
+            # again with reasons; it gives the same choice, so watching changes nothing.
+            if self._explain:
+                describe = getattr(self.policy, "explain", None)
+                for (ant, obs), (_, d) in zip(observed, decided, strict=True):
+                    if ant.id in self._explain:
+                        logged = describe(obs, d) if describe else self.policy.decide(obs, True)
+                        self._log_decision(ant, obs, logged)
             return decided
 
         decide = self.policy.decide

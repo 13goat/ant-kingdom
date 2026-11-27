@@ -172,3 +172,30 @@ collected 0 food, with REST chosen 1,200 times out of 1,200. The same network, s
 of the rules' food. REST at full energy is a pure no-op that the rules never choose (rules 2 and 3 both require
 energy below 100%), so it is no longer legal. Parity with the rules is unchanged, and the tests still pass.
 
+## Revision 2 (2026-11-27, owner's decision after M4.2 step 1): the brain samples its options
+
+Section 4 said a trained brain acts greedily, always taking the highest-scoring legal option, so that it is pure.
+Step 1 (ADR 0026, runs 1–3) showed the cost of that. PPO trains a *stochastic* policy, and the greedy rendering of it
+falls into deterministic loops that training only ever left by chance. Two examples: commuting between the nest and
+an emptied food spot, and a three-step circuit around the nest. As a result the greedy brain scored 83–90% of the
+rules, against about 95% for the same brain sampling its options.
+
+The owner chose (option 1 of 3) that **the learned brain samples**:
+
+- `NetworkPolicy(cfg, weights, sample_seed)` draws each ant's option in proportion to the network's probabilities,
+  from a random stream the brain owns and seeds. It never touches the world's stream.
+- There is a single sampling function (`network.sample_options`), used both by training (`SamplingPolicy`, which
+  also records) and by the evaluated brain. The brain evaluated is therefore exactly the brain trained (tested: same
+  weights, seed and map give the same run).
+- The evaluation seed is fixed per map: `eval_sample_seed(map, repeat) = 1,000,000 × (1 + repeat) + map`. Every
+  reported score can be re-run exactly.
+- The `Policy` contract in `behavior/decision.py` now allows this one exception to purity: a learned brain may own a
+  seeded stream.
+- Explained ants are no longer decided twice. The engine asks the brain to *describe* the decision actually applied
+  (`explain`), with the probability of each legal option, so watching an ant draws no random number and changes
+  nothing (tested).
+- Greedy mode remains available (`sample_seed=None`) and is reported alongside, never as the verdict.
+
+What this means for the comparison: the rules are deterministic apart from the engine's random walk. The learned
+brain also randomises *which option* it takes. Both are reproducible from their seeds.
+

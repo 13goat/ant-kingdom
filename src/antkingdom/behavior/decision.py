@@ -121,7 +121,9 @@ class Policy(Protocol):
     """Anything that can turn an Observation into a Decision.
 
     Implementations must be pure: no randomness, no mutation, no I/O.
-    The engine owns all of those.
+    The engine owns all of those. One exception (ADR 0025 rev 2): a learned brain
+    may sample its choices from a random stream it owns and seeds, so that its runs
+    are still exactly reproducible. It never touches the world's stream.
     """
 
     def decide(self, obs: Observation, explain: bool = False) -> Decision:

@@ -2,7 +2,9 @@
 
 World: evolved.toml shrunk to 20 x 20, one worker, 120 food, no pheromone or signals.
 Train on seeds 1001-1100, validate on 2001-2020 (this toy world's own seeds).
-Pass: greedy learned ant >= 90% of the rules' mean food on validation, no deaths.
+Pass (run 4 on, ADR 0026): the learned ant, sampling its options with the fixed
+evaluation seed of each map, collects >= 90% of the rules' mean food on validation,
+with no deaths. The greedy score is reported alongside.
 
     uv run python scripts/rl_step1.py --gamma 0.99 --out runs/rl_step1/g099
     uv run python scripts/rl_step1.py --smoke        # a few iterations, to check wiring
@@ -127,29 +129,29 @@ def main() -> None:
                 **{k2: round(v, 5) for k2, v in stats.items() if k2 != "transitions"},
             }
             if update % args.eval_every == 0 or spent >= args.budget:
-                ev = pool.episodes(cfg, trainer.weights(), VALID, TICKS)
+                ev = pool.episodes(cfg, trainer.weights(), VALID, TICKS)  # sampling brain
                 row["valid_food"] = float(np.mean([e.food_collected for e in ev]))
                 row["valid_deaths"] = float(sum(1 - e.alive for e in ev))
-                sampled = pool.rollouts(cfg, trainer.weights(), VALID, [7] * len(VALID), TICKS)
-                row["valid_sampled"] = float(np.mean([r.food_collected for r in sampled]))
+                greedy = pool.episodes(cfg, trainer.weights(), VALID, TICKS, greedy=True)
+                row["valid_greedy"] = float(np.mean([e.food_collected for e in greedy]))
                 if row["valid_food"] > best[0]:
                     best = (row["valid_food"], trainer.weights())
                 log(
                     f"update {update:4d}  {spent / 1e6:5.2f}M transitions  "
                     f"train {row['train_food']:6.1f}  VALID {row['valid_food']:6.1f} "
                     f"({100 * row['valid_food'] / np.mean(rules):5.1f}% of rules)  "
-                    f"deaths {row['valid_deaths']:.0f}  sampled {row['valid_sampled']:6.1f}  "
+                    f"deaths {row['valid_deaths']:.0f}  greedy {row['valid_greedy']:6.1f}  "
                     f"entropy {row['entropy']:.3f}  "
                     f"{(time.perf_counter() - start) / 60:5.1f} min"
                 )
             rows.append(row)
 
         final = trainer.weights()
-        ev = pool.episodes(cfg, final, VALID, TICKS)
+        ev = pool.episodes(cfg, final, VALID, TICKS)  # sampling brain: the criterion
+        greedy_food = [
+            e.food_collected for e in pool.episodes(cfg, final, VALID, TICKS, greedy=True)
+        ]
     final_food = [e.food_collected for e in ev]
-    with Pool(args.workers, check=False) as pool:
-        sampled = pool.rollouts(cfg, final, VALID, [7] * len(VALID), TICKS)
-    sampled_food = [r.food_collected for r in sampled]
     deaths = sum(1 - e.alive for e in ev)
     ratio = float(np.mean(final_food) / np.mean(rules))
     passed = ratio >= 0.90 and deaths == 0
@@ -171,7 +173,8 @@ def main() -> None:
         "final_mean": float(np.mean(final_food)),
         "final_ratio": ratio,
         "final_deaths": int(deaths),
-        "final_sampled_mean": float(np.mean(sampled_food)),
+        "final_greedy_mean": float(np.mean(greedy_food)),
+        "evaluation": "sampling brain, seed eval_sample_seed(map) (ADR 0025 rev 2)",
         "best_valid_seen": best[0],
         "pass": passed,
         "brain_digest": digest,
@@ -182,7 +185,8 @@ def main() -> None:
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     log(
         f"FINAL: learned {np.mean(final_food):.1f} vs rules {np.mean(rules):.1f} "
-        f"= {100 * ratio:.1f}%  deaths {deaths}  ->  {'PASS' if passed else 'FAIL'} "
+        f"= {100 * ratio:.1f}%  deaths {deaths}  (greedy {np.mean(greedy_food):.1f})  ->  "
+        f"{'PASS' if passed else 'FAIL'} "
         "(criterion >= 90%, 0 deaths)"
     )
     log_file.close()

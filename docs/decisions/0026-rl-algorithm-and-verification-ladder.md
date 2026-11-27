@@ -117,3 +117,16 @@ make the policy deterministic: entropy stayed near 0.3, because the learning rat
 Whether the learned brain should act greedily or by sampling is a methodological choice that changes what "the
 learned brain" means. After three runs it has been taken to the owner rather than tuned further.
 
+### Owner's decision (2026-11-27) and the step-1 criterion from run 4 on
+
+The owner chose that the learned brain samples its options (ADR 0025 revision 2). The step-1 criterion is restated
+for that brain, and made stricter, because one training run is an anecdote:
+
+- **Settings:** run 2's (REST masked at full energy, no annealing). γ ∈ {0.99, 0.995}, training seeds {0, 1, 2}, so
+  six fresh training runs. Brains already trained in runs 1–3 are not re-scored.
+- **Score:** the final brain, sampling with `eval_sample_seed(map)` on the 20 validation maps.
+- **A γ passes** if all three of its training runs reach ≥ 90% of the rules' mean food with 0 deaths.
+- **Step 1 passes** if at least one γ passes. The γ carried forward is the passing one; if both pass, the one with
+  the higher mean over its three runs.
+- Greedy scores are reported, not judged.
+

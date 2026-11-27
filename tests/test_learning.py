@@ -442,7 +442,50 @@ def test_network_runs_are_reproducible_and_explaining_changes_nothing() -> None:
     b.run(300)
     assert a.state_hash() == b.state_hash()
     explained = [e for e in events.events if e[1] == "DECISION"]
-    assert explained and explained[0][2]["reasons"][0].startswith("network scores")
+    assert explained and explained[0][2]["reasons"][0].startswith("greedy: chose")
+
+
+def test_sampling_brain_is_reproducible_by_its_seed_and_never_illegal() -> None:
+    cfg = _small()
+    w = init_weights(seed=21)
+    runs = [Simulation(cfg, policy=NetworkPolicy(cfg, w, sample_seed=s)) for s in (5, 5, 6)]
+    for sim in runs:
+        sim.run(300)  # invariants are on; compile() refuses illegal options
+    assert runs[0].state_hash() == runs[1].state_hash() != runs[2].state_hash()
+    assert NetworkPolicy(cfg, w, sample_seed=5).sampling
+    assert not NetworkPolicy(cfg, w).sampling
+
+
+def test_the_evaluated_brain_samples_exactly_like_the_trained_one() -> None:
+    """Same weights, seed and map: the training sampler and the brain make the same run."""
+    from antkingdom.learning.rollout import SamplingPolicy
+
+    cfg = _small()
+    w = init_weights(seed=22)
+    trained = Simulation(cfg, policy=SamplingPolicy(cfg, w, seed=9))
+    brain = Simulation(cfg, policy=NetworkPolicy(cfg, w, sample_seed=9))
+    trained.run(250)
+    brain.run(250)
+    assert trained.state_hash() == brain.state_hash()
+
+
+def test_explaining_a_sampling_brain_changes_nothing_and_logs_the_applied_choice() -> None:
+    from antkingdom.core.protocols import ListEventSink
+
+    cfg = _small()
+    w = init_weights(seed=23)
+    plain = Simulation(cfg, policy=NetworkPolicy(cfg, w, sample_seed=4))
+    events = ListEventSink()
+    watched = Simulation(
+        cfg, policy=NetworkPolicy(cfg, w, sample_seed=4), events=events, explain_ants=[0, 3, 7]
+    )
+    plain.run(200)
+    watched.run(200)
+    assert plain.state_hash() == watched.state_hash()
+    logged = [e[2] for e in events.events if e[1] == "DECISION"]
+    ants = {entry["ant"] for entry in logged}
+    assert ants and ants <= {0, 3, 7} and len(logged) == 200 * len(ants)
+    assert all(entry["reasons"][0].startswith("sampled: chose") for entry in logged)
 
 
 def test_the_logged_decision_is_the_applied_one() -> None:
