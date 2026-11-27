@@ -17,7 +17,7 @@ from antkingdom.learning.imitation import Labelled, collect
 from antkingdom.learning.network import Weights
 from antkingdom.learning.policy import NetworkPolicy
 from antkingdom.learning.rollout import Rollout, run_rollout
-from antkingdom.learning.seeds import check_seeds
+from antkingdom.learning.seeds import check_seeds, refuse_test_seeds
 
 # A sampling brain's stream on map s is seeded with eval_sample_seed(s), fixed so
 # that every reported score can be re-run exactly (ADR 0025 rev 2).
@@ -91,6 +91,7 @@ class Pool:
 
         A brain samples, seeded by `eval_sample_seed(map, repeat)`, unless `greedy`.
         """
+        refuse_test_seeds(list(seeds), unlock_test=self.unlock_test)  # always (review M2)
         if self.check:
             check_seeds(list(seeds), unlock_test=self.unlock_test)
         jobs = [
@@ -117,6 +118,7 @@ class Pool:
         driver None = the rules act (cloning); weights = that brain acts, sampling with
         `eval_sample_seed(map)` (DAgger, and the agreement measure).
         """
+        refuse_test_seeds(list(seeds), unlock_test=self.unlock_test)  # always (review M2)
         if self.check:
             check_seeds(list(seeds), unlock_test=self.unlock_test)
         jobs = [
@@ -141,8 +143,9 @@ class Pool:
         reward: str = "ant",
     ) -> list[Rollout]:
         """Sampling episodes for training: one per (map seed, sampling seed) pair."""
+        refuse_test_seeds(list(seeds))  # training never unlocks test seeds, whatever `check` says
         if self.check:
-            check_seeds(list(seeds))  # training never unlocks test seeds
+            check_seeds(list(seeds))
         jobs = [
             (base.model_copy(update={"seed": s}).model_dump(), weights, ticks, ss, reward)
             for s, ss in zip(seeds, sample_seeds, strict=True)

@@ -23,7 +23,8 @@ share one actor and one critic (parameter sharing), and the critic sees the same
 
 - **Sampling:** happens in `rollout.py` (NumPy), from the trainer's own seeded stream. Rollouts run in worker
   processes without PyTorch.
-- **Evaluation:** always greedy (`NetworkPolicy`).
+- **Evaluation:** always greedy (`NetworkPolicy`). *Superseded by the owner's decision after step 1:*
+  the brain samples (ADR 0025 rev 2). See "Owner's decision" below.
 
 ## 2. Reward for development: per ant
 
@@ -42,7 +43,7 @@ implemented and tested. Choosing between the two for the real training is the ow
 - **Seeds:** this is a different world from E1, so its maps are unrelated to the Phase 4 maps. Training uses seeds
   1001–1100, validation 2001–2020. Neither range overlaps any seed used before.
 - **Budget:** at most 2 million transitions (≈ 1,700 episodes).
-- **Pass:** greedy on the 20 validation maps, the learned ant collects **at least 90%** of the rules' mean food, and no
+- **Pass** *(as first written; replaced from run 4 on, see "Owner's decision" below)*: greedy on the 20 validation maps, the learned ant collects **at least 90%** of the rules' mean food, and no
   ant dies. Both comparisons are reported: the rules (the evolved values on the same maps), and a uniformly random
   choice among the legal options (the floor).
 - **Fail:** the algorithm or its wiring is broken. Fix it before step 2.
@@ -123,7 +124,8 @@ The owner chose that the learned brain samples its options (ADR 0025 revision 2)
 for that brain, and made stricter, because one training run is an anecdote:
 
 - **Settings:** run 2's (REST masked at full energy, no annealing). γ ∈ {0.99, 0.995}, training seeds {0, 1, 2}, so
-  six fresh training runs. Brains already trained in runs 1–3 are not re-scored.
+  six training runs. Brains already trained in runs 1–3 are not re-scored. *Correction after the M4.2 review: this
+  is not quite "six fresh runs". See the note under run 4.*
 - **Score:** the final brain, sampling with `eval_sample_seed(map)` on the 20 validation maps.
 - **A γ passes** if all three of its training runs reach ≥ 90% of the rules' mean food with 0 deaths.
 - **Step 1 passes** if at least one γ passes. The γ carried forward is the passing one; if both pass, the one with
@@ -192,3 +194,51 @@ food with 0 deaths.
 3. **Two pitfalls found and fixed on the way.** The greedy no-op trap (REST at full energy) led to ADR 0025 rev 1.
    Greedy loops in general led to the owner's decision that the brain samples (ADR 0025 rev 2).
 4. **γ = 0.995 is carried forward.** At γ = 0.99 the ant collected as much food but let itself starve.
+
+### Independent review of M4.2 (2026-11-27): PASS WITH NOTES
+
+A fresh-context reviewer checked the machinery and found no correctness bug in PPO (GAE, bootstrapping, ratio,
+masking, value target), sampling, the explain path or the seed sets. Reproducibility checks:
+
+- Re-running step 1 (γ 0.995, seed 1) gave a **bit-identical** brain (digest `b96caed3ece607d9`), curve and numbers.
+- Re-measuring the imitation brain on two validation maps matched the published values exactly.
+- Behaviour log-probabilities match PyTorch's to 4 × 10⁻¹⁶, so PPO's ratio starts at exactly 1.
+- Deposit rewards land on the right transition, and per-ant and colony rewards both sum to the food collected.
+
+Findings and what was done about them:
+
+- **Medium — run 4 was not "six fresh runs" (my wording, corrected).** Training is deterministic, and run 2 used
+  training seed 0 with the same settings. Run 4's seed-0 runs are therefore *replays* of the run-2 brains: same
+  weights, and the same greedy scores (47.3 and 50.0). They were re-scored under the new criterion. Also, the
+  "0 deaths, sampled ≥ 90%" criterion was written after run 2's sampled column had already shown 14 of 100 deaths at
+  γ 0.99 against 0 at γ 0.995. The choice of γ = 0.995 was informed by that. **The only fresh evidence is training
+  seeds 1 and 2.** They agree with seed 0: 92.9–94.5% with 0 deaths at γ 0.995, and deaths in every run at γ 0.99.
+  The step-1 conclusion stands, on that narrower basis.
+- **Medium — the test-map lock could be bypassed.** `Pool(check=False)`, added for the toy world, skipped the lock on
+  431–500 together with the Phase 4 range check, and `run_rollout` and `collect` never checked seeds. Fixed: the lock
+  is now unconditional (`seeds.refuse_test_seeds`) in every Pool path and in `run_rollout` and `collect`. Tested,
+  including with `check=False`.
+- **Low — the agreement bar is not far above a trivial baseline.** A lookup table ("the rules' most common option
+  for this pattern of legal options") already agrees 90.65% of the time. Cloning cleared the 98% bar by 0.7 points,
+  and the final 99.99% is 18 disagreements in about 120,000 states. The conclusion that the features express the
+  baseline stands, but 98% was a modest bar.
+- **Low — "the same food" means within about ±3% per map.** A single different choice sends a run down another
+  path. On map 315 the brain collected 1,889 against the rules' 1,845, despite 99.98% agreement.
+- **Low — superseded criteria are now marked** where they first appear (sections 1 and 3).
+- **Low — validation maps reused.** Step 1's validation maps 2001–2020 were used to diagnose runs 1–3 and then to
+  judge run 4. This is acceptable for a development check, but it is not an independent test.
+- **Low — tests strengthened:**
+  - survivors are bootstrapped from their own next observation (checked against a replay);
+  - colony reward is each tick's deposits shared among that tick's ants;
+  - a sampling DAgger driver records its sampled choices, reproducibly;
+  - the explained option is the one applied;
+  - Phase 4 seed disjointness is checked against the Phase 3 seed sets themselves.
+
+### Owner's decisions for M4.3 (2026-11-27)
+
+1. **Both arms:** RL from scratch (random weights), and RL starting from the imitating brain
+   (`results/rl-step2/imitation-brain.npz`, digest `173567289de2f544`). The two answer different questions: "can RL
+   discover foraging?" and "can RL improve on the best rules we have?". If the M4.3 pilot shows the cost is too high,
+   the owner will be asked which arm to drop.
+2. **Per-ant reward:** +1 per unit an ant deposits. The rewards sum exactly to the colony's food. Announcing food and
+   laying trail are automatic (ADR 0025), so an ant cannot choose to be selfish about them.

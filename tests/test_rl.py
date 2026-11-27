@@ -11,6 +11,9 @@ import numpy as np
 import pytest
 
 from antkingdom.core.engine import Simulation
+from antkingdom.evolution.fitness import TEST_SEEDS as P3_TEST
+from antkingdom.evolution.fitness import TRAIN_SEEDS as P3_TRAIN
+from antkingdom.evolution.fitness import VALIDATION_SEEDS as P3_VALID
 from antkingdom.evolution.fitness import run_episode
 from antkingdom.learning import N_FEATURES, N_OPTIONS, Option, init_weights
 from antkingdom.learning.evaluate import Pool
@@ -22,6 +25,7 @@ from antkingdom.learning.seeds import (
     RL_TRAIN_SEEDS,
     RL_VALIDATION_SEEDS,
     check_seeds,
+    refuse_test_seeds,
     rl_seed_set,
 )
 from helpers import make_config
@@ -40,7 +44,8 @@ def test_phase4_seeds_are_disjoint_and_avoid_everything_used_before() -> None:
     sets = [set(RL_TRAIN_SEEDS), set(RL_VALIDATION_SEEDS), set(RL_TEST_SEEDS)]
     assert not (sets[0] & sets[1]) and not (sets[0] & sets[2]) and not (sets[1] & sets[2])
     used_before = set(range(1, 11)) | set(range(101, 132))
-    used_before |= set(range(201, 211)) | set(range(301, 311)) | set(range(401, 431))
+    # Phase 3 used the first 10 / 10 / 30 maps of its own sets (ADR 0021, 0023).
+    used_before |= set(P3_TRAIN[:10]) | set(P3_VALID[:10]) | set(P3_TEST[:30])
     assert not (used_before & (sets[0] | sets[1] | sets[2]))
 
 
@@ -52,6 +57,19 @@ def test_test_seeds_are_locked_and_other_seeds_refused() -> None:
         rl_seed_set(205)  # a Phase 3 training seed
     with pytest.raises(PermissionError), Pool(1) as pool:
         pool.episodes(_small(), None, [432], 10)
+
+
+def test_the_test_lock_holds_even_with_checks_off_and_in_training_paths() -> None:
+    """Review M2: `check=False` (the toy world) must not open the test maps."""
+    with pytest.raises(PermissionError), Pool(1, check=False) as pool:
+        pool.episodes(_small(), None, [433], 10)
+    with pytest.raises(PermissionError), Pool(1, check=False) as pool:
+        pool.rollouts(_small(), init_weights(seed=0), [433], [1], 10)
+    with pytest.raises(PermissionError):
+        run_rollout(_small(seed=450), init_weights(seed=0), 10, sample_seed=1)
+    with pytest.raises(PermissionError):
+        collect(_small(seed=450), 10)
+    refuse_test_seeds([1001, 2001, 211])  # toy and training seeds pass
 
 
 # ============================================================== sampling

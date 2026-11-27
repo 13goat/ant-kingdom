@@ -486,6 +486,21 @@ def test_explaining_a_sampling_brain_changes_nothing_and_logs_the_applied_choice
     ants = {entry["ant"] for entry in logged}
     assert ants and ants <= {0, 3, 7} and len(logged) == 200 * len(ants)
     assert all(entry["reasons"][0].startswith("sampled: chose") for entry in logged)
+    # the option named in the log is the one applied: its action matches (review L5)
+    action_of = {
+        "EXPLORE": "EXPLORE",
+        "TO_FOOD": "MOVE_TO",
+        "TO_MEMORY": "MOVE_TO",
+        "TO_TIP": "MOVE_TO",
+        "FOLLOW_TRAIL": "FOLLOW_TRAIL",
+        "COLLECT": "COLLECT",
+        "GO_HOME": "MOVE_TO",
+        "DEPOSIT": "DEPOSIT",
+        "REST": "REST",
+    }
+    for entry in logged:
+        named = entry["reasons"][0].split("chose ")[1].split(";")[0]
+        assert action_of[named] == entry["action"]
 
 
 def test_the_logged_decision_is_the_applied_one() -> None:

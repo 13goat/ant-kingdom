@@ -26,6 +26,7 @@ from antkingdom.learning.features import FeatureEncoder
 from antkingdom.learning.network import Weights
 from antkingdom.learning.options import OptionSet
 from antkingdom.learning.policy import NetworkPolicy, RulesThroughOptions
+from antkingdom.learning.seeds import refuse_test_seeds
 
 
 @dataclass(frozen=True)
@@ -113,6 +114,7 @@ def collect(
         every: keep the states of every n-th tick (neighbouring ticks are near copies).
         sample_seed: with a driver, the network samples from this seed (None = greedy).
     """
+    refuse_test_seeds([cfg.seed])  # imitation never learns from a test map
     labeller = _Labeller(cfg, driver, every, sample_seed)
     Simulation(cfg, policy=labeller).run(ticks)
     f, m, y, d = (np.concatenate([p[i] for p in labeller.parts]) for i in range(4))

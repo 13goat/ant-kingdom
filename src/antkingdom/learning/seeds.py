@@ -44,3 +44,19 @@ def check_seeds(seeds: list[int] | range, *, unlock_test: bool = False) -> None:
             raise PermissionError(
                 f"seed {seed} is a Phase 4 test seed; only the pre-registered experiment unlocks it"
             )
+
+
+def refuse_test_seeds(seeds: list[int] | range, *, unlock_test: bool = False) -> None:
+    """The lock on test maps 431-500, applied everywhere regardless of other checks.
+
+    Unlike `check_seeds`, seeds outside the Phase 4 sets pass (the step-1 toy world
+    uses its own). Training and imitation call this with unlock_test=False always.
+
+    Raises:
+        PermissionError: a test seed while locked.
+    """
+    for seed in seeds:
+        if seed in RL_TEST_SEEDS and not unlock_test:
+            raise PermissionError(
+                f"seed {seed} is a Phase 4 test seed; only the pre-registered experiment unlocks it"
+            )

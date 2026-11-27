@@ -35,6 +35,7 @@ from antkingdom.learning.network import (
 )
 from antkingdom.learning.options import Option
 from antkingdom.learning.policy import NetworkPolicy
+from antkingdom.learning.seeds import refuse_test_seeds
 
 REWARDS = ("ant", "colony")
 __all__ = ["REWARDS", "Rollout", "SamplingPolicy", "run_rollout", "softmax_rows"]
@@ -142,6 +143,7 @@ def run_rollout(
     """
     if reward not in REWARDS:
         raise ValueError(f"reward must be one of {REWARDS}, got {reward!r}")
+    refuse_test_seeds([cfg.seed])  # training never plays a test map
     policy = SamplingPolicy(cfg, weights, sample_seed)
     sim = Simulation(cfg, policy=policy)
     sim.run(ticks)
