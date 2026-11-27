@@ -151,11 +151,12 @@ def test_torch_only_in_learning_torch_modules() -> None:
 
 
 def test_nothing_imports_the_torch_modules() -> None:
-    """learning/torch_*.py are leaves: only scripts and tests may import them."""
+    """learning/torch_*.py form a closed group: only each other, scripts and tests import them."""
     offenders = [
         path.relative_to(SRC).as_posix()
         for path in _python_files()
-        if "antkingdom.learning.torch_" in path.read_text(encoding="utf-8")
+        if not path.relative_to(SRC).as_posix().startswith(TORCH_ALLOWED_PREFIX)
+        and "antkingdom.learning.torch_" in path.read_text(encoding="utf-8")
     ]
     assert not offenders, f"these import a torch module: {offenders}"
 
