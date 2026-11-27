@@ -118,3 +118,16 @@ Whether colony reward improves with a longer budget is still open.
 - progress logs, curves and summaries of P1–P3;
 - the P3 brains at updates 30 and 45 (digests `c4ae4f4f08e773f3`, `b79bc1746b120040`);
 - `mixed-colony.txt`.
+
+## 8. P5: a 3-hour colony-reward run (owner's go-ahead, 2026-11-27). Judgement fixed before it runs
+
+- **Settings:** P4's (imitation arm at T 8, colony reward, lr 1e-4, entropy 0, warm-up 5), with 180 minutes of
+  training and training seed 0. Training uses maps 211–300 only.
+- **Brains judged:** the final brain, and the checkpoint with the best score on maps 311–320 during training.
+- **Measurement:** both are re-measured on all 20 validation maps (311–330, sampling brain, `eval_sample_seed`).
+- **References,** on the same 20 maps: the imitation brain at T = 4 (the same entropy as a sharpened brain), the
+  imitation brain at T = 1, and the rules.
+- **"Clear improvement":** at least **+3%** over the better of the two imitation references. Anything less is read as
+  "no improvement beyond the rules". It is a development signal for designing M4.4, not a verdict. Test maps stay
+  locked.
+
