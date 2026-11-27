@@ -1,0 +1,5 @@
+p3-brain-u0030 with   0% network ants: colony food  1561.3 | per network ant     - | per rule ant  7.81
+p3-brain-u0030 with  10% network ants: colony food  1554.2 | per network ant  8.34 | per rule ant  7.71
+p3-brain-u0045 with  10% network ants: colony food  1541.7 | per network ant  8.43 | per rule ant  7.63
+p3-brain-u0030 with 100% network ants: colony food  1600.2 | per network ant  8.00 | per rule ant     -
+p3-brain-u0045 with 100% network ants: colony food  1058.0 | per network ant  5.29 | per rule ant     -

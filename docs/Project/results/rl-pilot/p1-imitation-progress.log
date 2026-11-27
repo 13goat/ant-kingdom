@@ -1,0 +1,49 @@
+18:43:18  M4.3 training | {"arm": "imitation", "start_digest": "34744c389229b3fe", "temperature": 8.0, "minutes": 30.0, "episodes_per_update": 10, "threads": 4, "ticks": 1200, "valid_maps": [311, 312, 313, 314, 315, 316, 317, 318, 319, 320], "settings": {"lr": 0.0003, "gamma": 0.995, "lam": 0.95, "clip": 0.2, "epochs": 4, "minibatch": 4096, "entropy_coef": 0.01, "value_coef": 0.5, "max_grad_norm": 0.5, "critic_hidden": [64, 64], "seed": 0, "anneal": false, "warmup_updates": 0}}
+18:43:30  rules (evolved.toml) on validation maps 311-320: mean food 1561.3
+18:43:42  update    0  start brain: VALID  1503.5 ( 96.3% of rules)  deaths 0
+18:44:21  update    1  train food  1596.9 deaths    0  entropy 0.327 kl +0.0166 clip 0.060  [12s + 27s]     1.0 min
+18:44:59  update    2  train food  1239.7 deaths    0  entropy 0.401 kl +0.0057 clip 0.038  [12s + 26s]     1.7 min
+18:45:42  update    3  train food  1187.4 deaths    0  entropy 0.466 kl +0.0070 clip 0.035  [12s + 31s]     2.4 min
+18:46:22  update    4  train food  1264.0 deaths    0  entropy 0.417 kl +0.0054 clip 0.037  [12s + 27s]     3.0 min
+18:47:12  update    5  train food  1386.6 deaths    0  entropy 0.395 kl +0.0030 clip 0.028  [12s + 27s]  | VALID  1429.9 ( 91.6% of rules) deaths 0     3.7 min
+18:47:51  update    6  train food  1431.6 deaths    0  entropy 0.348 kl +0.0023 clip 0.024  [12s + 27s]     4.5 min
+18:48:30  update    7  train food  1501.4 deaths    0  entropy 0.326 kl +0.0021 clip 0.021  [12s + 27s]     5.2 min
+18:49:09  update    8  train food  1450.1 deaths    0  entropy 0.259 kl +0.0031 clip 0.014  [12s + 27s]     5.8 min
+18:49:47  update    9  train food  1548.6 deaths    0  entropy 0.250 kl +0.0011 clip 0.008  [11s + 27s]     6.5 min
+18:50:37  update   10  train food  1627.3 deaths    0  entropy 0.237 kl +0.0008 clip 0.006  [11s + 27s]  | VALID  1558.1 ( 99.8% of rules) deaths 0     7.1 min
+18:51:17  update   11  train food  1534.8 deaths    0  entropy 0.226 kl +0.0008 clip 0.005  [13s + 27s]     8.0 min
+18:51:56  update   12  train food  1554.4 deaths    0  entropy 0.231 kl +0.0009 clip 0.007  [12s + 27s]     8.6 min
+18:52:37  update   13  train food  1523.5 deaths    0  entropy 0.230 kl +0.0008 clip 0.007  [11s + 29s]     9.3 min
+18:53:15  update   14  train food  1587.2 deaths    0  entropy 0.246 kl +0.0008 clip 0.006  [11s + 27s]     9.9 min
+18:54:03  update   15  train food  1539.4 deaths    0  entropy 0.252 kl +0.0009 clip 0.006  [11s + 27s]  | VALID  1568.1 (100.4% of rules) deaths 0    10.6 min
+18:54:42  update   16  train food  1574.6 deaths    0  entropy 0.271 kl +0.0014 clip 0.007  [12s + 27s]    11.4 min
+18:55:20  update   17  train food  1458.3 deaths    0  entropy 0.256 kl +0.0010 clip 0.007  [11s + 26s]    12.0 min
+18:55:59  update   18  train food  1519.5 deaths    0  entropy 0.263 kl +0.0010 clip 0.007  [11s + 27s]    12.7 min
+18:56:38  update   19  train food  1614.7 deaths    0  entropy 0.279 kl +0.0013 clip 0.008  [12s + 27s]    13.3 min
+18:57:26  update   20  train food  1508.8 deaths    0  entropy 0.283 kl +0.0010 clip 0.008  [11s + 27s]  | VALID  1539.1 ( 98.6% of rules) deaths 0    13.9 min
+18:58:05  update   21  train food  1457.4 deaths    0  entropy 0.298 kl +0.0010 clip 0.010  [12s + 27s]    14.8 min
+18:58:43  update   22  train food  1405.1 deaths    0  entropy 0.296 kl +0.0011 clip 0.012  [11s + 27s]    15.4 min
+18:59:21  update   23  train food  1452.4 deaths    0  entropy 0.313 kl +0.0015 clip 0.014  [12s + 27s]    16.1 min
+19:00:01  update   24  train food  1433.6 deaths    0  entropy 0.320 kl +0.0013 clip 0.012  [12s + 28s]    16.7 min
+19:00:50  update   25  train food  1450.3 deaths    0  entropy 0.328 kl +0.0015 clip 0.013  [11s + 26s]  | VALID  1439.9 ( 92.2% of rules) deaths 0    17.3 min
+19:01:29  update   26  train food  1328.6 deaths    0  entropy 0.324 kl +0.0011 clip 0.012  [12s + 27s]    18.2 min
+19:02:08  update   27  train food  1375.1 deaths    0  entropy 0.348 kl +0.0013 clip 0.012  [13s + 26s]    18.8 min
+19:02:46  update   28  train food  1426.7 deaths    0  entropy 0.354 kl +0.0014 clip 0.013  [11s + 26s]    19.5 min
+19:03:23  update   29  train food  1263.0 deaths    0  entropy 0.353 kl +0.0013 clip 0.014  [11s + 26s]    20.1 min
+19:04:12  update   30  train food  1260.4 deaths    0  entropy 0.371 kl +0.0016 clip 0.014  [12s + 26s]  | VALID  1289.2 ( 82.6% of rules) deaths 0    20.7 min
+19:04:50  update   31  train food  1140.2 deaths    0  entropy 0.374 kl +0.0017 clip 0.018  [12s + 27s]    21.5 min
+19:05:29  update   32  train food  1071.3 deaths    0  entropy 0.376 kl +0.0016 clip 0.016  [11s + 28s]    22.2 min
+19:06:09  update   33  train food  1075.8 deaths    0  entropy 0.391 kl +0.0016 clip 0.014  [11s + 29s]    22.8 min
+19:06:47  update   34  train food  1078.1 deaths    0  entropy 0.405 kl +0.0018 clip 0.013  [11s + 27s]    23.5 min
+19:07:34  update   35  train food   565.9 deaths    0  entropy 0.397 kl +0.0022 clip 0.025  [11s + 27s]  | VALID   815.1 ( 52.2% of rules) deaths 0    24.1 min
+19:08:16  update   36  train food   911.9 deaths    0  entropy 0.424 kl +0.0017 clip 0.014  [12s + 30s]    24.9 min
+19:08:54  update   37  train food   896.8 deaths    0  entropy 0.424 kl +0.0018 clip 0.012  [11s + 27s]    25.6 min
+19:09:31  update   38  train food   480.0 deaths    0  entropy 0.442 kl +0.0021 clip 0.020  [11s + 27s]    26.2 min
+19:10:08  update   39  train food   653.5 deaths    0  entropy 0.447 kl +0.0021 clip 0.015  [10s + 26s]    26.8 min
+19:10:57  update   40  train food   640.0 deaths    0  entropy 0.471 kl +0.0025 clip 0.014  [11s + 29s]  | VALID   413.6 ( 26.5% of rules) deaths 0    27.5 min
+19:11:35  update   41  train food   520.0 deaths    0  entropy 0.485 kl +0.0026 clip 0.013  [11s + 26s]    28.3 min
+19:12:11  update   42  train food   440.2 deaths    0  entropy 0.503 kl +0.0024 clip 0.016  [10s + 26s]    28.9 min
+19:12:48  update   43  train food   240.0 deaths    0  entropy 0.500 kl +0.0020 clip 0.009  [10s + 26s]    29.5 min
+19:13:25  update   44  train food   160.0 deaths    0  entropy 0.528 kl +0.0022 clip 0.013  [10s + 26s]    30.1 min
+19:13:34  final evaluation at update 44: VALID   148.5 (  9.5% of rules)
+19:13:35  DONE: 44 updates, 105.6M transitions, validation 1503.5 -> 148.5 (rules 1561.3), 30.3 min
