@@ -95,6 +95,17 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "render": {"config", "world", "entities", "core", "eventlog", "persistence", "render"},
     # Phase 3: evolution drives the simulation from outside; nothing imports it back.
     "evolution": {"config", "core", "metrics", "evolution"},
+    # Phase 4: the learned brain plugs into the engine as a policy. Nothing imports it
+    # back except the top-level wiring (cli.py).
+    "learning": {
+        "config",
+        "entities",
+        "communication",
+        "behavior",
+        "core",
+        "evolution",
+        "learning",
+    },
 }
 
 
@@ -120,6 +131,33 @@ def test_every_layer_imports_only_what_it_is_allowed_to() -> None:
         illegal = _internal_imports(path.read_text(encoding="utf-8")) - allowed
         offenders.extend(f"{rel.as_posix()} imports {name}" for name in sorted(illegal))
     assert not offenders, "layering violated:\n" + "\n".join(offenders)
+
+
+# The only modules allowed to import PyTorch (the optional `rl` extra, ADR 0024).
+TORCH_ALLOWED_PREFIX = "learning/torch_"
+
+
+def test_torch_only_in_learning_torch_modules() -> None:
+    """Running a trained brain, the viewer and every earlier result must not need PyTorch."""
+    import re
+
+    offenders = [
+        path.relative_to(SRC).as_posix()
+        for path in _python_files()
+        if not path.relative_to(SRC).as_posix().startswith(TORCH_ALLOWED_PREFIX)
+        and re.search(r"^\s*(?:from|import)\s+torch\b", path.read_text(encoding="utf-8"), re.M)
+    ]
+    assert not offenders, f"torch imported outside {TORCH_ALLOWED_PREFIX}*: {offenders}"
+
+
+def test_nothing_imports_the_torch_modules() -> None:
+    """learning/torch_*.py are leaves: only scripts and tests may import them."""
+    offenders = [
+        path.relative_to(SRC).as_posix()
+        for path in _python_files()
+        if "antkingdom.learning.torch_" in path.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"these import a torch module: {offenders}"
 
 
 def test_no_wall_clock_in_simulation_logic() -> None:

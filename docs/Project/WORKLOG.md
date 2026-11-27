@@ -484,3 +484,17 @@ H5 สรุปไม่ได้ · H6 เป็นจริง · **H7 ขั�
   งบการปรับ hyperparameter ถูกบันทึกและล็อกก่อนประกาศล่วงหน้า · PyTorch เป็น optional และ import ได้ที่เดียว
 - ยังไม่มีโค้ด · tests ยัง 357
 
+## 2026-11-27 — M4.1: ส่วนต่อประสานของสมองที่เรียนรู้ ([ADR 0025](../decisions/0025-learned-brain-interface.md))
+
+- **แพ็กเกจใหม่ `learning/`:** `options.py` (9 ทางเลือกระดับสูง + mask + compile เป็น Decision แบบที่กฎสร้าง) · `features.py` (28 ตัวเลข egocentric ใน [-1, 1], มี version) ·
+  `network.py` (MLP ใน NumPy float64, บันทึก `.npz` + digest) · `policy.py` (`NetworkPolicy` แบบ greedy, `RulesThroughOptions`) · `torch_net.py` (กระจกของ MLP ใน PyTorch สำหรับฝึก)
+- **PyTorch 2.15.0 (CPU)** เป็น optional extra `rl` · deploy ไม่ติดตั้ง · architecture test: `import torch` ได้เฉพาะ `learning/torch_*.py` และไม่มีใครใน `src/` import มัน
+- **engine:** ใช้ `decide_batch` ถ้า policy มี (forward pass เดียวต่อ tick) · **ห้าม REST/DEPOSIT นอกรัง** — เจอตอนเขียน mask: `colony.rest()` และ `colony.deposit()` ไม่ตรวจว่าอยู่บนรัง
+  กฎไม่เคยขอแบบนั้นจึงไม่มีผลกับผลเดิม (hash ที่ pin ไว้ผ่านทั้งหมด) แต่สมองที่เรียนรู้จะหาเจอเร็ว
+- **ผลตรวจที่สำคัญที่สุด:** กฎที่ส่งผ่าน options (`RulesThroughOptions`) ให้ผล **เท่ารันด้วยกฎทุก bit** — ขนาดเต็ม 1,200 ticks ทั้ง `evolved.toml` และ `default.toml`
+  → ชุด options แสดงพฤติกรรมของ baseline ได้ครบ ถ้า RL แพ้ แพ้ที่การเลือก ไม่ใช่ที่คำศัพท์
+- **ความเร็ว** (`scripts/bench_brain.py`): กฎ 2.94 s/episode · network 64-64 3.04 s → ~10,000 episodes/ชม. บน 10 cores
+- **network ที่ยังไม่ฝึก (greedy):** เก็บอาหารได้ 0 · ตัวกว้าง 128-128 ไม่เคยเลือกพัก มดอดตายหมดใน ~770 ticks → การฝึกต้องสุ่มสำรวจ และกับดักอดตายมีจริง
+- **ระหว่างทาง:** test หนึ่งออกแบบผิด (คูณชั้นสุดท้าย ×1000 ไม่เปลี่ยน argmax จึงรันเหมือนเดิม — ถูกต้องแล้ว) → เปลี่ยนเป็น test ที่มีความหมายสองตัว ·
+  test ความครอบคลุมของ features ต้องรัน 900 ticks เพราะใน 400 ticks ยังไม่มีมดตัวไหนเหนื่อยจนพัก
+- tests 357 → **397** (มี PyTorch) · ไม่มี PyTorch: 2 test ของ torch ข้าม ที่เหลือผ่าน (ตรวจด้วย `uv sync` แบบไม่มี extra จริง)

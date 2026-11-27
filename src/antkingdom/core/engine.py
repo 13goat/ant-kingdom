@@ -156,6 +156,9 @@ class Simulation:
         self.policy: Policy = policy or RuleBasedPolicy(
             cfg.colony, cfg.pheromone, cfg.roles, cfg.danger
         )
+        # A policy may decide for the whole colony at once (Phase 4: one forward pass
+        # of a network per tick). It must give the same decisions as `decide`.
+        self._decide_batch = getattr(self.policy, "decide_batch", None)
         self.navigator = Navigator(self.world, cfg.colony)
         self._reachable_cells = max(
             1, int(self.world.reachable_from(*self.world.nest_position).sum())
@@ -298,30 +301,44 @@ class Simulation:
 
     def _decide(self, observed: list[tuple[Ant, Observation]]) -> list[tuple[Ant, Decision]]:
         """Phase 2: the policy chooses. Explained ants also get a log entry."""
+        if self._decide_batch is not None:
+            batch = self._decide_batch([obs for _, obs in observed])
+            decided = [(ant, d) for (ant, _), d in zip(observed, batch, strict=True)]
+            # Explained ants are decided again, with reasons. A pure policy gives the
+            # same choice both ways, so watching an ant does not change the run.
+            for ant, obs in observed:
+                if ant.id in self._explain:
+                    self._log_decision(ant, obs, self.policy.decide(obs, explain=True))
+            return decided
+
         decide = self.policy.decide
         if not self._explain:
             return [(ant, decide(obs)) for ant, obs in observed]
 
-        decided: list[tuple[Ant, Decision]] = []
+        decided = []
         for ant, obs in observed:
             if ant.id in self._explain:
                 decision = decide(obs, explain=True)
-                self.events.emit(
-                    self._tick,
-                    "DECISION",
-                    {
-                        "ant": ant.id,
-                        "perceived": obs.to_dict(),
-                        "action": decision.action.name,
-                        "goal": list(decision.goal) if decision.goal else None,
-                        "next_task": decision.task.name,
-                        "reasons": list(decision.reasons),
-                    },
-                )
+                self._log_decision(ant, obs, decision)
             else:
                 decision = decide(obs)
             decided.append((ant, decision))
         return decided
+
+    def _log_decision(self, ant: Ant, obs: Observation, decision: Decision) -> None:
+        """One DECISION event: what the ant saw, what it chose, and why."""
+        self.events.emit(
+            self._tick,
+            "DECISION",
+            {
+                "ant": ant.id,
+                "perceived": obs.to_dict(),
+                "action": decision.action.name,
+                "goal": list(decision.goal) if decision.goal else None,
+                "next_task": decision.task.name,
+                "reasons": list(decision.reasons),
+            },
+        )
 
     def _act(self, decided: list[tuple[Ant, Decision]]) -> None:
         """Phase 3: apply decisions in id order. The only place the world changes."""
@@ -361,9 +378,11 @@ class Simulation:
                 elif smell:
                     self._lay_trail(ant, self.cfg.pheromone.deposit)
             elif action is Action.DEPOSIT:
+                self._require_nest(ant, action)
                 amount = colony.deposit(ant, tick)
                 emit(tick, "FOOD_DEPOSITED", {"ant": ant.id, "amount": amount})
             elif action is Action.REST:
+                self._require_nest(ant, action)
                 colony.rest(ant)
             elif action is Action.ATTACK:
                 self._attack(ant)
@@ -414,6 +433,20 @@ class Simulation:
             ant.task = task
             if self._danger or self._queen:
                 self._track_call(ant, decision)
+
+    def _require_nest(self, ant: Ant, action: Action) -> None:
+        """REST and DEPOSIT happen on the nest only (ADR 0025).
+
+        The rules never ask otherwise, so this changes no earlier run. A learned
+        policy might: resting in the field or depositing anywhere would be a hole
+        in the world's physics, not a better strategy.
+
+        Raises:
+            ValueError: if the ant is not on a nest tile.
+        """
+        if not self.world.is_nest(ant.x, ant.y):
+            where = (ant.x, ant.y)
+            raise ValueError(f"ant {ant.id} asked to {action.name} off the nest at {where}")
 
     def _track_call(self, ant: Ant, decision: Decision) -> None:
         """Keep the errand a heeded call started, and close it when it is done.

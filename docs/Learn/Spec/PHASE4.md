@@ -1,7 +1,7 @@
 # Phase 4 Specification — Reinforcement learning: สมองมดที่เรียนรู้เอง
 
-> **สถานะ:** ร่าง (2026-11-27) — ขอบเขตและเครื่องมือตัดสินแล้ว ([ADR 0024](../../decisions/0024-phase4-scope.md)) ·
-> ที่ยังเปิด: observation/action (ADR 0025, M4.1) · อัลกอริทึม + reward (ADR 0026, M4.2) · การออกแบบการทดลอง (ADR 0027, M4.4)
+> **สถานะ:** 🟡 กำลังทำ — M4.1 ✅ (2026-11-27) — ขอบเขตและเครื่องมือตัดสินแล้ว ([ADR 0024](../../decisions/0024-phase4-scope.md)) ·
+> ส่วนต่อประสาน: [ADR 0025](../../decisions/0025-learned-brain-interface.md) (9 options, 28 features, NumPy MLP) · ที่ยังเปิด: อัลกอริทึม + reward (ADR 0026, M4.2) · การออกแบบการทดลอง (ADR 0027, M4.4)
 > **ต่อยอดจาก:** v1.4.0 · **ปล่อยเป็น:** v1.5.0
 
 ---
@@ -90,7 +90,7 @@
 
 | ID | เนื้อหา | ผลลัพธ์ที่ตรวจได้ |
 |----|--------|------------------|
-| M4.1 | **ส่วนต่อประสาน**: แปลง Observation → เลข, รายการ action + mask, policy ที่ห่อ network เสียบเข้า engine, เพิ่ม PyTorch แบบ optional, test การรันซ้ำ (ADR 0025) | network สุ่มรันครบ episode โดย invariant เปิด · ไม่ติดตั้ง torch แล้วทุกอย่างเดิมยังผ่าน · hash เดิมไม่เปลี่ยน |
+| M4.1 ✅ | **ส่วนต่อประสาน**: แปลง Observation → เลข, รายการ action + mask, policy ที่ห่อ network เสียบเข้า engine, เพิ่ม PyTorch แบบ optional, test การรันซ้ำ (ADR 0025) | network สุ่มรันครบ episode โดย invariant เปิด · ไม่ติดตั้ง torch แล้วทุกอย่างเดิมยังผ่าน · hash เดิมไม่เปลี่ยน |
 | M4.2 | **บันไดตรวจสอบ**: มด 1 ตัวในโลกเล็ก + เลียนแบบกฎ · เลือกอัลกอริทึมและ reward (ADR 0026) | ขั้น 1 เรียนได้ · ขั้น 2 ได้คะแนนใกล้ baseline (หรือรู้ว่าต้องแก้ observation/action) |
 | M4.3 | **ฝึกในโลกเต็ม** + learning curve + pilot เลือกงบและ hyperparameter (seed ฝึก/ตรวจเท่านั้น) | คะแนนบน seed ตรวจดีขึ้นตามการฝึก · seed เดียวกันให้ผลเดิม · รู้เวลาที่ใช้ต่อรอบ |
 | M4.4 | **การทดลองที่ประกาศล่วงหน้า** (ADR 0027): gate review → prereg → รันครั้งเดียว → review หลังรัน → รายงาน Part VI, บทเรียน 07, ตรวจรับ, review ก่อน release | v1.5.0 |
