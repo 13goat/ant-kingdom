@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -34,13 +35,29 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--run", type=Path, default=ROOT / "runs" / "rl_train" / "p5_colony_3h")
     args = p.parse_args()
-    with (args.run / "curve.csv").open(encoding="utf-8") as fh:
-        evals = [r for r in csv.DictReader(fh) if r.get("valid_food")]
-    best = max(evals, key=lambda r: float(r["valid_food"]))
-    best_update = int(best["update"])
+    curve = args.run / "curve.csv"
+    if curve.exists():
+        with curve.open(encoding="utf-8") as fh:
+            evals = [
+                (int(r["update"]), float(r["valid_food"]))
+                for r in csv.DictReader(fh)
+                if r.get("valid_food")
+            ]
+        final_path, final_name = args.run / "brain.npz", "final"
+    else:  # the run was stopped early: read the log, judge its last checkpoint as "final"
+        found = re.findall(
+            r"update +(\d+) .*VALID +([0-9.]+)", (args.run / "progress.log").read_text("utf-8")
+        )
+        evals = [(int(u), float(v)) for u, v in found]
+        last = max(u for u, _ in evals)
+        final_path, final_name = (
+            args.run / f"brain_u{last:04d}.npz",
+            f"last checkpoint (update {last}, run stopped)",
+        )
+    best_update = max(evals, key=lambda e: e[1])[0]
     imitation = load_weights(IMITATION)
     brains = {
-        "final": load_weights(args.run / "brain.npz"),
+        final_name: load_weights(final_path),
         f"best checkpoint (update {best_update})": load_weights(
             args.run / f"brain_u{best_update:04d}.npz"
         ),

@@ -131,3 +131,43 @@ Whether colony reward improves with a longer budget is still open.
   "no improvement beyond the rules". It is a development signal for designing M4.4, not a verdict. Test maps stay
   locked.
 
+### P5 result (2026-11-27): no improvement, then collapse. Stopped at update 90 of a planned 3 hours
+
+**The validation curve (maps 311–320, % of rules).**
+
+- Updates 0–49 replay P4 exactly (same seed and settings; training is deterministic).
+- After that: 96.8 (u50) → 93.2 (u60) → 91.4 (u70) → 90.2 (u80) → **17.9 (u90)**.
+- From update 70 the entropy rises steadily (0.062 → 0.39) and training food falls (about 1,450 → 579). That is the
+  same signature as P3's collapse, only slower.
+
+**Stopped early (a deviation from the 3 hours approved).** The run was stopped at 52 minutes. No run in this pilot
+has recovered from such a collapse, and the question P5 was for — does longer colony-reward training produce a gain?
+— was already answered. The final files were never written, so the judging script reads the log and judges the last
+checkpoint (update 90).
+
+**Judgement, by the rule in section 8** (validation maps 311–330; `results/rl-pilot/p5-judgement.txt`):
+
+| Brain | Food | % of rules | vs the better imitation reference |
+|---|---:|---:|---:|
+| rules (`evolved.toml`) | 1,533.5 | 100.0% | |
+| imitation T = 4 (reference) | 1,544.6 | 100.7% | |
+| imitation T = 1 (reference) | 1,534.5 | 100.1% | |
+| P5 best checkpoint (update 30) | 1,542.3 | 100.6% | **−0.1%**: no clear improvement |
+| P5 last checkpoint (update 90) | 260.0 | 17.0% | −83.2% |
+| *P3 best checkpoint (update 30), same procedure* | 1,562.8 | 101.9% | **+1.2%**: no clear improvement |
+| *P3 final (update 46)* | 998.5 | 65.1% | −35.4% |
+
+## 9. What the M4.3 pilot established
+
+1. **No reward tried here made RL clearly better than the rules.** The best brain of every run, re-measured on 20
+   validation maps, is within ±1.2% of the imitation brain (that is, of the rules).
+2. **Training is unstable with both rewards.** Each run improves (mostly by becoming decisive again), reaches its
+   most decisive point, and then drifts back towards randomness and collapses. Per-ant reward collapses after about 35
+   updates, colony reward after about 70.
+3. **Per-ant reward also teaches selfish free-riding** (the mixed-colony test, section 4).
+   *Revised reading:* colony reward collapses too, so free-riding is not the whole cause. A plausible further cause,
+   **not tested**: near the deterministic end the critic's estimates in rarely-visited states degrade and push the
+   policy, and the shared world amplifies every shift.
+4. **Starting from scratch learns nothing.** The reward is too sparse; this arm was dropped by the owner's decision.
+5. **Cost:** about 40 s per update, about 2.4 M transitions per update. Five pilot runs used about 2.5 hours of
+   machine time.

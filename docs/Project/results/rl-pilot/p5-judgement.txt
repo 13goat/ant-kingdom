@@ -1,0 +1,8 @@
+P5 judgement on validation maps 311-330 (ADR 0027 section 8)
+  rules (evolved.toml)                1533.5  = 100.0% of rules
+  last checkpoint (update 90, run stopped)   260.0  =  17.0% of rules  deaths 0
+  best checkpoint (update 30)         1542.3  = 100.6% of rules  deaths 0
+  imitation T=4 (reference)           1544.6  = 100.7% of rules  deaths 0
+  imitation T=1 (reference)           1534.5  = 100.1% of rules  deaths 0
+  last checkpoint (update 90, run stopped): -83.2% over the better imitation reference -> no clear improvement
+  best checkpoint (update 30): -0.1% over the better imitation reference -> no clear improvement
