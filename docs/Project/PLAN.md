@@ -100,7 +100,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 ฝึกในโลกที่ไม่มีผู้ล่า (E1, `default.toml`, 5 ยีน) · ความยาว episode เลือกจาก pilot ใน M3.2: ต้องไม่ชนเพดานอาหาร 2,000
 และยาวกว่าหนึ่งช่วงพลังงานของมด (~770 ticks) ไม่อย่างนั้น "ไม่ต้องพักเลย" จะเป็นคำตอบที่ดีที่สุด
 
-### Phase 4 — Reinforcement learning: สมองมดที่เรียนรู้เอง (spec: [Spec/PHASE4.md](../Learn/Spec/PHASE4.md), สถานะ: 🟡 กำลังทำ — M4.1 เสร็จ — v1.5.0)
+### Phase 4 — Reinforcement learning: สมองมดที่เรียนรู้เอง (spec: [Spec/PHASE4.md](../Learn/Spec/PHASE4.md), สถานะ: 🟡 กำลังทำ — M4.1–M4.2 เสร็จ — v1.5.0)
 
 **เจ้าของตัดสินแล้ว (2026-11-27, [ADR 0024](../decisions/0024-phase4-scope.md)):** RL เรียน **สมองของมดงาน** — network เดียวใช้ร่วมกันทั้ง 200 ตัว
 เลือก action ระดับสูง (สำรวจ / ไปหาอาหาร / ตาม trail / กลับรัง / พัก) แทนกฎ 13 ข้อที่เขียนด้วยมือ การเดินยังใช้ A\* ·
@@ -111,7 +111,7 @@ RECORD     อัปเดต WIP.md, WORKLOG.md, TEST_REPORT.md → git commit
 | ID | เนื้อหา | ผลลัพธ์ที่ตรวจได้ |
 |----|--------|------------------|
 | M4.1 ✅ | ส่วนต่อประสาน: Observation → เลข, action + mask, policy ที่ห่อ network, PyTorch แบบ optional ([ADR 0025](../decisions/0025-learned-brain-interface.md)) | network สุ่มรันครบ episode · ไม่มี torch แล้วของเดิมยังผ่าน · hash เดิมไม่เปลี่ยน |
-| M4.2 | บันไดตรวจสอบ: มด 1 ตัวในโลกเล็ก + เลียนแบบกฎ · เลือกอัลกอริทึมและ reward (ADR 0026) | อัลกอริทึมเรียนงานเล็กได้ · network เลียนแบบกฎได้คะแนนใกล้ baseline |
+| M4.2 ✅ | บันไดตรวจสอบ: มด 1 ตัวในโลกเล็ก + เลียนแบบกฎ · เลือกอัลกอริทึมและ reward (ADR 0026) | อัลกอริทึมเรียนงานเล็กได้ · network เลียนแบบกฎได้คะแนนใกล้ baseline |
 | M4.3 | ฝึกในโลกเต็ม + learning curve + pilot งบและ hyperparameter (seed ฝึก/ตรวจเท่านั้น) | คะแนนบน seed ตรวจดีขึ้นตามการฝึก · seed เดียวกันให้ผลเดิม |
 | M4.4 | การทดลองที่ประกาศล่วงหน้า (H13–H15, ADR 0027), review 3 รอบ, ตรวจรับ, บทเรียน 07, release | v1.5.0 |
 

@@ -161,3 +161,34 @@ These details were left open in section 4 or follow from ADR 0025 revision 2.
 - **Food:** the sampling brain, with `eval_sample_seed(map)`, on maps 311–330, against the rules on the same maps.
   It must reach ≥ 97%. The greedy brain and deaths are reported.
 
+### Step 2 (2026-11-27): PASS
+
+World E1 at full size, `evolved.toml`, 1,200 ticks. Cloning data: 600,000 states from training maps 211–220
+(every 4th tick). The rules chose GO_HOME 34.2%, TO_MEMORY 28.0%, EXPLORE 25.8%, TO_FOOD 5.0%, REST 3.8%,
+FOLLOW_TRAIL 1.6%, COLLECT 0.7%, DEPOSIT 0.7% and TO_TIP 0.1%. Validation maps 311–330; the rules' mean is 1,533.5
+food with 0 deaths.
+
+| Stage | States | Agreement | Food (sampling brain) | Deaths | Greedy |
+|---|---:|---:|---:|---:|---:|
+| cloning | 600,000 | 98.69% | 1,547.8 (100.9%) | 0 | 1,532.2 (99.9%) |
+| DAgger 1 | 1,200,000 | 99.83% | 1,538.3 (100.3%) | 0 | 1,533.8 (100.0%) |
+| DAgger 2 | 1,800,000 | 99.94% | 1,536.0 (100.2%) | 0 | 1,531.5 (99.9%) |
+| **DAgger 3 (verdict)** | 2,400,000 | **99.99%** | **1,534.5 (100.1%)** | 0 | 1,527.3 (99.6%) |
+
+- **The features can express the baseline.** A 28-64-64-9 network reproduces the evolved rules' choices in 99.99%
+  of the states it reaches itself, and collects the same food. Cloning alone already gave 98.7% agreement and
+  100.9% of the food.
+- **Small differences above 100% are noise, not improvement.** A sampling brain differs from the rules in a handful
+  of choices, and on 20 maps that moves the mean by a few units either way.
+- **Cost:** 7 minutes. The brain is published as `docs/Project/results/rl-step2/imitation-brain.npz` (digest
+  `173567289de2f544`); it is a candidate starting point for RL (owner's question 1).
+
+### What M4.2 established
+
+1. **PPO and its wiring work** (step 1). One ant learns to forage at 93–95% of the rules in about 1.5 minutes, with
+   no deaths at γ = 0.995.
+2. **The interface is sufficient** (step 2). Both the options (ADR 0025, exact parity) and the features (this step)
+   can express the evolved baseline.
+3. **Two pitfalls found and fixed on the way.** The greedy no-op trap (REST at full energy) led to ADR 0025 rev 1.
+   Greedy loops in general led to the owner's decision that the brain samples (ADR 0025 rev 2).
+4. **γ = 0.995 is carried forward.** At γ = 0.99 the ant collected as much food but let itself starve.
