@@ -62,6 +62,7 @@ def main() -> None:
     p.add_argument("--epochs", type=int, default=4)
     p.add_argument("--minibatch", type=int, default=4096)
     p.add_argument("--warmup", type=int, default=0, help="critic-only updates at the start")
+    p.add_argument("--reward", choices=["ant", "colony"], default="ant")
     p.add_argument(
         "--temperature",
         type=float,
@@ -110,6 +111,7 @@ def main() -> None:
         "temperature": args.temperature if args.arm == "imitation" else None,
         "minutes": args.minutes,
         "episodes_per_update": args.episodes_per_update,
+        "reward": args.reward,
         "threads": args.threads,
         "ticks": ticks,
         "valid_maps": valid,
@@ -146,7 +148,7 @@ def main() -> None:
             maps = [train[(update * k + i) % len(train)] for i in range(k)]
             samples = [args.seed * 10_000_000 + update * k + i for i in range(k)]
             t = time.perf_counter()
-            batch = pool.rollouts(cfg, trainer.weights(), maps, samples, ticks)
+            batch = pool.rollouts(cfg, trainer.weights(), maps, samples, ticks, args.reward)
             rollout_s = time.perf_counter() - t
             t = time.perf_counter()
             stats = trainer.update(batch)
