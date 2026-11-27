@@ -74,4 +74,46 @@ Seeds 431–500 stay locked throughout.
 
 ## Results
 
-(appended after the runs)
+### Step 1, run 1 (2026-11-27): FAIL
+
+| γ | Greedy, validation | % of rules (55.6) | Deaths | Sampled, validation |
+|---|---:|---:|---:|---:|
+| 0.99 | 37.6 | 67.7% | 2 | 52.9 (95%) |
+| 0.995 | 36.0 | 64.8% | 0 | — |
+
+Uniform random choice: 16.2. The budget was 2 M transitions, about 1 minute of training per run.
+
+**Diagnosis.** Sampling during training, the ant collected as much as the rules, so PPO learned to forage. The failure
+was in greedy execution. On 3 of 8 maps the greedy ant chose REST at full energy on its first tick. That is a no-op,
+so its observation never changed and it rested for all 1,200 ticks, collecting 0 food. This is a hole in the option
+set, not in PPO. REST at full energy is now illegal (ADR 0025 revision 1); the rules never do it, so parity holds.
+Run 2 also logs the sampled score, so that greedy and sampled behaviour can be told apart.
+
+### Step 1, runs 2 and 3 (2026-11-27): FAIL, narrowly. Decision taken to the owner
+
+Run 2 has REST masked at full energy. Run 3 additionally anneals the learning rate and the entropy bonus linearly
+to 0. Validation uses 20 maps; the rules' mean is 55.6. "Sampled" is the mean over 5 sampling seeds × 20 maps.
+
+| Run | γ | Greedy | Greedy deaths | Sampled | Sampled deaths (of 100) |
+|---|---|---:|---:|---:|---:|
+| 2 | 0.99 | 50.0 (89.9%) | 2 | 52.8 (94.9%) | 14 |
+| 2 | 0.995 | 47.3 (85.1%) | 0 | 53.2 (95.6%) | 0 |
+| 3 | 0.99 | 46.2 (83.1%) | 0 | 52.2 (93.9%) | 11 |
+| 3 | 0.995 | 46.4 (83.4%) | 0 | 53.1 (95.5%) | 7 |
+
+**What fails, and why.** Every greedy failure is a *deterministic loop*, not a learning failure:
+
+1. **Most maps stop at exactly 40 food, one cluster.** The cluster runs out, but the memory still points at it. Only
+   EXPLORE forgets a memory (as rule 8 does). On the empty remembered cell the greedy ant picks GO_HOME instead. It
+   rests, then picks TO_MEMORY again, and commutes between home and the empty spot for the rest of the episode.
+2. **Two maps at γ 0.995 collect 0 food.** The ant takes one step, goes home and rests at 99.9% energy (now legal),
+   then repeats: a three-step loop around the nest.
+
+A sampled ant leaves such loops by chance, which is why the sampled scores are about 95%. PPO optimises the
+*stochastic* policy, and greedy execution is a different policy that training never saw. Annealing (run 3) did not
+make the policy deterministic: entropy stayed near 0.3, because the learning rate decayed with it.
+
+**Conclusion so far.** PPO and its wiring work: it learns to forage at about 95% of the rules in about 1 minute.
+Whether the learned brain should act greedily or by sampling is a methodological choice that changes what "the
+learned brain" means. After three runs it has been taken to the owner rather than tuned further.
+

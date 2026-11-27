@@ -23,7 +23,7 @@ chooses between, what it reads, how it runs inside the engine, and what stops it
 | `COLLECT` | food underfoot, room to carry | pick it up, remember, announce (rule 5) |
 | `GO_HOME` | off the nest | walk to the nest (rules 3, 4, 6) |
 | `DEPOSIT` | carrying, on the nest | store the food (rule 1) |
-| `REST` | on the nest | recover energy (rules 2, 3) |
+| `REST` | on the nest, energy below 100% (rev 1) | recover energy (rules 2, 3) |
 
 The network decides *what to do*. *How to walk* stays with A\* and the correlated random walk, because the baseline
 uses them too. Walking is then not part of the comparison, which measures the quality of decisions only.
@@ -163,3 +163,12 @@ per-tick hashes). The findings were all fixed in the same milestone:
   rules' reasons.
 - **Weak tests strengthened:** per-tick parity (greedy, capacity 3); the logged decision equals the applied one;
   batch invariance of scores; the TO_TIP mask; capacity in the COLLECT mask.
+
+## Revision 1 (2026-11-27, M4.2 step 1): REST needs energy below 100%
+
+Step 1 (ADR 0026) found that a greedy brain on the nest with a full tank and no food in sight can pick REST forever.
+Resting then changes nothing, so the next observation is identical and so is the choice: 3 of 8 validation maps
+collected 0 food, with REST chosen 1,200 times out of 1,200. The same network, sampling its options, collected 95%
+of the rules' food. REST at full energy is a pure no-op that the rules never choose (rules 2 and 3 both require
+energy below 100%), so it is no longer legal. Parity with the rules is unchanged, and the tests still pass.
+

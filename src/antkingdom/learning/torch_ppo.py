@@ -56,6 +56,9 @@ class PPOSettings:
     max_grad_norm: float = 0.5
     critic_hidden: tuple[int, ...] = (64, 64)
     seed: int = 0
+    # Linear decay of the learning rate and the entropy bonus to 0 over training, so
+    # the policy ends near-deterministic: the greedy brain is then the one trained.
+    anneal: bool = False
 
     def to_dict(self) -> dict[str, object]:
         """Plain data, for logs."""
@@ -125,9 +128,18 @@ class PPOTrainer:
         with torch.no_grad():
             return self.critic(torch.from_numpy(features)).squeeze(1).numpy()
 
-    def update(self, rollouts: Sequence[Rollout]) -> dict[str, float]:
-        """One PPO update from a batch of rollouts. Returns diagnostics."""
+    def update(self, rollouts: Sequence[Rollout], progress: float = 0.0) -> dict[str, float]:
+        """One PPO update from a batch of rollouts. Returns diagnostics.
+
+        Args:
+            rollouts: transitions to learn from (sampled with the current weights).
+            progress: share of the training budget already spent, 0..1 (for annealing).
+        """
         s = self.settings
+        keep = max(0.0, 1.0 - progress) if s.anneal else 1.0
+        for group in self.optimizer.param_groups:
+            group["lr"] = s.lr * keep
+        entropy_coef = s.entropy_coef * keep
         feats, legal, option, logp, adv, ret = [], [], [], [], [], []
         for r in rollouts:
             if len(r) == 0:
@@ -173,7 +185,7 @@ class PPOTrainer:
                 ).mean()
                 value_loss = ((self.critic(x[idx]).squeeze(1) - returns[idx]) ** 2).mean()
                 entropy = -(logps.exp() * logps).sum(dim=1).mean()
-                loss = policy_loss + s.value_coef * value_loss - s.entropy_coef * entropy
+                loss = policy_loss + s.value_coef * value_loss - entropy_coef * entropy
                 self.optimizer.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(

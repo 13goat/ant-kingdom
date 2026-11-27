@@ -107,7 +107,10 @@ class OptionSet:
         mask[Option.COLLECT] = obs.food_here > 0 and obs.carrying < self._capacity
         mask[Option.GO_HOME] = not obs.at_nest
         mask[Option.DEPOSIT] = obs.carrying > 0 and obs.at_nest
-        mask[Option.REST] = obs.at_nest
+        # Resting with a full tank changes nothing, so a greedy brain that picks it once
+        # picks it forever (the observation never changes). The rules never do it
+        # (rules 2 and 3 both need energy below 100%). ADR 0025 rev 1, found in M4.2 step 1.
+        mask[Option.REST] = obs.at_nest and obs.energy_ratio < 1.0
         return mask
 
     @staticmethod

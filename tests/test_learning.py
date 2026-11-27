@@ -196,9 +196,20 @@ def test_explore_and_rest_are_the_only_options_at_rest_on_the_nest() -> None:
     cfg = _small()
     options = OptionSet(cfg)
     obs = next(o for o in _observations(cfg) if o.at_nest and o.carrying == 0)
-    legal = options.legal(obs)
+    tired = replace(obs, energy_ratio=0.5)
+    legal = options.legal(tired)
     assert legal[Option.EXPLORE] and legal[Option.REST]
     assert not legal[Option.GO_HOME] and not legal[Option.DEPOSIT]
+
+
+def test_resting_with_a_full_tank_is_not_an_option() -> None:
+    """ADR 0025 rev 1: a no-op that a greedy brain would repeat forever."""
+    cfg = _small()
+    options = OptionSet(cfg)
+    obs = next(o for o in _observations(cfg) if o.at_nest and o.carrying == 0)
+    full = replace(obs, energy_ratio=1.0)
+    assert not options.legal(full)[Option.REST]
+    assert options.legal(replace(full, energy_ratio=0.999))[Option.REST]
 
 
 def test_masks_forbid_resting_and_depositing_in_the_field() -> None:
