@@ -59,6 +59,10 @@ class PPOSettings:
     # Linear decay of the learning rate and the entropy bonus to 0 over training, so
     # the policy ends near-deterministic: the greedy brain is then the one trained.
     anneal: bool = False
+    # For the first `warmup_updates` updates only the critic learns; the policy is left
+    # alone until its advantage estimates mean something (useful when the policy
+    # starts out good, e.g. from imitation, and a fresh critic would push it around).
+    warmup_updates: int = 0
 
     def to_dict(self) -> dict[str, object]:
         """Plain data, for logs."""
@@ -185,7 +189,10 @@ class PPOTrainer:
                 ).mean()
                 value_loss = ((self.critic(x[idx]).squeeze(1) - returns[idx]) ** 2).mean()
                 entropy = -(logps.exp() * logps).sum(dim=1).mean()
-                loss = policy_loss + s.value_coef * value_loss - entropy_coef * entropy
+                if self.updates < s.warmup_updates:
+                    loss = s.value_coef * value_loss  # critic only
+                else:
+                    loss = policy_loss + s.value_coef * value_loss - entropy_coef * entropy
                 self.optimizer.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(

@@ -19,14 +19,16 @@ from torch import nn
 from antkingdom.learning.network import Weights
 
 
-def make_deterministic(seed: int) -> None:
-    """Seed PyTorch and pin it to one thread and deterministic kernels.
+def make_deterministic(seed: int, threads: int = 1) -> None:
+    """Seed PyTorch, fix its thread count and use deterministic kernels.
 
-    Same seed, same machine, same PyTorch version -> the same training, bit for bit.
-    Across machines or versions that is not guaranteed (ADR 0025).
+    Same seed, same thread count, same machine, same PyTorch version -> the same
+    training, bit for bit (checked for 1, 4 and 8 threads in M4.3). A different
+    thread count gives different (equally valid) weights, so it is recorded.
+    Across machines or versions nothing is guaranteed (ADR 0025).
     """
     torch.manual_seed(seed)
-    torch.set_num_threads(1)
+    torch.set_num_threads(threads)
     torch.use_deterministic_algorithms(True)
 
 

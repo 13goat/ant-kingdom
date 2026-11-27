@@ -349,3 +349,39 @@ def test_pool_scores_the_rules_like_run_episode_and_parallel_equals_serial() -> 
 
     assert key(serial) == key(expected)
     assert key(parallel) == key(again)
+
+
+# ================================================================ M4.3
+
+
+def test_temperature_keeps_the_ranking_and_softens_the_probabilities() -> None:
+    from antkingdom.learning.network import probabilities, with_temperature
+
+    w = init_weights(seed=40)
+    loud = Weights((*w.matrices[:-1], w.matrices[-1] * 500.0), w.biases)
+    soft = with_temperature(loud, 8.0)
+    x = np.random.default_rng(2).uniform(-1, 1, (300, N_FEATURES))
+    legal = np.ones((300, N_OPTIONS), bool)
+    assert np.array_equal(best_options(loud, x, legal), best_options(soft, x, legal))
+    assert (
+        probabilities(soft, x, legal).max(axis=1).mean()
+        < probabilities(loud, x, legal).max(axis=1).mean()
+    )
+    with pytest.raises(ValueError):
+        with_temperature(w, 0.0)
+
+
+def test_warmup_trains_only_the_critic() -> None:
+    gen = np.random.default_rng(3)
+    w = init_weights(seed=41)
+    trainer = PPOTrainer(w, PPOSettings(warmup_updates=2, minibatch=512))
+    critic_before = [p.detach().clone() for p in trainer.critic.parameters()]
+    trainer.update([_bandit(1000, gen, trainer.weights())])
+    trainer.update([_bandit(1000, gen, trainer.weights())])
+    assert trainer.weights().digest() == w.digest()  # policy untouched during warm-up
+    assert any(
+        not torch.equal(a, b)
+        for a, b in zip(critic_before, trainer.critic.parameters(), strict=True)
+    )
+    trainer.update([_bandit(1000, gen, trainer.weights())])
+    assert trainer.weights().digest() != w.digest()  # and learns afterwards

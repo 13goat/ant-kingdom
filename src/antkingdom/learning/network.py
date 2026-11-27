@@ -111,6 +111,21 @@ def init_weights(hidden: tuple[int, ...] = (64, 64), seed: int = 0) -> Weights:
     return Weights(tuple(matrices), tuple(biases))
 
 
+def with_temperature(weights: Weights, temperature: float) -> Weights:
+    """The same network with every score divided by `temperature`.
+
+    The ranking of options is unchanged; only how sure the brain is changes. Used to
+    soften the imitation brain before RL (M4.3): cloned to near-certainty, it gave
+    PPO no gradient and never tried anything else.
+    """
+    if temperature <= 0:
+        raise ValueError(f"temperature must be > 0, got {temperature}")
+    return Weights(
+        (*weights.matrices[:-1], weights.matrices[-1] / temperature),
+        (*weights.biases[:-1], weights.biases[-1] / temperature),
+    )
+
+
 def scores(weights: Weights, features: np.ndarray) -> np.ndarray:
     """Forward pass: (n, N_FEATURES) -> (n, N_OPTIONS) raw scores (logits)."""
     x = features
