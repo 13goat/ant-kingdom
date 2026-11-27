@@ -54,11 +54,17 @@ class Labelled:
 class _Labeller:
     """Lets `driver` act; records features, masks and the rules' label every `every` ticks."""
 
-    def __init__(self, cfg: SimulationConfig, driver: Weights | None, every: int) -> None:
+    def __init__(
+        self,
+        cfg: SimulationConfig,
+        driver: Weights | None,
+        every: int,
+        sample_seed: int | None = None,
+    ) -> None:
         self.options = OptionSet(cfg)
         self.encoder = FeatureEncoder(cfg, self.options)
         self.rules = RulesThroughOptions(cfg)
-        self.network = NetworkPolicy(cfg, driver) if driver is not None else None
+        self.network = NetworkPolicy(cfg, driver, sample_seed) if driver is not None else None
         self.every = every
         self.calls = 0
         self.parts: list[tuple[np.ndarray, ...]] = []
@@ -92,7 +98,11 @@ class _Labeller:
 
 
 def collect(
-    cfg: SimulationConfig, ticks: int, driver: Weights | None = None, every: int = 1
+    cfg: SimulationConfig,
+    ticks: int,
+    driver: Weights | None = None,
+    every: int = 1,
+    sample_seed: int | None = None,
 ) -> Labelled:
     """One episode of labelled states.
 
@@ -101,8 +111,9 @@ def collect(
         ticks: episode length.
         driver: None = the rules act (cloning); weights = that network acts (DAgger).
         every: keep the states of every n-th tick (neighbouring ticks are near copies).
+        sample_seed: with a driver, the network samples from this seed (None = greedy).
     """
-    labeller = _Labeller(cfg, driver, every)
+    labeller = _Labeller(cfg, driver, every, sample_seed)
     Simulation(cfg, policy=labeller).run(ticks)
     f, m, y, d = (np.concatenate([p[i] for p in labeller.parts]) for i in range(4))
     return Labelled(f, m, y, d)

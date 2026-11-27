@@ -13,6 +13,7 @@ from typing import Any
 
 from antkingdom.config.models import SimulationConfig
 from antkingdom.evolution.fitness import Episode, run_episode
+from antkingdom.learning.imitation import Labelled, collect
 from antkingdom.learning.network import Weights
 from antkingdom.learning.policy import NetworkPolicy
 from antkingdom.learning.rollout import Rollout, run_rollout
@@ -33,6 +34,11 @@ def _episode(job: tuple[dict[str, Any], Weights | None, int, int | None]) -> Epi
     cfg = SimulationConfig.model_validate(data)
     policy = NetworkPolicy(cfg, weights, sample_seed) if weights is not None else None
     return run_episode(cfg, ticks, policy=policy)
+
+
+def _labelled(job: tuple[dict[str, Any], Weights | None, int, int, int | None]) -> Labelled:
+    data, driver, ticks, every, sample_seed = job
+    return collect(SimulationConfig.model_validate(data), ticks, driver, every, sample_seed)
 
 
 def _rollout(job: tuple[dict[str, Any], Weights, int, int, str]) -> Rollout:
@@ -97,6 +103,33 @@ class Pool:
             for s in seeds
         ]
         return self._map(_episode, jobs)
+
+    def labelled(
+        self,
+        base: SimulationConfig,
+        driver: Weights | None,
+        seeds: Sequence[int],
+        ticks: int,
+        every: int = 1,
+    ) -> list[Labelled]:
+        """States labelled with the rules' choice, one dataset per map.
+
+        driver None = the rules act (cloning); weights = that brain acts, sampling with
+        `eval_sample_seed(map)` (DAgger, and the agreement measure).
+        """
+        if self.check:
+            check_seeds(list(seeds), unlock_test=self.unlock_test)
+        jobs = [
+            (
+                base.model_copy(update={"seed": s}).model_dump(),
+                driver,
+                ticks,
+                every,
+                None if driver is None else eval_sample_seed(s),
+            )
+            for s in seeds
+        ]
+        return self._map(_labelled, jobs)
 
     def rollouts(
         self,

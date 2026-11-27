@@ -130,3 +130,34 @@ for that brain, and made stricter, because one training run is an anecdote:
   the higher mean over its three runs.
 - Greedy scores are reported, not judged.
 
+### Step 1, run 4 (2026-11-27): PASS with γ = 0.995
+
+Sampling brain, final weights, 20 validation maps; the rules' mean is 55.6.
+
+| γ | Training seed | Food | % of rules | Deaths | Greedy (reported) | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| 0.99 | 0 | 52.2 | 93.9% | 2 | 50.0 | fail (deaths) |
+| 0.99 | 1 | 51.6 | 92.9% | 2 | 51.1 | fail (deaths) |
+| 0.99 | 2 | 52.8 | 94.9% | 1 | 51.2 | fail (deaths) |
+| **0.995** | 0 | 52.9 | 95.1% | 0 | 47.3 | pass |
+| **0.995** | 1 | 51.6 | 92.9% | 0 | 46.0 | pass |
+| **0.995** | 2 | 52.5 | 94.5% | 0 | 47.0 | pass |
+
+**γ = 0.995 passes and is carried forward.** γ = 0.99 collects as much food but lets an ant starve in every run.
+A plausible reading: a 0.99 discount (horizon about 100 ticks) values the far-off cost of starving too little. With
+0.995 (about 200 ticks) the ant goes home in time. Each run took about 1.5 minutes.
+**PPO and its wiring work.**
+
+### Step 2 details, fixed before it runs (2026-11-27)
+
+These details were left open in section 4 or follow from ADR 0025 revision 2.
+
+- **Fit:** masked cross-entropy, 28-64-64-9, Adam with lr 10⁻³, minibatch 2,048, 10 epochs per stage, initial seed 0.
+  Each DAgger stage continues from the previous weights on all the data gathered so far.
+- **Stages:** cloning, then exactly 3 DAgger rounds. Every stage is measured, and the verdict is on the final one.
+- **DAgger driver:** the sampling brain, with `eval_sample_seed(map)` on training maps 211–220.
+- **Agreement:** on validation maps 311–330, along the sampling brain's own runs (every 4th tick), the share of
+  states where the network's highest-scoring option equals the rules' option. It must be ≥ 98%.
+- **Food:** the sampling brain, with `eval_sample_seed(map)`, on maps 311–330, against the rules on the same maps.
+  It must reach ≥ 97%. The greedy brain and deaths are reported.
+
