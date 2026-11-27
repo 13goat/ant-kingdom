@@ -77,9 +77,39 @@ free-riding on other ants' exploration.
 - **The scratch arm did not learn at all** within 15 updates. The reward is too sparse, and the colony-level problem
   above would apply to it too.
 
-## 6. Decision needed (owner)
+## 6. Owner's decisions after P1–P3 (2026-11-27)
 
-How M4.4 should train, now that per-ant reward is known to collapse. See WORKLOG and the owner's answer.
+1. **Pilot the colony reward** next. Each tick's deposits are shared equally among the living ants, so free-riding no
+   longer pays. A safeguard will apply in M4.4 whatever the reward: choose checkpoints on the validation maps (early
+   stopping).
+2. **Drop the scratch arm.** It is not part of M4.4. The pilot is its result: with this budget, a brain starting from
+   random weights learns nothing in the full world, because the reward is too sparse.
+
+## 7. P4: colony reward (2026-11-27)
+
+The imitation arm (T 8), with lr 1e-4, entropy 0 and 5 warm-up updates — P3's settings with only the reward changed.
+
+| Update | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 49 (final) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P4, colony reward (% of rules) | 96.3 | 96.3 | 96.5 | 98.5 | 98.2 | 98.1 | **101.7** | 98.8 | 100.2 | 98.5 | 96.5 |
+| P3, per-ant reward (same settings) | 96.3 | 96.3 | 100.3 | 101.8 | 101.3 | 102.0 | **102.5** | 101.9 | 97.1 | 67.8 | 56.7 |
+| P4 entropy | 0.26 | 0.26 | 0.22 | 0.19 | 0.15 | 0.12 | 0.11 | 0.09 | 0.10 | 0.10 | 0.09 |
+
+- **Colony reward removed the collapse.** No slide, no deaths, and entropy falls steadily instead of rising.
+- **It also shows no clear improvement.** Validation wanders between 96.5% and 101.7% and ends where it started.
+- **The fair reference is about 100.4%, not 96.3%.** As entropy falls the brain becomes decisive again, and the
+  imitation brain is worth about 100.4% at the same entropy (T = 4, entropy 0.078). The rise from 96% towards 100% in
+  P3 and P4 is therefore mostly lost exploration being regained, not new learning.
+- **Measured against that reference,** P3's best (102.5%) is +2.1% and P4's best (101.7%) is +1.3%. Both are single
+  evaluations on 10 maps, within the ±3% per-map noise.
+
+**Conclusion of the pilot.**
+
+1. Per-ant reward learns selfish behaviour that collapses the colony.
+2. Colony reward is stable but, in 30 minutes (117 M transitions), shows no learning beyond the rules.
+3. A brain starting from scratch learns nothing.
+
+Whether colony reward improves with a longer budget is still open.
 
 ## Results files
 

@@ -1,0 +1,48 @@
+{
+  "arm": "imitation",
+  "start_digest": "34744c389229b3fe",
+  "temperature": 8.0,
+  "minutes": 30.0,
+  "episodes_per_update": 10,
+  "reward": "colony",
+  "threads": 4,
+  "ticks": 1200,
+  "valid_maps": [
+    311,
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    318,
+    319,
+    320
+  ],
+  "settings": {
+    "lr": 0.0001,
+    "gamma": 0.995,
+    "lam": 0.95,
+    "clip": 0.2,
+    "epochs": 4,
+    "minibatch": 4096,
+    "entropy_coef": 0.0,
+    "value_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "critic_hidden": [
+      64,
+      64
+    ],
+    "seed": 0,
+    "anneal": false,
+    "warmup_updates": 5
+  },
+  "rules_valid_mean": 1561.3,
+  "updates": 49,
+  "transitions": 117600000,
+  "start_valid": 1503.5,
+  "final_valid": 1506.4,
+  "best_valid": 1587.6,
+  "final_digest": "0feca45598ba32e1",
+  "wall_minutes": 30.711461611666405
+}
