@@ -24,6 +24,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
+from antkingdom.behavior.decision import Policy
 from antkingdom.config.models import SimulationConfig
 from antkingdom.core.engine import Simulation
 from antkingdom.evolution.genome import Genome, GenomeSpec
@@ -68,9 +69,15 @@ class Episode:
     state_hash: str
 
 
-def run_episode(cfg: SimulationConfig, ticks: int) -> Episode:
-    """Run one simulation for up to `ticks` ticks and measure it."""
-    sim = Simulation(cfg)
+def run_episode(cfg: SimulationConfig, ticks: int, policy: Policy | None = None) -> Episode:
+    """Run one simulation for up to `ticks` ticks and measure it.
+
+    Args:
+        cfg: the world and colony.
+        ticks: episode length.
+        policy: the workers' brain; None = the rule-based policy (Phase 4 passes a network).
+    """
+    sim = Simulation(cfg, policy=policy)
     half_of_food = sim.world.food_total() / 2
     half = math.nan
     for _ in range(ticks):

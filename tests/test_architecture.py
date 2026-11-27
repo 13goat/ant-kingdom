@@ -94,7 +94,7 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "persistence": {"core", "persistence"},
     "render": {"config", "world", "entities", "core", "eventlog", "persistence", "render"},
     # Phase 3: evolution drives the simulation from outside; nothing imports it back.
-    "evolution": {"config", "core", "metrics", "evolution"},
+    "evolution": {"config", "behavior", "core", "metrics", "evolution"},
     # Phase 4: the learned brain plugs into the engine as a policy. Nothing imports it
     # back except the top-level wiring (cli.py).
     "learning": {
