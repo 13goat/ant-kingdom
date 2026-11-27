@@ -211,8 +211,9 @@ class OptionSet:
                 return Option.TO_TIP
             if decision.memory_op is MemoryOp.SET:
                 return Option.TO_FOOD
-            if decision.goal == obs.home:
+            # By task, not by goal: a memory equal to home must still be TO_MEMORY.
+            if decision.task is Task.RETURNING and decision.goal == obs.home:
                 return Option.GO_HOME
-            if decision.goal == obs.memory:
+            if decision.task is Task.GOING_TO_FOOD and decision.goal == obs.memory:
                 return Option.TO_MEMORY
         raise ValueError(f"no option for decision {decision} (outside world E1?)")

@@ -12,6 +12,12 @@ products, and keeping that in NumPy means:
 
 Scores for illegal options are set to -inf before choosing, so a masked option
 can never be picked.
+
+The products use `np.einsum`, not `@`. With `@`, BLAS picks a different kernel
+for a different number of rows, so one ant's scores changed in the last bits with
+the number of ants alive (M4.1 review). `einsum` computes each row the same way
+whatever the batch: an ant's choice depends on its own observation only.
+Bit-exactness across different CPUs is still not promised (`tanh` and SIMD differ).
 """
 
 from __future__ import annotations
@@ -39,6 +45,9 @@ class Weights:
     biases: tuple[np.ndarray, ...]
 
     def __post_init__(self) -> None:
+        # Keep private read-only copies: a brain must not change after it is built.
+        object.__setattr__(self, "matrices", tuple(_frozen(m) for m in self.matrices))
+        object.__setattr__(self, "biases", tuple(_frozen(b) for b in self.biases))
         if len(self.matrices) != len(self.biases) or not self.matrices:
             raise ValueError("need one bias per matrix, and at least one layer")
         for i, (m, b) in enumerate(zip(self.matrices, self.biases, strict=True)):
@@ -46,6 +55,11 @@ class Weights:
                 raise ValueError(f"layer {i}: matrix {m.shape} does not fit bias {b.shape}")
             if i and m.shape[0] != self.matrices[i - 1].shape[1]:
                 raise ValueError(f"layer {i} input {m.shape[0]} != previous output")
+        for i, (m, b) in enumerate(zip(self.matrices, self.biases, strict=True)):
+            if m.dtype != np.float64 or b.dtype != np.float64:
+                raise ValueError(f"layer {i}: weights must be float64")
+            if not (np.isfinite(m).all() and np.isfinite(b).all()):
+                raise ValueError(f"layer {i}: weights must be finite (no NaN or inf)")
         if self.sizes[0] != N_FEATURES or self.sizes[-1] != N_OPTIONS:
             raise ValueError(
                 f"network must map {N_FEATURES} features to {N_OPTIONS} options, got {self.sizes}"
@@ -68,6 +82,12 @@ class Weights:
             h.update(np.ascontiguousarray(m, dtype=np.float64).tobytes())
             h.update(np.ascontiguousarray(b, dtype=np.float64).tobytes())
         return h.hexdigest()[:16]
+
+
+def _frozen(a: np.ndarray) -> np.ndarray:
+    copy = np.array(a, copy=True)
+    copy.flags.writeable = False
+    return copy
 
 
 def init_weights(hidden: tuple[int, ...] = (64, 64), seed: int = 0) -> Weights:
@@ -95,7 +115,7 @@ def scores(weights: Weights, features: np.ndarray) -> np.ndarray:
     x = features
     last = len(weights.matrices) - 1
     for i, (m, b) in enumerate(zip(weights.matrices, weights.biases, strict=True)):
-        x = x @ m + b
+        x = np.einsum("ni,io->no", x, m) + b
         if i < last:
             x = np.tanh(x)
     return x
@@ -147,12 +167,15 @@ def load_weights(path: str | Path) -> Weights:
         ValueError: if the file was made for another feature list or option set.
     """
     with np.load(Path(path), allow_pickle=False) as data:
-        meta = json.loads(str(data["metadata"]))
-        n = len(meta["sizes"]) - 1
-        weights = Weights(
-            tuple(np.array(data[f"W{i}"], dtype=np.float64) for i in range(n)),
-            tuple(np.array(data[f"b{i}"], dtype=np.float64) for i in range(n)),
-        )
+        try:
+            meta = json.loads(str(data["metadata"]))
+            n = len(meta["sizes"]) - 1
+            weights = Weights(
+                tuple(np.array(data[f"W{i}"], dtype=np.float64) for i in range(n)),
+                tuple(np.array(data[f"b{i}"], dtype=np.float64) for i in range(n)),
+            )
+        except (KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"{path}: not a brain file ({exc})") from exc
     expected = json.loads(_metadata(weights.sizes))
     if meta != expected:
         diff = sorted(k for k in expected if meta.get(k) != expected[k])

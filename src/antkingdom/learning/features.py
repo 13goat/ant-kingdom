@@ -32,7 +32,7 @@ FEATURE_NAMES: tuple[str, ...] = (
     "health",  # health / health_max
     "load",  # carrying / capacity
     "at_nest",
-    "food_here",  # food on this cell (0/1)
+    "food_here",  # food on this cell, as a share of the carrying capacity (capped at 1)
     "task_exploring",  # the task the ant is in (its last choice), one-hot
     "task_going_to_food",
     "task_returning",
@@ -49,7 +49,7 @@ FEATURE_NAMES: tuple[str, ...] = (
     "home_dx",  # / world width
     "home_dy",  # / world height
     "home_dist",  # Manhattan / (width + height)
-    "energy_spare",  # (steps the energy allows - steps home) / (width + height), clipped
+    "energy_spare",  # (steps the energy allows - steps home) / steps of a full tank
     "trail_here",  # tanh(trail / deposit)
     "trail_rises",  # a neighbour's trail is stronger (the ant could follow it)
     "has_tip",  # another ant announced food the rules would heed
@@ -106,7 +106,7 @@ class FeatureEncoder:
         f[1] = obs.health_ratio
         f[2] = obs.carrying / self._capacity
         f[3] = 1.0 if obs.at_nest else 0.0
-        f[4] = 1.0 if obs.food_here > 0 else 0.0
+        f[4] = min(1.0, obs.food_here / self._capacity)
         slot = _TASK_SLOT.get(obs.task)
         if slot is not None:
             f[slot] = 1.0
@@ -129,7 +129,7 @@ class FeatureEncoder:
         f[19] = hdy / h
         f[20] = home_steps / span
         spare = obs.energy_ratio * self._steps_per_energy - home_steps
-        f[21] = min(1.0, max(-1.0, spare / span))
+        f[21] = min(1.0, max(-1.0, spare / self._steps_per_energy))
         if obs.trail_here is not None:
             f[22] = math.tanh(obs.trail_here / self._deposit)
         f[23] = 1.0 if obs.trail_step is not None else 0.0

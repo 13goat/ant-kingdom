@@ -120,6 +120,78 @@ def test_rules_through_options_reproduce_the_baseline_at_full_size(path: str) ->
     assert routed.colony.collected_total == plain.colony.collected_total > 0
 
 
+def _physical_state(sim: Simulation) -> tuple:
+    """Everything that decides the future except each ant's task label."""
+    ants = tuple(
+        (a.id, a.x, a.y, a.energy, a.health, a.carrying, a.memory, a.alive, a.trail_cooldown)
+        for a in sim.colony.workers
+    )
+    world = sim.world
+    return (
+        ants,
+        sim.colony.collected_total,
+        world.food.tobytes(),
+        world.trail.tobytes(),
+        sim.rng.get_state()["state"]["state"],
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "overrides"),
+    [
+        ("configs/evolved.toml", {}),
+        ("configs/default.toml", {"colony": {"pathfinding": "greedy"}}),
+        ("configs/evolved.toml", {"colony": {"carry_capacity": 3}}),
+    ],
+)
+def test_rules_through_options_match_the_rules_at_every_tick(path: str, overrides: dict) -> None:
+    """Review M1: the final hash is not enough. Every tick, the physical state is
+    identical; the only difference allowed is the task label of an ant that just
+    deposited with low energy (RESTING under the rules, EXPLORING via options),
+    and it heals on the next tick."""
+    cfg = load_config(path)
+    data = cfg.model_dump()
+    for section, values in overrides.items():
+        data[section].update(values)
+    cfg = type(cfg).model_validate(data)
+    cfg = cfg.model_copy(update={"seed": 7})
+    plain, routed = Simulation(cfg), Simulation(cfg, policy=RulesThroughOptions(cfg))
+    labels_differ = 0
+    for _ in range(1200):
+        plain.step()
+        routed.step()
+        assert _physical_state(routed) == _physical_state(plain), plain.tick
+        for a, b in zip(plain.colony.workers, routed.colony.workers, strict=True):
+            if a.task is not b.task:
+                labels_differ += 1
+                assert (a.task, b.task) == (Task.RESTING, Task.EXPLORING), plain.tick
+    assert routed.state_hash() == plain.state_hash()
+    assert labels_differ > 0  # the known difference really is exercised
+
+
+def test_label_uses_the_task_when_memory_equals_home() -> None:
+    """Review L1: rule 9 towards a memory on the home cell is TO_MEMORY, not GO_HOME."""
+    cfg = _small()
+    obs = next(o for o in _observations(cfg) if not o.at_nest and o.carrying == 0)
+    obs = replace(obs, memory=obs.home, visible_food=None, inbox=())
+    rule = Decision(Action.MOVE_TO, Task.GOING_TO_FOOD, goal=obs.home)
+    assert OptionSet.label(obs, rule) is Option.TO_MEMORY
+    home = Decision(Action.MOVE_TO, Task.RETURNING, goal=obs.home)
+    assert OptionSet.label(obs, home) is Option.GO_HOME
+
+
+def test_tip_mask_follows_the_heeded_tip_and_collect_respects_capacity() -> None:
+    cfg = _small(colony={"carry_capacity": 3})
+    options = OptionSet(cfg)
+    seen = _observations(cfg, 600)
+    assert any(o.inbox for o in seen)
+    for obs in seen:
+        legal = options.legal(obs)
+        assert legal[Option.TO_TIP] == (options.tip(obs) is not None)
+        assert legal[Option.COLLECT] == (obs.food_here > 0 and obs.carrying < 3)
+    assert any(options.legal(o)[Option.TO_TIP] for o in seen)
+
+
 def test_explore_and_rest_are_the_only_options_at_rest_on_the_nest() -> None:
     cfg = _small()
     options = OptionSet(cfg)
@@ -262,6 +334,35 @@ def test_greedy_choice_never_picks_an_illegal_option() -> None:
     assert legal[np.arange(500), chosen].all()
 
 
+def test_a_row_scores_the_same_in_any_batch() -> None:
+    """Review M2: an ant's scores must not depend on how many ants are alive."""
+    w = init_weights(seed=13)
+    x = np.random.default_rng(1).uniform(-1, 1, (200, N_FEATURES))
+    full = scores(w, x)
+    assert np.array_equal(full, np.concatenate([scores(w, x[i : i + 1]) for i in range(200)]))
+    assert np.array_equal(full, np.concatenate([scores(w, x[:37]), scores(w, x[37:])]))
+
+
+def test_weights_are_frozen_copies_and_must_be_finite() -> None:
+    w = init_weights(hidden=(8,), seed=14)
+    source = np.array(w.matrices[0])
+    built = Weights((source, w.matrices[1]), w.biases)
+    source[0, 0] = 99.0
+    assert built.matrices[0][0, 0] != 99.0
+    with pytest.raises(ValueError, match="read-only"):
+        built.matrices[0][0, 0] = 1.0
+    bad = np.array(w.matrices[0])
+    bad[0, 0] = np.nan
+    with pytest.raises(ValueError, match="finite"):
+        Weights((bad, w.matrices[1]), w.biases)
+
+
+def test_loading_a_file_that_is_not_a_brain_is_a_value_error(tmp_path: Path) -> None:
+    np.savez(tmp_path / "x.npz", a=np.zeros(3))
+    with pytest.raises(ValueError, match="not a brain"):
+        load_weights(tmp_path / "x.npz")
+
+
 def test_weights_round_trip_through_a_file_exactly(tmp_path: Path) -> None:
     w = init_weights(hidden=(16,), seed=4)
     digest = save_weights(w, tmp_path / "brain.npz")
@@ -331,6 +432,18 @@ def test_network_runs_are_reproducible_and_explaining_changes_nothing() -> None:
     assert a.state_hash() == b.state_hash()
     explained = [e for e in events.events if e[1] == "DECISION"]
     assert explained and explained[0][2]["reasons"][0].startswith("network scores")
+
+
+def test_the_logged_decision_is_the_applied_one() -> None:
+    """The explained ant's log entry comes from a separate one-row pass; it must name
+    exactly the decision the batch applied (review M2a)."""
+    cfg = _small()
+    policy = NetworkPolicy(cfg, init_weights(seed=15))
+    seen = _observations(cfg, 300)
+    batch = policy.decide_batch(seen)
+    for obs, applied in zip(seen, batch, strict=True):
+        logged = policy.decide(obs, explain=True)
+        assert replace(logged, reasons=()) == applied
 
 
 def test_different_weights_behave_differently() -> None:

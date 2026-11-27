@@ -9,7 +9,8 @@
 baseline ที่ต้องเทียบ = `configs/evolved.toml` · seed: ฝึก 211–300, ตรวจ 311–400, ทดสอบ 431–500
 
 **M4.1 ✅** ([ADR 0025](../decisions/0025-learned-brain-interface.md)): 9 options + mask, 28 features, MLP ใน NumPy (PyTorch ใช้ฝึกเท่านั้น) ·
-กฎที่ส่งผ่าน options ให้ผลเท่ารันด้วยกฎทุก bit · engine ห้าม REST/DEPOSIT นอกรัง · 397 tests
+กฎที่ส่งผ่าน options ให้การตัดสินใจและสถานะทางกายภาพเท่ากฎทุก tick (ต่างแค่ป้าย task 1 tick หลังส่งอาหารตอนพลังงานต่ำ) · engine ห้าม REST/DEPOSIT นอกรัง ·
+review อิสระ: PASS WITH NOTES แก้ครบ · 406 tests
 
 **ขั้นถัดไป = M4.2** (รอเจ้าของสั่งเริ่ม): บันไดตรวจสอบ — มด 1 ตัวในโลกเล็ก + เลียนแบบกฎ · เลือกอัลกอริทึมและ reward (ADR 0026)
 ยังไม่ได้ทำ: คำสั่ง CLI สำหรับดูสมองที่ฝึกแล้วใน viewer (`--brain`) — ทำใน M4.3 เมื่อมีสมองที่ฝึกแล้ว
@@ -51,7 +52,7 @@ baseline ที่ต้องเทียบ = `configs/evolved.toml` · seed: 
 | M3.2 ตัวประเมิน fitness + pilot ความยาว episode | ✅ | 343 | `6bb561f` |
 | M3.3 วงวิวัฒนาการ + random search + learning curve | ✅ | 353 | `14a0944` + รันพัฒนา |
 | M3.4 การทดลองประกาศล่วงหน้า (10 การค้นหา), review 3 รอบ, ตรวจรับ, release | ✅ | 357 | tag `v1.4.0` |
-| M4.1 ส่วนต่อประสานสมองที่เรียนรู้: options, features, NumPy MLP, PyTorch optional, engine hook | ✅ | 397 | ADR 0025 |
+| M4.1 ส่วนต่อประสานสมองที่เรียนรู้: options, features, NumPy MLP, PyTorch optional, engine hook, review | ✅ | 406 | ADR 0025 |
 
 ## ผลการตรวจ
 

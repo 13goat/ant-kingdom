@@ -56,8 +56,8 @@ def from_weights(weights: Weights) -> TorchMLP:
     model = TorchMLP(weights.sizes)
     with torch.no_grad():
         for layer, m, b in zip(model.layers, weights.matrices, weights.biases, strict=True):
-            layer.weight.copy_(torch.from_numpy(np.ascontiguousarray(m.T)))
-            layer.bias.copy_(torch.from_numpy(b))
+            layer.weight.copy_(torch.from_numpy(np.array(m.T)))
+            layer.bias.copy_(torch.from_numpy(np.array(b)))
     return model
 
 

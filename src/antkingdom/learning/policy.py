@@ -85,5 +85,7 @@ class RulesThroughOptions:
         return self.options.label(obs, self.rules.decide(obs))
 
     def decide(self, obs: Observation, explain: bool = False) -> Decision:
-        """The rules' choice, rebuilt from its option."""
-        return self.options.compile(obs, self.choose(obs))
+        """The rules' choice, rebuilt from its option (with the rules' reasons if asked)."""
+        rule = self.rules.decide(obs, explain)
+        rebuilt = self.options.compile(obs, self.options.label(obs, rule))
+        return replace(rebuilt, reasons=rule.reasons) if explain else rebuilt

@@ -156,9 +156,6 @@ class Simulation:
         self.policy: Policy = policy or RuleBasedPolicy(
             cfg.colony, cfg.pheromone, cfg.roles, cfg.danger
         )
-        # A policy may decide for the whole colony at once (Phase 4: one forward pass
-        # of a network per tick). It must give the same decisions as `decide`.
-        self._decide_batch = getattr(self.policy, "decide_batch", None)
         self.navigator = Navigator(self.world, cfg.colony)
         self._reachable_cells = max(
             1, int(self.world.reachable_from(*self.world.nest_position).sum())
@@ -301,8 +298,11 @@ class Simulation:
 
     def _decide(self, observed: list[tuple[Ant, Observation]]) -> list[tuple[Ant, Decision]]:
         """Phase 2: the policy chooses. Explained ants also get a log entry."""
-        if self._decide_batch is not None:
-            batch = self._decide_batch([obs for _, obs in observed])
+        # A policy may decide for the whole colony at once (Phase 4: one forward pass
+        # of a network per tick). It must give the same decisions as `decide`.
+        decide_batch = getattr(self.policy, "decide_batch", None)
+        if decide_batch is not None:
+            batch = decide_batch([obs for _, obs in observed])
             decided = [(ant, d) for (ant, _), d in zip(observed, batch, strict=True)]
             # Explained ants are decided again, with reasons. A pure policy gives the
             # same choice both ways, so watching an ant does not change the run.
