@@ -150,9 +150,19 @@ def start_brain() -> Weights:
     return with_temperature(w, TEMPERATURE)
 
 
+def ppo_settings(seed: int) -> Any:
+    """The locked PPO settings for one training seed."""
+    from antkingdom.learning.torch_ppo import PPOSettings
+
+    return PPOSettings(lr=LR, gamma=GAMMA, entropy_coef=ENTROPY, seed=seed, warmup_updates=WARMUP)
+
+
 def stamp() -> dict[str, Any]:
     """Everything a saved training run depends on. A saved run with another stamp is refused."""
     import torch
+
+    ppo = ppo_settings(0).to_dict()
+    ppo.pop("seed")
 
     return {
         "version": __version__,
@@ -160,7 +170,7 @@ def stamp() -> dict[str, Any]:
         "imitation": IMITATION_DIGEST,
         "temperature": TEMPERATURE,
         "reward": REWARD,
-        "ppo": [LR, GAMMA, ENTROPY, WARMUP],
+        "ppo": ppo,  # every PPO setting except the seed (gate review M3)
         "episodes_per_update": EPISODES_PER_UPDATE,
         "updates": UPDATES,
         "checkpoints": CHECKPOINTS,
@@ -177,14 +187,12 @@ def stamp() -> dict[str, Any]:
 def train_seed(seed: int, pool: Pool) -> dict[str, Any]:
     """One training run; returns its record (checkpoint digests and curve)."""
     from antkingdom.learning.torch_net import make_deterministic
-    from antkingdom.learning.torch_ppo import PPOSettings, PPOTrainer
+    from antkingdom.learning.torch_ppo import PPOTrainer
 
     folder = OUT / "training" / f"seed{seed}"
     folder.mkdir(parents=True, exist_ok=True)
     make_deterministic(seed, THREADS)
-    settings = PPOSettings(
-        lr=LR, gamma=GAMMA, entropy_coef=ENTROPY, seed=seed, warmup_updates=WARMUP
-    )
+    settings = ppo_settings(seed)
     trainer = PPOTrainer(start_brain(), settings)
     cfg = load(CONFIG)
     k = EPISODES_PER_UPDATE
@@ -203,7 +211,14 @@ def train_seed(seed: int, pool: Pool) -> dict[str, Any]:
         )
         if update in CHECKPOINTS:
             checkpoints[update] = save_weights(trainer.weights(), folder / f"u{update:03d}.npz")
-    return {"stamp": stamp(), "seed": seed, "checkpoints": checkpoints, "curve": curve}
+    return {
+        "stamp": stamp(),
+        "seed": seed,
+        "settings": settings.to_dict(),
+        "commit": git_commit(),
+        "checkpoints": checkpoints,
+        "curve": curve,
+    }
 
 
 def stage_train(pool: Pool) -> dict[int, dict[str, Any]]:
@@ -241,7 +256,7 @@ def stage_select(trained: dict[int, dict[str, Any]], pool: Pool) -> dict[str, An
     cfg = load(CONFIG)
     rules = float(np.mean([e.food_collected for e in pool.episodes(cfg, None, SELECT_MAPS, TICKS)]))
     log(f"selection maps {SELECT_MAPS[0]}-{SELECT_MAPS[-1]}: evolved rules {rules:.1f}")
-    chosen: dict[str, Any] = {"rules_on_select_maps": rules, "seeds": {}}
+    chosen: dict[str, Any] = {"commit": git_commit(), "rules_on_select_maps": rules, "seeds": {}}
     for seed in TRAINING_SEEDS:
         scores = {}
         for update in CHECKPOINTS:
@@ -291,6 +306,16 @@ def stage_test(selection: dict[str, Any], pool: Pool) -> list[dict[str, Any]]:
             f"{sentinel} or runs.csv exists: the test stage runs once only (ADR 0028). "
             "Use --from-csv to re-analyse; a crashed test stage is a deviation to record."
         )
+    # Training, selection and test must all come from one commit (gate review M3).
+    commit = git_commit()
+    used = {selection["commit"]}
+    for seed in TRAINING_SEEDS:
+        done = OUT / "training" / f"seed{seed}" / "done.json"
+        used.add(json.loads(done.read_text(encoding="utf-8"))["commit"])
+    if used != {commit}:
+        raise SystemExit(
+            f"training/selection ran at {sorted(used)}, the test would run at {commit}"
+        )
     cfg, hand = load(CONFIG), load(HAND)
     brains: dict[str, Weights] = {}
     for seed in TRAINING_SEEDS:
@@ -300,13 +325,13 @@ def stage_test(selection: dict[str, Any], pool: Pool) -> list[dict[str, Any]]:
             raise SystemExit(f"seed {seed}: selected checkpoint digest changed")
         brains[f"rl_{seed}"] = w
     imitation = load_weights(IMITATION)
-    long_brain = max(
-        brains,
-        key=lambda b: (
-            selection["seeds"][b[3:]]["scores"][str(selection["seeds"][b[3:]]["chosen_update"])],
-            b,
-        ),
-    )
+
+    def selected_score(seed: int) -> float:
+        info = selection["seeds"][str(seed)]
+        return info["scores"][str(info["chosen_update"])]
+
+    # The long look: the best selection score; ties -> the lowest training seed.
+    long_brain = f"rl_{max(TRAINING_SEEDS, key=lambda s: (selected_score(s), -s))}"
     write_atomic(
         sentinel,
         json.dumps(
@@ -321,31 +346,44 @@ def stage_test(selection: dict[str, Any], pool: Pool) -> list[dict[str, Any]]:
         + "\n",
     )
     rows: list[dict[str, Any]] = []
+    partial = OUT / "runs.partial.csv"  # every batch is kept as it finishes (gate review M2)
+    with partial.open("w", newline="", encoding="utf-8") as fh:
+        csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n").writeheader()
+
+    def add(new: list[dict[str, Any]]) -> None:
+        rows.extend(new)
+        with partial.open("a", newline="", encoding="utf-8") as fh:
+            csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n").writerows(new)
+
     log(f"training maps {TRAIN_EVAL_MAPS[0]}-{TRAIN_EVAL_MAPS[-1]}: brains and evolved rules (H15)")
-    rows += rows_for("evolved", "train", TICKS, pool.episodes(cfg, None, TRAIN_EVAL_MAPS, TICKS))
+    add(rows_for("evolved", "train", TICKS, pool.episodes(cfg, None, TRAIN_EVAL_MAPS, TICKS)))
     for name, w in brains.items():
-        rows += rows_for(name, "train", TICKS, pool.episodes(cfg, w, TRAIN_EVAL_MAPS, TICKS))
+        add(rows_for(name, "train", TICKS, pool.episodes(cfg, w, TRAIN_EVAL_MAPS, TICKS)))
 
     pool.unlock_test = True
     log(f"TEST maps {TEST_MAPS[0]}-{TEST_MAPS[-1]}: unlocked")
-    rows += rows_for("evolved", "test", TICKS, pool.episodes(cfg, None, TEST_MAPS, TICKS))
-    rows += rows_for("hand", "test", TICKS, pool.episodes(hand, None, TEST_MAPS, TICKS))
-    rows += rows_for("imitation", "test", TICKS, pool.episodes(cfg, imitation, TEST_MAPS, TICKS))
+    add(rows_for("evolved", "test", TICKS, pool.episodes(cfg, None, TEST_MAPS, TICKS)))
+    add(rows_for("hand", "test", TICKS, pool.episodes(hand, None, TEST_MAPS, TICKS)))
+    add(rows_for("imitation", "test", TICKS, pool.episodes(cfg, imitation, TEST_MAPS, TICKS)))
     for name, w in brains.items():
-        rows += rows_for(name, "test", TICKS, pool.episodes(cfg, w, TEST_MAPS, TICKS))
+        add(rows_for(name, "test", TICKS, pool.episodes(cfg, w, TEST_MAPS, TICKS)))
         log(f"TEST {name}: mean food {np.mean([r['food'] for r in rows[-len(TEST_MAPS) :]]):.1f}")
     log(
         f"TEST long look: {long_brain} and evolved rules, {LONG_TICKS:,} ticks "
         f"on {LONG_MAPS[0]}-{LONG_MAPS[-1]}"
     )
-    rows += rows_for(
-        "evolved", "test_long", LONG_TICKS, pool.episodes(cfg, None, LONG_MAPS, LONG_TICKS)
+    add(
+        rows_for(
+            "evolved", "test_long", LONG_TICKS, pool.episodes(cfg, None, LONG_MAPS, LONG_TICKS)
+        )
     )
-    rows += rows_for(
-        long_brain,
-        "test_long",
-        LONG_TICKS,
-        pool.episodes(cfg, brains[long_brain], LONG_MAPS, LONG_TICKS),
+    add(
+        rows_for(
+            long_brain,
+            "test_long",
+            LONG_TICKS,
+            pool.episodes(cfg, brains[long_brain], LONG_MAPS, LONG_TICKS),
+        )
     )
     pool.unlock_test = False
     tmp = OUT / "runs.csv.tmp"
@@ -399,7 +437,9 @@ def analyse(rows: list[dict[str, Any]], selection: dict[str, Any]) -> str:
     h13_map = paired(rl_test_by_map, evolved_test)
     h13 = both(h13_seed, h13_map)
     margin = EQUIVALENCE_MARGIN * mean("evolved", "test")
-    eq = equivalence(rl_test_by_map, evolved_test, margin)
+    eq = equivalence(rl_test_by_map, evolved_test, margin)  # by map (n = 30)
+    eq_seed = equivalence(rl_means, [mean("evolved", "test")] * len(rl), margin)  # by seed (n = 5)
+    equivalent = eq.equivalent and eq_seed.equivalent
     h14_seed = paired(rl_means, [mean("hand", "test")] * len(rl))
     h14_map = paired(rl_test_by_map, hand_test)
     h14_raw = both(h14_seed, h14_map)
@@ -427,7 +467,7 @@ def analyse(rows: list[dict[str, Any]], selection: dict[str, Any]) -> str:
         f"Test stage started {started.get('started', '?')} "
         f"at commit `{started.get('commit', '?')}`.",
         "",
-        "## Selected brains (validation maps 331-350)",
+        "## Selected brains (validation maps 331-350; optimistic: the best of 8 checkpoints)",
         "",
         "| Training seed | Chosen update | Food on selection maps | % of rules |",
         "|---|---:|---:|---:|",
@@ -461,9 +501,12 @@ def analyse(rows: list[dict[str, Any]], selection: dict[str, Any]) -> str:
         f"| H15 lead larger on training maps | — | Welch: {h15.mean_diff:+.1f}, "
         f"t = {h15.t:.2f}, df {h15.df:.1f} | **{h15.verdict('higher')}** |",
         "",
-        f"Equivalence (secondary, by map): mean lead {eq.mean_diff:+.1f}, "
-        f"90% CI [{eq.low:+.1f}, {eq.high:+.1f}], margin ±{margin:.1f} (3% of the evolved rules) "
-        f"-> **{'equivalent within ±3%' if eq.equivalent else 'not shown equivalent'}**",
+        f"Equivalence (secondary; both TOSTs must pass): margin ±{margin:.1f} "
+        f"(3% of the evolved rules). By map: 90% CI [{eq.low:+.1f}, {eq.high:+.1f}] "
+        f"({'inside' if eq.equivalent else 'not inside'}). By training seed: 90% CI "
+        f"[{eq_seed.low:+.1f}, {eq_seed.high:+.1f}] "
+        f"({'inside' if eq_seed.equivalent else 'not inside'}) "
+        f"-> **{'equivalent within ±3%' if equivalent else 'not shown equivalent'}**",
         "",
         f"Imitation brain vs evolved rules (secondary): {cell(imit)}",
         "",

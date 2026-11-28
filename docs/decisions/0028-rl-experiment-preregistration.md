@@ -1,7 +1,8 @@
 # 0028 — Pre-registration of the Phase 4 experiment (v1.5.0)
 
-- **Status:** draft for the gate review (2026-11-28). It becomes binding when committed **before any training with
-  seeds 1–5, before any run on maps 331–350, and before any run on a test map (431+)**.
+- **Status:** decided — committed after the gate review (PASS WITH NOTES, all required changes made, section "Gate
+  review") and **before any training with seeds 1–5, before any run on maps 331–350, and before any run on a test map
+  (431+)**.
 - **Size:** big (experiment design). The owner chose option A after the M4.3 pilot (ADR 0027): a small pre-registered
   experiment, so that "RL is no better than the rules" — or the opposite — rests on test maps and several training
   seeds rather than on a pilot. The details below are my choices within A.
@@ -38,11 +39,16 @@ In world E1, does a worker brain trained with PPO collect a different amount of 
 | Brains on the test maps | the 5 selected RL brains; the evolved rules; the hand-set rules (`configs/default.toml`); the imitation brain (T = 1, secondary) |
 | Evaluation | every brain samples with `eval_sample_seed(map)` (ADR 0025 rev 2); the rules are deterministic apart from the engine's random walk |
 | Training maps for H15 | 211–240: the 5 RL brains and the evolved rules |
-| Long look | 10,000 ticks on test maps 431–440: the RL brain with the best selection score, and the evolved rules |
+| Long look | 10,000 ticks on test maps 431–440: the RL brain with the best selection score (ties → the lowest training seed), and the evolved rules |
 
 Why 45 updates: in the pilot, the colony-reward run's best checkpoints appeared between updates 30 and 40, and its
 decline began after update 50. Selecting checkpoints on validation maps is the safeguard against a run that
 collapses earlier.
+
+**Disclosed: these settings were tuned in the pilot.** Colony reward, lr 1e-4, entropy 0, warm-up 5, T = 8 and the
+45-update horizon were all chosen after pilot runs P1–P5 (training seed 0; maps 211–330). None of those seeds or
+validation maps is used here, so nothing leaks into the test. But the conclusion is about *this* tuned setup, not
+about PPO in general.
 
 ## Hypotheses and decision rule
 
@@ -63,18 +69,50 @@ Rules (`antkingdom.stats`, the project's t table, which rounds df down and so is
 - **H14:** *supported* only if both tests are significant in the expected direction (higher); *contradicted* only if
   both are significant the other way; otherwise *inconclusive*.
 - **H15:** *supported* / *contradicted* / *inconclusive* by the Welch test alone (expected: higher on training maps).
-- **Equivalence (secondary, pre-registered):** paired TOST by map. The brains are "equivalent to the evolved rules
-  within ±3%" if the 90% confidence interval of the mean lead lies entirely inside ±3% of the evolved rules' mean on
-  the test maps (`antkingdom.stats.equivalence`). The margin is the per-map noise seen in M4.2 and M4.3.
+- **Equivalence (secondary, pre-registered):** two paired TOSTs (`antkingdom.stats.equivalence`), and **both** must
+  pass, as for H13:
+  - by map (n = 30): the 90% confidence interval of the mean lead (the mean of the 5 brains on the map, minus the
+    rules);
+  - by training seed (n = 5): the 90% confidence interval of the 5 test scores minus the rules' test score.
+
+  The margin is ±3% of the evolved rules' mean on the test maps. It is the smallest difference that would matter,
+  chosen before running. (It is not the noise: one brain's per-map lead varies by about 5%.) The gate review showed
+  that the by-map test alone ignores the variation between training seeds and would call "equivalent" too often.
 - **Secondary, no verdict:** the imitation brain against the evolved rules (expected: no difference); deaths; the
   long look; the chosen checkpoints.
 - "No detectable difference" is not "the same". Only the equivalence test can support that reading.
 
+### Error rates of these rules (gate review simulation, 40,000 draws per cell)
+
+Model: on map *m*, brain *s* minus the rules = δ + a_s + c_m + e_sm.
+- c_m is the map effect shared by all brains (SD ≈ 60 food) and e_sm the episode noise (SD ≈ 53). Both are estimated
+  from the pilot's best checkpoints on maps 311–330.
+- a_s is the training-seed effect. Its SD (σ_a) is unknown, because the pilot had one seed. The pilot's
+  checkpoint-to-checkpoint scatter suggests 10–20; a seed that collapses early would make it larger.
+
+| Rule | False "different" when δ = 0 | Power for a true ±3% |
+|---|---|---|
+| H13 (both tests, same direction) | 4.0–7.7% at every σ_a | 95–99.6% (σ_a ≤ 10) · 82–87% (20) · ~65% (30) · ~35% (50) |
+| H14 (both tests, higher) | 1.9–4.0% | as above, one direction |
+| *by-seed test alone (not used)* | 37–76% | — |
+| *by-map test alone (not used)* | 11–52% once σ_a ≥ 20 | — |
+
+| Equivalence rule | False "equivalent" when the truth is ±3% | "Equivalent" when δ = 0 |
+|---|---|---|
+| by map only (the draft; not used) | 5% (σ_a = 0) up to 18–26% (σ_a = 50) | high |
+| **by map + by seed (used)** | **≤ 7.3%** | lower; falls as σ_a grows |
+
+So "no detectable difference" may come from scatter between training seeds as well as from a true null. The
+equivalence rule guards against reading it as "the same".
+
 ## What runs, once
 
 1. `uv run python scripts/experiment_rl.py` from a clean working tree at the pre-registration commit. It trains
-   (resumable per seed), selects, then writes `test_stage_started.json` **before** unlocking the test maps. A second
-   attempt at the test stage is refused.
+   (resumable per seed), selects, then writes `test_stage_started.json` **before** unlocking the test maps.
+   - A second attempt at the test stage is refused.
+   - Every test batch is appended to `runs.partial.csv` as it finishes, so a crash still leaves data to report.
+   - Training (`done.json`) and selection (`selection.json`) record their commit and full PPO settings. The test stage
+     refuses to run if they differ from its own commit.
 2. **Deviations** (a crash, sleep, anything unplanned) are recorded, not retried silently. The PC is kept awake from
    the start.
 3. Results: `runs/rl_experiment/` (`training/seed*/`, `selection.json`, `runs.csv`, `summary.md`), copied to
@@ -83,6 +121,30 @@ Rules (`antkingdom.stats`, the project's t table, which rounds df down and so is
 
 Expected cost: 5 × 45 updates × about 38 s ≈ 2.4 h of training; selection about 8 min; test stage about 5 min.
 
-## Gate review
+## Gate review (2026-11-28): PASS WITH NOTES
 
-(to be filled in: an independent review of this design and of the script before the pre-registration commit)
+An independent reviewer (fresh context; no run on seeds 1–5, maps 331–350 or 431+) simulated the rules and checked
+the script.
+
+- **High — fixed.** The draft's equivalence test (by map only) ignored training-seed variance. With the truth at ±3%,
+  it would have called the brains "equivalent" up to 26% of the time. Now both a by-map and a by-seed TOST must pass
+  (≤ 7.3%).
+- **Medium — fixed, and stated.**
+  - The H13/H14 rule's error rates and power are now stated above (they are sound: 4.0–7.7% false positives).
+  - Test rows are now saved as they finish.
+  - The commit and full PPO settings are recorded at every stage, and a test stage at another commit is refused.
+- **Low — fixed.**
+  - The long-look tie-break is stated.
+  - The margin's rationale is corrected.
+  - The pilot-tuned settings are disclosed.
+  - The selection scores are labelled as optimistic (best of 8).
+- **Verified:**
+  - constants equal this ADR;
+  - selection ties go to the earlier update;
+  - `default.toml` differs from `evolved.toml` only in the four genes;
+  - the experiment's training loop reproduces the pilot's (8 updates replayed with the pilot's seed 0: training food,
+    entropy and KL equal P4's log exactly);
+  - no path touches a test map before the sentinel;
+  - resuming verifies stamps and digests;
+  - the analysis pairs the right numbers;
+  - smoke mode, re-analysis and the run-once refusal all work.
