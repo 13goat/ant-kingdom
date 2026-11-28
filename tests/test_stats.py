@@ -85,3 +85,28 @@ def test_welch_verdicts_and_edges() -> None:
     assert welch([6, 6], [5, 5]).t == math.inf
     with pytest.raises(ValueError, match="at least 2"):
         welch([1], [1, 2])
+
+
+def test_equivalence_matches_a_hand_computation() -> None:
+    from antkingdom.stats import equivalence
+
+    treatment = [10.0, 12.0, 11.0, 9.0, 13.0]
+    control = [10.0, 10.0, 10.0, 10.0, 10.0]
+    # diffs 0, 2, 1, -1, 3: mean 1.0, sd 1.5811, n 5, one-sided t(4) = 2.132
+    r = equivalence(treatment, control, margin=3.0)
+    half = 2.132 * 1.5811388300841898 / math.sqrt(5)
+    assert r.mean_diff == pytest.approx(1.0)
+    assert r.low == pytest.approx(1.0 - half) and r.high == pytest.approx(1.0 + half)
+    assert r.equivalent  # (-0.51, 2.51) inside (-3, 3)
+    assert not equivalence(treatment, control, margin=2.0).equivalent  # 2.51 > 2
+
+
+def test_equivalence_edges() -> None:
+    from antkingdom.stats import equivalence, t_critical_one_sided
+
+    assert t_critical_one_sided(29) == 1.708  # df rounded down to the table's 25: stricter
+    with pytest.raises(ValueError):
+        equivalence([1.0], [1.0, 2.0], 1.0)
+    with pytest.raises(ValueError):
+        equivalence([1.0, 2.0], [1.0, 2.0], 0.0)
+    assert not equivalence([1.0], [1.0], 1.0).equivalent  # too few pairs

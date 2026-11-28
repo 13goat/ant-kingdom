@@ -33,6 +33,26 @@ T_CRIT_05 = {
 }
 
 
+# One-sided 5% critical values (= two-sided 10%), for equivalence tests (TOST).
+T_CRIT_ONE_SIDED_05 = {
+    1: 6.314,
+    2: 2.920,
+    3: 2.353,
+    4: 2.132,
+    5: 2.015,
+    6: 1.943,
+    7: 1.895,
+    8: 1.860,
+    9: 1.833,
+    10: 1.812,
+    12: 1.782,
+    15: 1.753,
+    20: 1.725,
+    25: 1.708,
+    30: 1.697,
+}
+
+
 def t_critical(df: int) -> float:
     """5% two-sided critical t. Between table rows, the lower df is used (stricter)."""
     if df < 1:
@@ -159,3 +179,53 @@ def welch(a: Sequence[float], b: Sequence[float]) -> WelchResult:
         t = diff / math.sqrt(va + vb)
         df = (va + vb) ** 2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
     return WelchResult(len(a), len(b), diff, t, df, abs(t) > t_critical(math.floor(df)))
+
+
+def t_critical_one_sided(df: int) -> float:
+    """5% one-sided critical t. Between table rows, the lower df is used (stricter)."""
+    if df < 1:
+        raise ValueError(f"degrees of freedom must be >= 1, got {df}")
+    return T_CRIT_ONE_SIDED_05[max(k for k in T_CRIT_ONE_SIDED_05 if k <= df)]
+
+
+@dataclass(frozen=True)
+class EquivalenceResult:
+    """Two one-sided tests (TOST): is the mean difference inside (-margin, +margin)?"""
+
+    n: int
+    mean_diff: float
+    low: float  # 90% confidence interval of the mean difference
+    high: float
+    margin: float
+    equivalent: bool  # the whole 90% interval lies inside (-margin, +margin)
+
+
+def equivalence(
+    treatment: Sequence[float], control: Sequence[float], margin: float
+) -> EquivalenceResult:
+    """Paired equivalence test at 5% (TOST), matched by position.
+
+    "Equivalent" means both one-sided tests reject a difference of `margin` or more,
+    which is the same as the 90% confidence interval of the mean paired difference
+    lying entirely inside (-margin, +margin). A non-significant paired test is *not*
+    evidence of no difference; this is.
+
+    Raises:
+        ValueError: if the sequences differ in length, or margin <= 0.
+    """
+    if len(treatment) != len(control):
+        raise ValueError(f"need matched pairs, got {len(treatment)} and {len(control)}")
+    if margin <= 0:
+        raise ValueError(f"margin must be > 0, got {margin}")
+    diffs = [
+        t - c
+        for t, c in zip(treatment, control, strict=True)
+        if not (math.isnan(t) or math.isnan(c))
+    ]
+    n = len(diffs)
+    if n < 2:
+        return EquivalenceResult(n, math.nan, math.nan, math.nan, margin, False)
+    mean = statistics.fmean(diffs)
+    half = t_critical_one_sided(n - 1) * statistics.stdev(diffs) / math.sqrt(n)
+    low, high = mean - half, mean + half
+    return EquivalenceResult(n, mean, low, high, margin, -margin < low and high < margin)
