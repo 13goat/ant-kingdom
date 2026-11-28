@@ -7,9 +7,9 @@ reproducible from its seed, can be saved and resumed exactly, and explains indiv
 **Release:** v1.5.0 — Phase 1 (foraging baseline), Phase 2 (communication and a colony society),
 Phase 3 (a colony-level evolution strategy: about 6% more food than the hand-set settings on unseen
 maps) and Phase 4: a worker brain learned with reinforcement learning (PPO). A neural network can
-imitate the rules exactly. Trained further with PPO, it stayed equivalent to the evolved rules within ±3%
-on 30 unseen maps; it did not improve on them. In the pilot, rewarding each ant for its own deliveries
-taught free-riding that collapsed the colony. Every experiment is pre-registered, and its verdicts are
+imitate the rules almost exactly. Trained further with PPO, it stayed equivalent to the evolved rules
+within ±3% on 30 unseen maps; it did not improve on them. In the pilot, rewarding each ant for its own
+deliveries taught a habit that paid each ant and collapsed the colony (a tragedy of the commons). Every experiment is pre-registered, and its verdicts are
 reported as they came out ([REPORT.md](docs/Project/REPORT.md), Parts I–VI).
 
 ![viewer](docs/Project/img/viewer-society.png)

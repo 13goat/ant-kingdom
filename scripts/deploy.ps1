@@ -73,6 +73,13 @@ try {
     & $exe headless --ticks 300 --out run1 | Out-Host
     Check ($LASTEXITCODE -eq 0 -and (Test-Path run1/summary.json)) "headless run with the built-in default config"
 
+    # v1.5.0: a published learned brain runs in the installed tool, which has no PyTorch.
+    $brainFile = Join-Path $repo "docs\Project\results\rl-experiment\brain-seed2-u040.npz"
+    & $exe headless --ticks 100 --out run4 --brain $brainFile | Out-Host
+    $brainOk = ($LASTEXITCODE -eq 0) -and (Test-Path run4/summary.json)
+    if ($brainOk) { $brainOk = [bool](Get-Content run4/summary.json | ConvertFrom-Json).brain }
+    Check $brainOk "learned brain (--brain) runs in the installed tool, without PyTorch"
+
     & $exe headless --load run1/snapshot.json --ticks 300 --out run2 | Out-Host
     & $exe headless --ticks 600 --out run3 | Out-Host
     $resumed = (Get-Content run2/summary.json | ConvertFrom-Json).state_hash

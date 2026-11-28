@@ -13,8 +13,8 @@
   <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 4 · v1.5.0</div>
   <h1>สมองมดที่เรียนรู้เอง: แทนกฎทั้งชุดด้วย neural network <span class="en">A learned worker brain: replacing the rules with a neural network</span></h1>
   <div class="bi">
-    <div class="th"><p class="lead">Phase 3 ปรับตัวเลข 5 ตัว<em>ในกฎ</em> บทนี้แทน<em>ตัวกฎเอง</em>ด้วย network ที่มด 200 ตัวใช้ร่วมกัน และเรียนจากรางวัล (PPO) ผล: network เลียนแบบกฎได้เป๊ะ แต่ RL <strong>ไม่ได้ทำให้ดีขึ้น</strong> — เท่ากฎภายใน ±3% บนแผนที่ที่ไม่เคยเห็น สิ่งที่สอนมากที่สุดคือระหว่างทาง: มดที่ได้รางวัลรายตัวเรียน<strong>การเกาะคนอื่น</strong>จนรังพัง</p></div>
-    <div class="en"><p class="lead">Phase 3 tuned five numbers <em>inside</em> the rules. This chapter replaces <em>the rules themselves</em> with a network that all 200 ants share and that learns from reward (PPO). Result: a network can imitate the rules exactly, but RL <strong>did not improve on them</strong> — equivalent within ±3% on unseen maps. The most instructive part is on the way: ants rewarded for their own deliveries learned to <strong>free-ride</strong> until the colony collapsed.</p></div>
+    <div class="th"><p class="lead">Phase 3 ปรับตัวเลข 5 ตัว<em>ในกฎ</em> บทนี้แทน<em>ตัวกฎเอง</em>ด้วย network ที่มด 200 ตัวใช้ร่วมกัน และเรียนจากรางวัล (PPO) ผล: network เลียนแบบกฎได้เกือบเป๊ะ (99.99%) แต่ RL <strong>ไม่ได้ทำให้ดีขึ้น</strong> — เท่ากฎภายใน ±3% บนแผนที่ที่ไม่เคยเห็น สิ่งที่สอนมากที่สุดคือระหว่างทาง: มดที่ได้รางวัลรายตัวเรียน<strong>การเกาะคนอื่น</strong>จนรังพัง</p></div>
+    <div class="en"><p class="lead">Phase 3 tuned five numbers <em>inside</em> the rules. This chapter replaces <em>the rules themselves</em> with a network that all 200 ants share and that learns from reward (PPO). Result: a network can imitate the rules almost exactly (99.99%), but RL <strong>did not improve on them</strong> — equivalent within ±3% on unseen maps. The most instructive part is on the way: ants rewarded for their own deliveries learned to <strong>free-ride</strong> until the colony collapsed.</p></div>
   </div>
   <div class="meta">
     <span class="pill accent">Phase 4 · v1.5.0</span>
@@ -42,7 +42,7 @@
 <div class="cmd">
   <div class="label">the path, M4.1 to M4.4 (REPORT Part VI)</div>
 <pre class="out"><code>M4.1 interface   9 options + 28 features + a NumPy network; the rules routed through the
-                 options = the rules, tick for tick            (so the vocabulary is enough)
+                 options = the rules' decisions, every tick    (so the vocabulary is enough)
 M4.2 ladder      one ant: PPO learns (93-95% of the rules) once the brain SAMPLES its choices
                  imitation: a network copies the rules 99.99%  (so the features are enough)
 M4.3 pilot       per-ant reward   -> ants free-ride, the colony collapses   (tragedy of the commons)
@@ -60,12 +60,12 @@ M4.4 experiment  5 training runs from the imitation brain, colony reward, test m
   <div class="th">
     <p>network เลือก 1 ใน 9 ตัวเลือก: สำรวจ · ไปหาอาหารที่เห็น · ไปที่ที่จำได้ · ไปตามที่มดอื่นบอก · ตาม trail · เก็บ · กลับรัง · ส่ง · พัก แต่ละตัวถูกแปลงเป็นการตัดสินใจ<strong>แบบเดียวกับที่กฎสร้าง</strong> ส่วนการเดินยังใช้ A* เพราะ baseline ก็ใช้ A* — การเทียบจึงวัดคุณภาพของการตัดสินใจล้วน ๆ</p>
     <p>ข้อมูลเข้าคือ 28 ตัวเลขจากสิ่งที่มดรู้อยู่แล้ว วัด<strong>จากตัวมด</strong> ("อาหารอยู่ทางตะวันออก 3 ช่อง" มีความหมายเหมือนกันทุกที่บนแผนที่) และ<strong>ไม่มีนาฬิกา</strong> — ไม่อย่างนั้นมันจะเรียน "เลิกพักตอนใกล้จบ episode" ซึ่งเป็นการโกงคะแนน</p>
-    <p>การตรวจที่สำคัญที่สุดก่อนฝึก: ส่งกฎเดิมผ่าน 9 ตัวเลือกนี้ แล้วได้ผลเท่ากฎทุก tick → <strong>ถ้า RL แพ้ แพ้ที่การเลือก ไม่ใช่ที่คำศัพท์</strong> ระหว่างทางยังเจอช่องโหว่สองจุดที่กฎไม่เคยแตะ: engine ไม่ตรวจว่ามด "พัก" และ "ส่งอาหาร" บนรังจริงไหม — สมองที่เรียนรู้จะหาเจอเร็ว จึงปิดก่อน</p>
+    <p>การตรวจที่สำคัญที่สุดก่อนฝึก: ส่งกฎเดิมผ่าน 9 ตัวเลือกนี้ แล้วได้การตัดสินใจและสถานะทางกายภาพเท่ากฎทุก tick (ต่างแค่ป้ายสถานะ 1 tick หลังส่งอาหารตอนพลังงานต่ำ) → <strong>ถ้า RL แพ้ แพ้ที่การเลือก ไม่ใช่ที่คำศัพท์</strong> ระหว่างทางยังเจอช่องโหว่สองจุดที่กฎไม่เคยแตะ: engine ไม่ตรวจว่ามด "พัก" และ "ส่งอาหาร" บนรังจริงไหม — สมองที่เรียนรู้จะหาเจอเร็ว จึงปิดก่อน</p>
   </div>
   <div class="en">
     <p>The network picks one of 9 options: explore · go to food in sight · go to remembered food · go to announced food · follow trail · collect · go home · deposit · rest. Each is compiled into <strong>the same decision the rules would build</strong>. Walking stays A*, because the baseline walks by A* — so the comparison measures decisions alone.</p>
     <p>The input is 28 numbers from what the ant already knows, measured <strong>from the ant</strong> ("food three cells east" means the same anywhere), with <strong>no clock</strong> — otherwise it could learn "stop resting near the end of the episode", which games the score.</p>
-    <p>The key check before any training: route the old rules through these 9 options and get the rules back, tick for tick → <strong>if RL loses, it loses on its choices, not its vocabulary</strong>. On the way, two holes the rules never touched: the engine did not check that "rest" and "deposit" happen on the nest. A learning brain would find that fast, so it was closed first.</p>
+    <p>The key check before any training: route the old rules through these 9 options and get the rules' decisions and physical state back at every tick (only a one-tick task label differs, after a low-energy deposit) → <strong>if RL loses, it loses on its choices, not its vocabulary</strong>. On the way, two holes the rules never touched: the engine did not check that "rest" and "deposit" happen on the nest. A learning brain would find that fast, so it was closed first.</p>
   </div>
 </div>
 
@@ -111,13 +111,13 @@ repeat</code></pre>
 </table>
 </div>
 <div class="bi">
-  <div class="th"><p>ตัวที่ทำได้ประโยชน์ +10% แต่ถ้าทุกตัวทำ รังเสีย 32% — มันเรียน<strong>การเกาะ trail ที่คนอื่นวาง</strong>และกลับรังเร็วแทนการสำรวจเอง ซึ่งได้ผลตราบที่คนอื่นยังสำรวจ รางวัลรายตัวมองไม่เห็นผลที่การกระทำของมดตัวหนึ่งมีต่อตัวอื่น ผมเคยบอกเจ้าของว่าความเสี่ยงนี้ต่ำ "เพราะการบอกตำแหน่งอาหารและการวาง trail เป็นอัตโนมัติ" — <strong>ผิด</strong> ความเห็นแก่ตัวออกมาในรูปที่ผมไม่ได้คาด</p></div>
-  <div class="en"><p>The ant that does it gains +10%; when all do it, the colony loses 32%. It learned to <strong>ride on trails others laid</strong> and turn back early instead of exploring — which pays only while others explore. Per-ant reward cannot see what one ant's choices do to the others. I had told the owner this risk was low "because announcing food and laying trail are automatic" — <strong>wrong</strong>; selfishness took a form I did not foresee.</p></div>
+  <div class="th"><p>ตัวที่ทำได้ประโยชน์ +10% แต่ถ้าทุกตัวทำ รังเสีย 32% — จากการเปลี่ยนของตัวเลือก ดูเหมือนมันเรียน<strong>การเกาะ trail ที่คนอื่นวาง</strong>และกลับรังเร็วแทนการสำรวจเอง ซึ่งได้ผลตราบที่คนอื่นยังสำรวจ (กลไกนี้ยังไม่ได้แยกทดสอบ) รางวัลรายตัวมองไม่เห็นผลที่การกระทำของมดตัวหนึ่งมีต่อตัวอื่น ผมเคยบอกเจ้าของว่าความเสี่ยงนี้ต่ำ "เพราะการบอกตำแหน่งอาหารและการวาง trail เป็นอัตโนมัติ" — <strong>ผิด</strong> ความเห็นแก่ตัวออกมาในรูปที่ผมไม่ได้คาด</p></div>
+  <div class="en"><p>The ant that does it gains +10%; when all do it, the colony loses 32%. Judging by how its choices changed, it learned to <strong>ride on trails others laid</strong> and turn back early instead of exploring — which pays only while others explore (the mechanism itself was not isolated). Per-ant reward cannot see what one ant's choices do to the others. I had told the owner this risk was low "because announcing food and laying trail are automatic" — <strong>wrong</strong>; selfishness took a form I did not foresee.</p></div>
 </div>
 <div class="box why">
   <div class="bi">
-    <div class="th"><p><strong>ทดสอบกลไก ไม่ใช่แค่คะแนน</strong> "มันพัง" บอกแค่ว่ามีปัญหา รังผสมบอกว่าปัญหา<em>คืออะไร</em> และหักล้างการประเมินความเสี่ยงของผมเอง แต่รางวัลทั้งรัง (แบ่งอาหารที่ส่งเข้ารังให้ทุกตัวเท่ากัน) ก็พังเหมือนกัน แค่ช้ากว่า — การเกาะคนอื่นจึง<em>ไม่ใช่</em>สาเหตุทั้งหมด และสาเหตุที่เหลือยังไม่ได้ทดสอบ</p></div>
-    <div class="en"><p><strong>Test the mechanism, not only the score.</strong> "It collapsed" says there is a problem; the mixed colony says <em>what</em> it is, and refuted my own risk assessment. But colony reward (each tick's deliveries shared equally) collapsed too, only later — so free-riding is <em>not</em> the whole cause, and the rest was not tested.</p></div>
+    <div class="th"><p><strong>ทดสอบกลไก ไม่ใช่แค่คะแนน</strong> "มันพัง" บอกแค่ว่ามีปัญหา รังผสมบอกว่าปัญหาเป็น<em>แบบไหน</em> (ดีต่อตัว เสียต่อรัง) และหักล้างการประเมินความเสี่ยงของผมเอง — แต่ระวัง: สมองที่ update 30 ก็ได้ต่อตัวมากกว่ามดกฎ (8.34 vs 7.71) ทั้งที่รังของมันได้ 102.5% ข้อได้เปรียบต่อตัวอย่างเดียวจึงยังไม่ใช่สัญญาณเตือน แต่รางวัลทั้งรัง (แบ่งอาหารที่ส่งเข้ารังให้ทุกตัวเท่ากัน) ก็พังเหมือนกัน แค่ช้ากว่า — การเกาะคนอื่นจึง<em>ไม่ใช่</em>สาเหตุทั้งหมด และสาเหตุที่เหลือยังไม่ได้ทดสอบ</p></div>
+    <div class="en"><p><strong>Test the mechanism, not only the score.</strong> "It collapsed" says there is a problem; the mixed colony says what <em>kind</em> it is (good for the ant, bad for the colony) and refuted my own risk assessment — with a caution: the update-30 brain also out-delivers rule ants (8.34 vs 7.71), yet its colony scored 102.5%, so a per-ant advantage alone is not a warning sign. But colony reward (each tick's deliveries shared equally) collapsed too, only later — so free-riding is <em>not</em> the whole cause, and the rest was not tested.</p></div>
   </div>
 </div>
 
@@ -163,8 +163,8 @@ repeat</code></pre>
 </div>
 <div class="box warn">
   <div class="bi">
-    <div class="th"><p><strong>การฝึกไม่เสถียร แม้ในการตั้งค่าที่ปรับแล้ว:</strong> รอบฝึกที่ 4 ดีที่สุดที่ update 15 แล้วแย่ลง เหลือ 97.2% และถ้าดูตัวเดียว แย่กว่ากฎอย่างมีนัยสำคัญ (การวิเคราะห์เพิ่มเติม ไม่ได้ประกาศล่วงหน้า) อีก 4 รอบอยู่ที่ 100–100.8% <strong>การฝึกรอบเดียวคือเรื่องเล่า</strong> — รอบเดียวอาจบอกได้ทั้ง "RL เท่ากฎ" หรือ "RL แย่กว่า"</p></div>
-    <div class="en"><p><strong>Training is not stable, even in the tuned setup:</strong> run 4 peaked at update 15 and declined to 97.2%; on its own it is detectably below the rules (exploratory, not pre-registered). The other four sit at 100–100.8%. <strong>One training run is an anecdote</strong> — a single run could have said either "RL matches the rules" or "RL is worse".</p></div>
+    <div class="th"><p><strong>การฝึกไม่เสถียร แม้ในการตั้งค่าที่ปรับแล้ว:</strong> รอบฝึกที่ 4 ดีที่สุดที่ update 15 แล้วแย่ลงเหลือ ~92% บนแผนที่ที่ใช้เลือก (checkpoint ที่ถูกเลือกได้ 97.2% บนแผนที่ทดสอบ) และถ้าดูตัวเดียว แย่กว่ากฎอย่างมีนัยสำคัญ (การวิเคราะห์เพิ่มเติม ไม่ได้ประกาศล่วงหน้า) รอบฝึกที่ 1 ก็ตกที่ checkpoint สุดท้าย (98.9% → 94.4%) แต่การเลือก checkpoint ซ่อนไว้ · อีก 4 รอบที่ถูกเลือกอยู่ที่ 100–100.8% <strong>การฝึกรอบเดียวคือเรื่องเล่า</strong> — รอบเดียวอาจบอกได้ทั้ง "RL เท่ากฎ" หรือ "RL แย่กว่า"</p></div>
+    <div class="en"><p><strong>Training is not stable, even in the tuned setup:</strong> run 4 peaked at update 15 and declined to about 92% on the selection maps (its selected checkpoint scored 97.2% on the test maps); on its own it is detectably below the rules (exploratory, not pre-registered). Run 1 also dropped at its last checkpoint (98.9% → 94.4%), hidden by checkpoint selection. The other four selected brains sit at 100–100.8%. <strong>One training run is an anecdote</strong> — a single run could have said either "RL matches the rules" or "RL is worse".</p></div>
   </div>
 </div>
 
@@ -199,8 +199,8 @@ uv run python scripts/rl_mixed_colony.py            # the tragedy of the commons
 <details class="filepreview">
   <summary>ถ้า RL ไม่ชนะ ทำไม Phase นี้ถึงคุ้ม? <span class="en">If RL did not win, why was this phase worth it?</span></summary>
   <div class="inner"><div class="bi">
-    <div class="th"><p>เพราะคำถามได้คำตอบที่เชื่อได้: network แบกกฎได้ครบ (ไม่ใช่ข้อจำกัด) RL ในการตั้งค่านี้ไม่เพิ่มอะไร (พิสูจน์ด้วย equivalence ไม่ใช่แค่ "ไม่เห็นความต่าง") และระหว่างทางได้ข้อค้นพบจริงเรื่องรางวัล: รางวัลที่รวมแล้วเท่าเป้าหมาย ยังสอนพฤติกรรมที่ทำลายเป้าหมายได้</p></div>
-    <div class="en"><p>Because the question got a trustworthy answer: a network can carry the rules (that was not the limit); RL in this setup added nothing (shown by equivalence, not just "no difference seen"); and on the way, a real finding about reward: a reward that sums exactly to the goal can still teach behaviour that destroys the goal.</p></div>
+    <div class="th"><p>เพราะคำถามได้คำตอบที่เชื่อได้: network แบกกฎได้ครบ (ไม่ใช่ข้อจำกัด) RL ในการตั้งค่านี้เท่ากฎภายใน ±3% (พิสูจน์ด้วย equivalence ที่ประกาศล่วงหน้า ไม่ใช่แค่ "ไม่เห็นความต่าง") และเทียบกับจุดเริ่มของมันเองก็ไม่เห็นการเพิ่มที่วัดได้ และระหว่างทางได้ข้อค้นพบจริงเรื่องรางวัล: รางวัลที่รวมแล้วเท่าเป้าหมาย ยังสอนพฤติกรรมที่ทำลายเป้าหมายได้</p></div>
+    <div class="en"><p>Because the question got a trustworthy answer: a network can carry the rules (that was not the limit); RL in this setup was equivalent to the rules within ±3% (shown by the pre-registered equivalence test, not just "no difference seen"), and against its own starting point no measurable gain was seen; and on the way, a real finding about reward: a reward that sums exactly to the goal can still teach behaviour that destroys the goal.</p></div>
   </div></div>
 </details>
 <details class="filepreview">

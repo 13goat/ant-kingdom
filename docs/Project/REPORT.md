@@ -1,6 +1,6 @@
 # Ant Kingdom AI Sandbox — Technical Report
 
-**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · v1.3.0 (calibrated predators, society re-run R5, Part IV) · v1.4.0 (colony-level evolution, the first machine learning, Part V) · **Status:** see [WIP.md](WIP.md)
+**Releases covered:** v1.0.0 (Phase 1, sections 1–7) · v1.1.0 (communication, Part II) · v1.2.0 (society, Part III) · v1.3.0 (calibrated predators, society re-run R5, Part IV) · v1.4.0 (colony-level evolution, the first machine learning, Part V) · v1.5.0 (a learned worker brain, reinforcement learning, Part VI) · **Status:** see [WIP.md](WIP.md)
 
 > Written for: the project owner, and anyone continuing the work. It explains what was built,
 > how and why, how it was verified, what the first experiment found, and what is known to be limited.
@@ -26,11 +26,12 @@ same budget. Both results passed a by-search and a by-map test. Overfitting to t
 but not significant.
 
 Part VI replaces the rules with a neural network trained by reinforcement learning (PPO), shared by all 200
-workers. A network can imitate the rules exactly. But in a pre-registered test on 30 unseen maps, five PPO-trained
-brains, started from that imitation, collected the same food as the evolved rules. The two were equivalent within
-±3% (−0.2%; two one-sided tests, by map and by training seed). Training added nothing measurable over its starting
-point, and one run in five degraded. In the pilot, rewarding each ant for its own deliveries taught free-riding and
-collapsed the colony: a tragedy of the commons.
+workers. A network can imitate the rules almost exactly (99.99% of its choices). In a pre-registered test on 30
+unseen maps, five PPO-trained brains, started from that imitation, were equivalent to the evolved rules within ±3%
+(−0.2%; two one-sided tests, by map and by training seed). Training added nothing measurable over its starting
+point, and training runs could degrade (one of five was detectably worse; selecting checkpoints on validation maps
+hid declines in others). In the pilot, rewarding each ant for its own deliveries collapsed the colony, while those
+ants out-delivered rule ants in a mixed colony: a tragedy of the commons, with free-riding the likely habit.
 
 ---
 
@@ -885,7 +886,9 @@ nobody has used before? (ADR 0024; spec `docs/Learn/Spec/PHASE4.md`.)
 
 ## 42. The verification ladder (M4.1–M4.2): do the tools work?
 
-Before any real training, three checks, each with its pass line written down before it ran:
+Before any real training, three checks, each with a pass line written down before it ran. (One exception, disclosed
+in ADR 0026: the "0 deaths" part of step 1's run-4 criterion was written after run 2 had already shown deaths at
+γ 0.99.)
 
 1. **The options lose nothing.** Routing the rules through the 9 options gives the same decisions and the same
    physical state at every tick of a full-size 1,200-tick run. The only difference is a one-tick task *label* after
@@ -922,15 +925,21 @@ Training maps 211–300; judged on validation maps 311–330. Full record: ADR 0
   | 100% network ants | 5.29 | — | **68% of the rules** |
 
   It pays the ant that does it and ruins the colony when all do it: **a tragedy of the commons**. The learned habit
-  looks like free-riding, following other ants' trails and turning back early instead of exploring. I had told the
+  looks like free-riding, following other ants' trails and turning back early instead of exploring (from the change
+  in its choices; the mechanism was not isolated). A caution: the update-30 brain also out-delivers rule ants in a
+  mixed colony (8.34 against 7.71), yet a colony of only that brain scored 102.5%. A per-ant advantage alone
+  therefore does not predict a collapse; it is the advantage growing as the colony suffers that does. I had told the
   owner this risk was low, because announcing food and laying trail are automatic. That was wrong.
 - **Colony reward** (each tick's deliveries shared by all living ants) was the owner's next choice. It held at about
-  96–102% for 70 updates without any clear gain, then collapsed in the same way, only later. So free-riding is not
-  the whole story: both rewards destabilise once the policy becomes nearly deterministic. The cause of that was not
-  tested.
+  97–102% up to update 50 without any clear gain, then declined (93% at update 60, about 91% at updates 65–80) and
+  collapsed (68% at update 85, 18% at update 90). The run was stopped there, at 52 minutes of the 3 hours approved
+  (a disclosed deviation). So free-riding is not the whole story. In the two runs that collapsed after a long climb
+  (per-ant P3 and colony P5), the decline began after entropy reached its lowest point; whether that is the cause was
+  not tested.
 - **Starting from scratch learns nothing.** In 2.4 million decisions, random choices completed 8 deliveries. The owner
   dropped this arm, and this paragraph is its result.
-- **Judged on 20 validation maps, the best checkpoint of any pilot run was within ±1.2% of the imitation brain.**
+- **Judged on 20 validation maps, the best checkpoints of P3 and P5 were within ±1.2% of the imitation brain**
+  (the other pilot runs were not re-judged on 20 maps).
   Part of every climb from 96% back to about 100% is only the brain becoming decisive again.
 
 ## 44. The pre-registered experiment (M4.4)
@@ -952,7 +961,8 @@ ADR 0028, committed (`cba0426`) after a gate review and before any of its seeds 
   time. It was changed to require both tests (≤ 7.3%). H13's false-positive rate is 4.0–7.7%.
 - **Disclosed:** the settings were tuned in the pilot. None of the pilot's seeds or maps is reused, so nothing leaks,
   but the result is about *this* setup.
-- **The run:** about 3 hours, once, with no deviation: no sleep, no crash, one commit throughout.
+- **The run:** about 3 hours, once, with no deviation: no sleep, no crash, one commit throughout. (Its records
+  carry version "1.4.0": the run predates the version bump to 1.5.0.)
 
 ## 45. Pre-registered results
 
@@ -996,6 +1006,8 @@ The post-run review recomputed every number from `runs.csv` and reproduced 7 epi
   - On its own it is detectably below the rules on the test maps (exploratory, not pre-registered: −43.9 by map,
     t = −3.86, 24 of 30 maps lower).
   - Selection on validation maps only partly rescued it. Without it, the other four runs are within 100–100.8%.
+  - Seed 1 also fell at its last checkpoint (update 45: 98.9% → 94.4% on the selection maps); selection chose its
+    update-35 checkpoint, which hid the drop.
   - So "equivalent" describes the method with its failures included, not every run.
 - **H15 "inconclusive" is not "no overfitting".** The point estimate even goes the other way (−20.3 on training maps
   against −3.1 on test maps). Each training map was seen only about 5 times, so little overfitting was expected.
@@ -1005,13 +1017,15 @@ The post-run review recomputed every number from `runs.csv` and reproduced 7 epi
 
 ## 47. What Phase 4 found
 
-1. **A network can carry the rules exactly** (99.99% agreement, 100% food). The interface was not the limit.
+1. **A network can carry the rules almost exactly** (99.99% agreement, 100% food). The interface was not the limit.
 2. **Reinforcement learning did not improve on them.** With the reward the owner chose, the best that training did
    was not to lose what imitation gave it: equivalent within ±3%.
-3. **The reward decides what is learned, sometimes against the goal.** Per-ant reward taught free-riding, which pays
-   each ant and starves the colony: a tragedy of the commons that I had predicted would not happen.
-4. **PPO in a shared world is fragile.** Every pilot run and one of five experiment runs declined after reaching
-   their most decisive point, under both rewards.
+3. **The reward decides what is learned, sometimes against the goal.** Per-ant reward taught a habit that pays each
+   ant and starves the colony, most likely free-riding: a tragedy of the commons that I had predicted would not
+   happen.
+4. **PPO in a shared world is fragile.** Both rewards collapsed in the pilot (P1, P3, P5). In the experiment, seed 4
+   declined from update 15 and seed 1 dropped at its last checkpoint (98.9% → 94.4% on the selection maps);
+   choosing checkpoints on validation maps hid the second and only partly rescued the first.
 5. **Starting from nothing is hopeless at this reward density.** A random brain almost never completes a trip, so
    there is nothing to learn from.
 
@@ -1021,12 +1035,13 @@ The post-run review recomputed every number from `runs.csv` and reproduced 7 epi
    loops that only show when it acts greedily. Sampling with a fixed seed kept the runs reproducible.
 2. **Measure an "improvement" against the right baseline.** A softened brain that recovers its own confidence looks
    like learning. The fair baseline was the imitation brain at the same entropy.
-3. **Test the mechanism, not only the score.** The mixed-colony test turned "it collapsed" into "it is a tragedy of
-   the commons", and showed my earlier risk assessment was wrong.
+3. **Test the mechanism, not only the score.** The mixed-colony test showed that the collapsing brain pays each ant
+   while ruining the colony — a tragedy of the commons — and that my earlier risk assessment was wrong. It did not
+   isolate the habit itself, and the update-30 brain shows that a per-ant advantage alone is not a warning sign.
 4. **A null result needs an equivalence test.** Without the pre-registered TOST, this experiment could only have
    said "inconclusive". The gate review made that test honest by adding the by-seed view.
-5. **Several training seeds are not optional.** One run in five degraded. A single run could have shown either
-   "RL matches the rules" or "RL is worse".
+5. **Several training seeds are not optional.** One run in five was detectably worse than the rules, and another
+   declined at its last checkpoint. A single run could have shown either "RL matches the rules" or "RL is worse".
 
 ## 49. Limitations of v1.5.0
 

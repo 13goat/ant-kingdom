@@ -320,7 +320,28 @@ fact, "unlucky" development run, acceptance re-run at the release commit, front 
 
 ### 12.3 Release review
 
-(see WORKLOG 2026-11-28)
+An independent reviewer (fresh context) recomputed every statistic in REPORT Part VI and lesson 07 from
+`runs.csv` and the pilot files: all correct. Tests pass (438), lint is clean, the `--brain` viewer and the smoke
+experiment run, and every link resolves. **READY AFTER FIXES**, on wording only:
+
+- **High:** P5's course was misstated ("96–102% for 70 updates"; it held to update 50). A general claim that runs
+  "declined after their most decisive point" did not fit seed 4, P1, P2 or P4, and was narrowed to P3 and P5.
+- **Medium:**
+  - "Declined to 97.2%" (seed 4) mixed a test score with a training trajectory.
+  - The lesson lacked the one-tick-label caveat.
+  - "Exactly" and "the same food" over-claimed.
+  - Free-riding was stated as fact; the update-30 brain is now cited as counter-evidence.
+  - Seed 1's last-checkpoint drop was not reported.
+  - "Every pass line written before running" ignored step 1's run-4 deaths criterion.
+  - The report header and this section were incomplete.
+- **Low:**
+  - The ±1.2% statement was narrowed to P3 and P5.
+  - P5's early stop is now disclosed in REPORT §43.
+  - The lesson's "added nothing (shown by equivalence)" was reworded: RL vs imitation was not part of the TOST.
+  - The run records carry version 1.4.0, explained.
+  - `deploy.ps1` now smoke-tests `--brain` on the installed command.
+
+All fixed; acceptance re-run at the release commit.
 
 ### 12.4 Not verified automatically
 
