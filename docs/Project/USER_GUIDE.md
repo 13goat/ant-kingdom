@@ -1,4 +1,4 @@
-# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.4.0
+# คู่มือผู้ใช้ — Ant Kingdom AI Sandbox v1.5.0
 
 ## 1. ติดตั้ง (ครั้งเดียว)
 
@@ -212,6 +212,27 @@ uv run python scripts/evolve.py --seed 7 --population 6 --generations 2 --seeds 
 - ถ้ายังไม่ได้ติดตั้งด้วย `deploy.ps1` ให้เติม `uv run` หน้าคำสั่ง `antkingdom`
 - การค้นหาใช้แผนที่ฝึก 201–210 และตรวจบน 301–310 เท่านั้น แผนที่ทดสอบ 401+ ถูกล็อก (ใช้โดยการทดลองที่ประกาศล่วงหน้า)
 - วิวัฒน์ได้เฉพาะค่าพฤติกรรม ไม่ใช่กฎของโลก — ดูรายการใน `src/antkingdom/evolution/genome.py` (`BEHAVIOUR_FIELDS`)
+
+### 8.2 สมองที่เรียนรู้เอง (v1.5.0)
+
+แทนกฎทั้งชุดด้วย neural network ที่ฝึกด้วย reinforcement learning (รายละเอียด: REPORT Part VI) ใช้ได้กับโลก E1 เท่านั้น
+(ไม่มีผู้ล่า ไม่มีราชินี เช่น `configs/evolved.toml` หรือ `default.toml`)
+
+```powershell
+antkingdom run --config configs/evolved.toml --explain 5 --brain docs/Project/results/rl-experiment/brain-seed2-u040.npz
+                                         # แผงด้านขวาแสดงความน่าจะเป็นที่ network ให้แต่ละตัวเลือกของมดตัวที่ 5
+antkingdom headless --config configs/evolved.toml --ticks 1200 --brain <ไฟล์ .npz>
+                                         # summary.json บันทึกไฟล์สมองและ seed ที่ใช้
+```
+
+- **ดูสมองที่เรียนรู้ไม่ต้องติดตั้ง PyTorch** — network รันด้วย NumPy · ต้องใช้ PyTorch เฉพาะตอน**ฝึก**: `uv sync --extra rl`
+- สมอง**สุ่ม**ตัวเลือกตามความน่าจะเป็นจาก random stream ของตัวเอง · seed ปริยายคือ seed ที่การทดลองใช้บนแผนที่นั้น
+  (รันได้ผลเดียวกับที่เผยแพร่) · เปลี่ยนด้วย `--brain-seed N`
+- ใช้ `--brain` คู่กับ `--load` ไม่ได้ (snapshot ไม่เก็บ random stream ของสมอง) · ปุ่ม S/L ใน viewer บันทึกเฉพาะโลก — ถ้าโหลดกลับจะเดินต่อด้วยกฎ
+- สมองที่เผยแพร่: `docs/Project/results/rl-experiment/brain-seed*-u*.npz` (5 รอบฝึกของการทดลอง) ·
+  `docs/Project/results/rl-step2/imitation-brain.npz` (สมองที่เลียนแบบกฎ)
+- ฝึกเอง: `uv run python scripts/rl_train.py --arm imitation --reward colony --entropy 0 --lr 1e-4 --warmup 5 --minutes 30`
+  (ใช้แผนที่ฝึก 211–300 · แผนที่ทดสอบ 431–500 ถูกล็อก)
 
 ## 9. แก้ปัญหา
 

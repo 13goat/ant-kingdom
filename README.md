@@ -4,11 +4,13 @@ A deterministic 2D ant-colony simulation built as a test bed for learning AI/ML 
 200 rule-based ants forage on a grid with A\* navigation, memory, energy and starvation. Every run is
 reproducible from its seed, can be saved and resumed exactly, and explains individual ants' decisions.
 
-**Release:** v1.4.0 — Phase 1 (foraging baseline), Phase 2 (communication and a colony society) and
-Phase 3: the first machine learning. A colony-level evolution strategy searched five behaviour
-parameters. On 30 unseen maps, the evolved settings collected about 6% more food than the hand-set ones,
-and beat random search with the same budget. Every experiment is pre-registered, and its verdicts are
-reported as they came out ([REPORT.md](docs/Project/REPORT.md), Parts I–V).
+**Release:** v1.5.0 — Phase 1 (foraging baseline), Phase 2 (communication and a colony society),
+Phase 3 (a colony-level evolution strategy: about 6% more food than the hand-set settings on unseen
+maps) and Phase 4: a worker brain learned with reinforcement learning (PPO). A neural network can
+imitate the rules exactly. Trained further with PPO, it stayed equivalent to the evolved rules within ±3%
+on 30 unseen maps; it did not improve on them. In the pilot, rewarding each ant for its own deliveries
+taught free-riding that collapsed the colony. Every experiment is pre-registered, and its verdicts are
+reported as they came out ([REPORT.md](docs/Project/REPORT.md), Parts I–VI).
 
 ![viewer](docs/Project/img/viewer-society.png)
 
@@ -21,6 +23,8 @@ antkingdom headless --ticks 10000 --out runs/exp1             # results to CSV /
 antkingdom bench --ticks 10000                                # A* vs greedy on the same map
 antkingdom run --config configs/society.toml                  # everything on: roles, predators, queen
 antkingdom run --config configs/evolved.toml                  # the colony whose behaviour evolution found
+antkingdom run --config configs/evolved.toml --explain 5 --brain docs/Project/results/rl-experiment/brain-seed2-u040.npz
+                                                              # the same colony driven by a learned brain
 uv run python scripts/evolve.py --seed 7                      # run an evolution search yourself (~1 h)
 ```
 
@@ -37,7 +41,7 @@ Without installing: prefix any command with `uv run` inside this folder.
 | [docs/Project/WORKLOG.md](docs/Project/WORKLOG.md) | What was done, in order, with commands and problems found |
 | [docs/Project/PLAN.md](docs/Project/PLAN.md) | The plan the work followed |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
-| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: Phase 1 lessons, Phase 2 (communication, society, the re-run), Phase 3 (evolution), reference chapters |
+| [docs/Learn/StepByStep/index.html](docs/Learn/StepByStep/index.html) | Bilingual (TH/EN) course: Phase 1 lessons, Phase 2 (communication, society, the re-run), Phase 3 (evolution), Phase 4 (reinforcement learning), reference chapters |
 
 ## Development
 

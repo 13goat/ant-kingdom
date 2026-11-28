@@ -148,3 +148,26 @@ the script.
   - resuming verifies stamps and digests;
   - the analysis pairs the right numbers;
   - smoke mode, re-analysis and the run-once refusal all work.
+
+## Outcome (2026-11-28)
+
+Run once, 16:14–19:13, at `cba0426`, with no deviation (no sleep, no crash; training, selection and test at the
+same commit). Post-run independent review: PASS WITH NOTES. Every number was recomputed from `runs.csv`, and
+7 episodes and one seed's selection scores were reproduced exactly.
+
+| | By training seed | By map | Verdict |
+|---|---|---|---|
+| H13 RL vs evolved rules | −3.1, t = −0.30 | −3.1, t = −0.31 | **no detectable difference** |
+| Equivalence (±47.6) | 90% CI [−25.5, +19.3] | 90% CI [−20.5, +14.2] | **equivalent within ±3%** |
+| H14 RL beats hand-set rules | +111.8, t = 10.64 | +111.8, t = 9.06 | **supported** |
+| H15 overfitting | — | Welch t = −1.21 | **inconclusive** |
+
+**Notes the report carries:**
+
+- Equivalence holds for these five runs of this pilot-tuned setup only.
+- H14 is inherited from the imitation start: RL vs the imitation brain is −5.75, not significant.
+- Seed 4 declined after update 15 and is, on its own, detectably below the rules (exploratory).
+- The long look is at the food ceiling, so it shows nothing.
+- H15 inconclusive is not "no overfitting".
+
+Full account: REPORT Part VI (§41–50); data in `docs/Project/results/rl-experiment/`.

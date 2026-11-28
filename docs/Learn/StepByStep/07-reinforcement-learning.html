@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v1.5.0 — สมองมดที่เรียนรู้เอง: Reinforcement learning | A learned worker brain: reinforcement learning</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc">
+  <div class="crumb"><a href="index.html">Ant Kingdom · Step by Step</a> / Phase 4 · v1.5.0</div>
+  <h1>สมองมดที่เรียนรู้เอง: แทนกฎทั้งชุดด้วย neural network <span class="en">A learned worker brain: replacing the rules with a neural network</span></h1>
+  <div class="bi">
+    <div class="th"><p class="lead">Phase 3 ปรับตัวเลข 5 ตัว<em>ในกฎ</em> บทนี้แทน<em>ตัวกฎเอง</em>ด้วย network ที่มด 200 ตัวใช้ร่วมกัน และเรียนจากรางวัล (PPO) ผล: network เลียนแบบกฎได้เป๊ะ แต่ RL <strong>ไม่ได้ทำให้ดีขึ้น</strong> — เท่ากฎภายใน ±3% บนแผนที่ที่ไม่เคยเห็น สิ่งที่สอนมากที่สุดคือระหว่างทาง: มดที่ได้รางวัลรายตัวเรียน<strong>การเกาะคนอื่น</strong>จนรังพัง</p></div>
+    <div class="en"><p class="lead">Phase 3 tuned five numbers <em>inside</em> the rules. This chapter replaces <em>the rules themselves</em> with a network that all 200 ants share and that learns from reward (PPO). Result: a network can imitate the rules exactly, but RL <strong>did not improve on them</strong> — equivalent within ±3% on unseen maps. The most instructive part is on the way: ants rewarded for their own deliveries learned to <strong>free-ride</strong> until the colony collapsed.</p></div>
+  </div>
+  <div class="meta">
+    <span class="pill accent">Phase 4 · v1.5.0</span>
+    <span class="pill ok">implemented</span>
+    <span class="pill">อ่าน ~35 นาที · ~35 min read</span>
+    <span class="pill">docs v2.7.0 · v1.5.0</span>
+  </div>
+</header>
+
+<!-- ==================================================================== -->
+<h2>1 · ปัญหา <span class="en">The problem</span></h2>
+<div class="bi">
+  <div class="th">
+    <p>สมองของมดงานคือรายการกฎ 13 ข้อเรียงตามความสำคัญ ("ถือของอยู่บนรัง → ส่ง", "พลังงานต่ำ → กลับรัง", "เห็นอาหาร → เดินไป" …) วิวัฒนาการหาตัวเลขในกฎได้ดีขึ้น 6% แต่<strong>โครงของกฎ</strong>ยังเป็นของผม</p>
+    <p>Reinforcement learning ถามคำถามที่ใหญ่กว่า: ถ้าไม่ให้กฎเลย ให้แค่<strong>รางวัล</strong>เมื่อเอาอาหารเข้ารัง network จะหากฎที่ดีกว่าเองได้ไหม? และคำถามที่ยากเท่าเดิม: ดีกว่า<em>จริง</em>บนแผนที่ที่ไม่เคยเห็น หรือแค่ดูดีระหว่างฝึก?</p>
+  </div>
+  <div class="en">
+    <p>A worker's brain is a priority list of 13 rules ("carrying on the nest → deposit", "low energy → go home", "food in sight → go to it" …). Evolution found better numbers inside the rules (+6%), but the <strong>shape of the rules</strong> is still mine.</p>
+    <p>Reinforcement learning asks a bigger question: give no rules at all, only a <strong>reward</strong> when food reaches the nest — can a network find better rules by itself? And the same hard question as before: better <em>for real</em>, on maps it never saw, or only during training?</p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>2 · ภาพรวม <span class="en">Overview</span></h2>
+<div class="cmd">
+  <div class="label">the path, M4.1 to M4.4 (REPORT Part VI)</div>
+<pre class="out"><code>M4.1 interface   9 options + 28 features + a NumPy network; the rules routed through the
+                 options = the rules, tick for tick            (so the vocabulary is enough)
+M4.2 ladder      one ant: PPO learns (93-95% of the rules) once the brain SAMPLES its choices
+                 imitation: a network copies the rules 99.99%  (so the features are enough)
+M4.3 pilot       per-ant reward   -> ants free-ride, the colony collapses   (tragedy of the commons)
+                 colony reward    -> stable for longer, no gain, then collapses too
+                 from scratch     -> 8 deliveries in 2.4 million choices: nothing to learn from
+M4.4 experiment  5 training runs from the imitation brain, colony reward, test maps 431-460 once
+     result      H13 no difference . EQUIVALENT within +-3% . H14 supported (inherited) . H15 inconclusive</code></pre>
+</div>
+
+<!-- ==================================================================== -->
+<h2>3 · แนวคิดหลัก <span class="en">Core ideas</span></h2>
+
+<h3>3.1 · ให้ network เลือก "ทำอะไร" ไม่ใช่ "เดินอย่างไร" <span class="en">The network chooses what to do, not how to walk</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>network เลือก 1 ใน 9 ตัวเลือก: สำรวจ · ไปหาอาหารที่เห็น · ไปที่ที่จำได้ · ไปตามที่มดอื่นบอก · ตาม trail · เก็บ · กลับรัง · ส่ง · พัก แต่ละตัวถูกแปลงเป็นการตัดสินใจ<strong>แบบเดียวกับที่กฎสร้าง</strong> ส่วนการเดินยังใช้ A* เพราะ baseline ก็ใช้ A* — การเทียบจึงวัดคุณภาพของการตัดสินใจล้วน ๆ</p>
+    <p>ข้อมูลเข้าคือ 28 ตัวเลขจากสิ่งที่มดรู้อยู่แล้ว วัด<strong>จากตัวมด</strong> ("อาหารอยู่ทางตะวันออก 3 ช่อง" มีความหมายเหมือนกันทุกที่บนแผนที่) และ<strong>ไม่มีนาฬิกา</strong> — ไม่อย่างนั้นมันจะเรียน "เลิกพักตอนใกล้จบ episode" ซึ่งเป็นการโกงคะแนน</p>
+    <p>การตรวจที่สำคัญที่สุดก่อนฝึก: ส่งกฎเดิมผ่าน 9 ตัวเลือกนี้ แล้วได้ผลเท่ากฎทุก tick → <strong>ถ้า RL แพ้ แพ้ที่การเลือก ไม่ใช่ที่คำศัพท์</strong> ระหว่างทางยังเจอช่องโหว่สองจุดที่กฎไม่เคยแตะ: engine ไม่ตรวจว่ามด "พัก" และ "ส่งอาหาร" บนรังจริงไหม — สมองที่เรียนรู้จะหาเจอเร็ว จึงปิดก่อน</p>
+  </div>
+  <div class="en">
+    <p>The network picks one of 9 options: explore · go to food in sight · go to remembered food · go to announced food · follow trail · collect · go home · deposit · rest. Each is compiled into <strong>the same decision the rules would build</strong>. Walking stays A*, because the baseline walks by A* — so the comparison measures decisions alone.</p>
+    <p>The input is 28 numbers from what the ant already knows, measured <strong>from the ant</strong> ("food three cells east" means the same anywhere), with <strong>no clock</strong> — otherwise it could learn "stop resting near the end of the episode", which games the score.</p>
+    <p>The key check before any training: route the old rules through these 9 options and get the rules back, tick for tick → <strong>if RL loses, it loses on its choices, not its vocabulary</strong>. On the way, two holes the rules never touched: the engine did not check that "rest" and "deposit" happen on the nest. A learning brain would find that fast, so it was closed first.</p>
+  </div>
+</div>
+
+<h3>3.2 · PPO ภาษาคน <span class="en">PPO in plain words</span></h3>
+<div class="cmd">
+  <div class="label">src/antkingdom/learning/torch_ppo.py — one update</div>
+<pre class="out"><code>play 10 episodes, every ant SAMPLING its options from the network's probabilities
+for every choice:   advantage = how much better than expected it turned out
+                    (a second network, the critic, predicts "expected")
+nudge the network:  options with positive advantage become more likely,
+                    but no probability may change by more than 20% per update   ("proximal")
+repeat</code></pre>
+</div>
+<div class="bi">
+  <div class="th"><p>ต่างจากวิวัฒนาการตรงไหน: วิวัฒนาการได้คะแนนเดียวต่อ episode แล้วสุ่มขยับ PPO ได้สัญญาณ<strong>ทุกการตัดสินใจของมดทุกตัว</strong> และคำนวณทิศที่ควรขยับ (gradient) — เร็วกว่ามาก แต่ก็เปราะกว่ามาก ดังที่บทนี้จะเห็น</p></div>
+  <div class="en"><p>How it differs from evolution: evolution gets one score per episode and nudges at random. PPO gets a signal from <strong>every decision of every ant</strong> and computes which way to move (the gradient) — much faster, and much more fragile, as this chapter shows.</p></div>
+</div>
+
+<h3>3.3 · สมองที่ "สุ่ม" ไม่ใช่ข้อบกพร่อง <span class="en">A brain that samples is not a defect</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>ตอนแรกผมตั้งให้สมองที่ฝึกแล้วเลือกตัวเลือกคะแนนสูงสุดเสมอ (greedy) เพื่อให้มัน pure และไม่สุ่ม — ผลบนมดตัวเดียว: เก็บได้แค่ 65–90% ของกฎ ทั้งที่ระหว่างฝึก (ซึ่งสุ่ม) ได้ 95%</p>
+    <p>สาเหตุ: <strong>วงวนแบบ deterministic</strong> มดยืนบนรังพลังงานเต็ม เลือก "พัก" ซึ่งไม่เปลี่ยนอะไร → เห็นเหมือนเดิม → เลือกเหมือนเดิม ไปตลอด 1,200 ticks · หรือเดินไปกลับระหว่างรังกับจุดอาหารที่หมดแล้ว การสุ่มทำให้หลุดออกมาได้ PPO ฝึก policy ที่<em>สุ่ม</em> การใช้แบบ greedy คือ policy อีกตัวที่ไม่เคยถูกฝึก</p>
+    <p>เจ้าของตัดสินให้สมอง<strong>สุ่มจาก random stream ของตัวเอง</strong>ที่มี seed — รันซ้ำได้ทุก bit เหมือนเดิม และกฎเองก็ใช้การสุ่มตอนเดินสำรวจอยู่แล้ว</p>
+  </div>
+  <div class="en">
+    <p>At first I had the trained brain always take its top option (greedy), to keep it pure. On one ant it collected only 65–90% of the rules, while during (sampled) training it reached 95%.</p>
+    <p>The cause: <strong>deterministic loops</strong>. An ant on the nest with a full tank picks "rest", which changes nothing → same observation → same choice, for all 1,200 ticks. Or it commutes between the nest and an emptied food spot. Sampling breaks such loops. PPO trains the <em>sampling</em> policy; the greedy one is a different policy that was never trained.</p>
+    <p>The owner decided the brain <strong>samples from its own seeded stream</strong> — still reproducible bit for bit, and the rules already use randomness when they explore.</p>
+  </div>
+</div>
+
+<h3>3.4 · โศกนาฏกรรมของส่วนรวม <span class="en">A tragedy of the commons</span></h3>
+<div class="bi">
+  <div class="th"><p>รางวัลแบบแรก: มดได้ +1 ต่ออาหารที่<strong>ตัวเอง</strong>ส่ง ผลรวมของรางวัลทุกตัว = อาหารของรังพอดี ฟังดูตรงเป้า แต่ทุกการรันพัง (96% → ~100% → 9.5%) การทดสอบที่อธิบายได้คือ<strong>รังผสม</strong>: ใส่สมองที่เรียนแล้ว 20 ตัวในรังที่มดอีก 180 ตัวใช้กฎ</p></div>
+  <div class="en"><p>The first reward: +1 for each unit an ant delivers <strong>itself</strong>. Summed over all ants it is exactly the colony's food — it sounds right. Yet every run collapsed (96% → ~100% → 9.5%). The test that explained it was a <strong>mixed colony</strong>: 20 learned brains among 180 rule ants.</p></div>
+</div>
+<div class="tablewrap">
+<table>
+  <tr><th>สมองที่ update 45 <span class="en">Brain at update 45</span></th><th>อาหารต่อมดที่เรียน <span class="en">Food per learned ant</span></th><th>อาหารต่อมดกฎ <span class="en">Food per rule ant</span></th><th>รังที่มีแต่สมองนี้ <span class="en">Colony of only this brain</span></th></tr>
+  <tr><td>ปนอยู่ 10% <span class="en">10% of the colony</span></td><td><strong>8.43</strong></td><td>7.63</td><td>—</td></tr>
+  <tr><td>ทั้งรัง <span class="en">the whole colony</span></td><td>5.29</td><td>—</td><td><strong>68% ของกฎ</strong></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th"><p>ตัวที่ทำได้ประโยชน์ +10% แต่ถ้าทุกตัวทำ รังเสีย 32% — มันเรียน<strong>การเกาะ trail ที่คนอื่นวาง</strong>และกลับรังเร็วแทนการสำรวจเอง ซึ่งได้ผลตราบที่คนอื่นยังสำรวจ รางวัลรายตัวมองไม่เห็นผลที่การกระทำของมดตัวหนึ่งมีต่อตัวอื่น ผมเคยบอกเจ้าของว่าความเสี่ยงนี้ต่ำ "เพราะการบอกตำแหน่งอาหารและการวาง trail เป็นอัตโนมัติ" — <strong>ผิด</strong> ความเห็นแก่ตัวออกมาในรูปที่ผมไม่ได้คาด</p></div>
+  <div class="en"><p>The ant that does it gains +10%; when all do it, the colony loses 32%. It learned to <strong>ride on trails others laid</strong> and turn back early instead of exploring — which pays only while others explore. Per-ant reward cannot see what one ant's choices do to the others. I had told the owner this risk was low "because announcing food and laying trail are automatic" — <strong>wrong</strong>; selfishness took a form I did not foresee.</p></div>
+</div>
+<div class="box why">
+  <div class="bi">
+    <div class="th"><p><strong>ทดสอบกลไก ไม่ใช่แค่คะแนน</strong> "มันพัง" บอกแค่ว่ามีปัญหา รังผสมบอกว่าปัญหา<em>คืออะไร</em> และหักล้างการประเมินความเสี่ยงของผมเอง แต่รางวัลทั้งรัง (แบ่งอาหารที่ส่งเข้ารังให้ทุกตัวเท่ากัน) ก็พังเหมือนกัน แค่ช้ากว่า — การเกาะคนอื่นจึง<em>ไม่ใช่</em>สาเหตุทั้งหมด และสาเหตุที่เหลือยังไม่ได้ทดสอบ</p></div>
+    <div class="en"><p><strong>Test the mechanism, not only the score.</strong> "It collapsed" says there is a problem; the mixed colony says <em>what</em> it is, and refuted my own risk assessment. But colony reward (each tick's deliveries shared equally) collapsed too, only later — so free-riding is <em>not</em> the whole cause, and the rest was not tested.</p></div>
+  </div>
+</div>
+
+<h3>3.5 · ผลว่าง ต้องมี equivalence test <span class="en">A null result needs an equivalence test</span></h3>
+<div class="bi">
+  <div class="th">
+    <p>pilot บอกล่วงหน้าแล้วว่าผลที่เป็นไปได้มากที่สุดคือ "ไม่ต่าง" แต่ t-test ที่ไม่มีนัยสำคัญพูดได้แค่ "<em>ไม่เห็น</em>ความต่าง" — อาจเพราะไม่ต่างจริง หรือเพราะวัดหยาบเกินไป สองอย่างนี้ต่างกันมาก</p>
+    <p>เราจึงประกาศล่วงหน้า <strong>TOST</strong> (สอง one-sided test): "เท่ากันภายใน ±3%" ก็ต่อเมื่อช่วงความเชื่อมั่น 90% ของส่วนต่างอยู่ใน ±3% ทั้งช่วง ร่างแรกทดสอบตามแผนที่อย่างเดียว — reviewer จำลองแล้วพบว่ามันมองไม่เห็นความกระจายระหว่างรอบฝึก และจะบอก "เท่ากัน" ผิดได้ถึง 26% จึงแก้ให้ต้องผ่าน<strong>ทั้ง</strong>ตามแผนที่<strong>และ</strong>ตามรอบฝึก (≤ 7.3%) — บทเรียนเดียวกับ Phase 3 ในอีกรูปหนึ่ง</p>
+  </div>
+  <div class="en">
+    <p>The pilot already said the most likely outcome was "no difference". But a non-significant t-test only says "difference <em>not seen</em>" — maybe none exists, maybe the measurement was too coarse. Very different statements.</p>
+    <p>So we pre-registered a <strong>TOST</strong> (two one-sided tests): "equivalent within ±3%" only if the whole 90% confidence interval of the difference lies inside ±3%. The first draft tested by map only; the reviewer's simulation showed it ignored the scatter between training runs and would wrongly say "equivalent" up to 26% of the time. Fixed to require <strong>both</strong> a by-map <strong>and</strong> a by-run test (≤ 7.3%) — Phase 3's lesson in another form.</p>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>4 · ผล <span class="en">Results</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>สมอง <span class="en">Brain</span></th><th>อาหาร (แผนที่ 431–460) <span class="en">Food (maps 431–460)</span></th><th>% ของกฎวิวัฒน์ <span class="en">% of evolved rules</span></th></tr>
+  <tr><td>กฎที่วิวัฒน์แล้ว <span class="en">evolved rules</span></td><td>1,588.0</td><td>100.0%</td></tr>
+  <tr><td>กฎที่ตั้งด้วยมือ <span class="en">hand-set rules</span></td><td>1,473.1</td><td>92.8%</td></tr>
+  <tr><td>สมองเลียนแบบ (จุดเริ่ม) <span class="en">imitation brain (the start)</span></td><td>1,590.6</td><td>100.2%</td></tr>
+  <tr><td>RL 5 รอบฝึก <span class="en">RL, 5 training runs</span></td><td>1,544 – 1,601</td><td>97.2 – 100.8%</td></tr>
+</table>
+</div>
+<div class="tablewrap">
+<table>
+  <tr><th>สมมติฐาน <span class="en">Hypothesis</span></th><th>ตามรอบฝึก <span class="en">By training run</span></th><th>ตามแผนที่ <span class="en">By map</span></th><th>คำตัดสิน <span class="en">Verdict</span></th></tr>
+  <tr><td>H13 RL ต่างจากกฎวิวัฒน์<span class="en">RL differs from the evolved rules</span></td><td>−3.1, t = −0.30</td><td>−3.1, t = −0.31</td><td><strong>no detectable difference</strong></td></tr>
+  <tr><td>เท่ากันภายใน ±3%<span class="en">equivalent within ±3%</span></td><td>90% CI [−25.5, +19.3]</td><td>90% CI [−20.5, +14.2]</td><td><strong>equivalent</strong> (margin ±47.6)</td></tr>
+  <tr><td>H14 RL ชนะกฎตั้งมือ<span class="en">RL beats the hand-set rules</span></td><td>+111.8, t = 10.64</td><td>+111.8, t = 9.06</td><td><strong>supported</strong></td></tr>
+  <tr><td>H15 overfitting</td><td>—</td><td>Welch t = −1.21</td><td><strong>inconclusive</strong></td></tr>
+</table>
+</div>
+<div class="bi">
+  <div class="th">
+    <p><strong>อ่านอย่างไร:</strong> "เท่ากันภายใน ±3%" คือผลหลัก และมีขอบเขต — จริงสำหรับ 5 รอบฝึกของ<em>การตั้งค่าที่ปรับใน pilot</em>นี้ ในโลก E1 ไม่ใช่ข้อสรุปเกี่ยวกับ PPO ทั่วไป · <strong>H14 ไม่ใช่ผลงานของ RL</strong>: เทียบกับจุดเริ่มของมันเอง (สมองเลียนแบบ) RL ได้ −5.75 (ไม่มีนัยสำคัญ) — การฝึกไม่ได้เพิ่มอะไรที่วัดได้ มันชนะกฎตั้งมือเพราะ<em>เริ่ม</em>จากกฎที่วิวัฒน์แล้วและไม่ทำหาย · H15 สรุปไม่ได้ ≠ "ไม่มี overfitting"</p>
+  </div>
+  <div class="en">
+    <p><strong>How to read it:</strong> "equivalent within ±3%" is the main result, and it is bounded — true for 5 training runs of <em>this pilot-tuned setup</em> in world E1, not a statement about PPO in general. <strong>H14 is not an RL achievement</strong>: against its own start (the imitation brain) RL is −5.75 (not significant) — training added nothing measurable; it beats the hand-set rules because it <em>started</em> from the evolved rules and did not lose them. H15 inconclusive ≠ "no overfitting".</p>
+  </div>
+</div>
+<div class="box warn">
+  <div class="bi">
+    <div class="th"><p><strong>การฝึกไม่เสถียร แม้ในการตั้งค่าที่ปรับแล้ว:</strong> รอบฝึกที่ 4 ดีที่สุดที่ update 15 แล้วแย่ลง เหลือ 97.2% และถ้าดูตัวเดียว แย่กว่ากฎอย่างมีนัยสำคัญ (การวิเคราะห์เพิ่มเติม ไม่ได้ประกาศล่วงหน้า) อีก 4 รอบอยู่ที่ 100–100.8% <strong>การฝึกรอบเดียวคือเรื่องเล่า</strong> — รอบเดียวอาจบอกได้ทั้ง "RL เท่ากฎ" หรือ "RL แย่กว่า"</p></div>
+    <div class="en"><p><strong>Training is not stable, even in the tuned setup:</strong> run 4 peaked at update 15 and declined to 97.2%; on its own it is detectably below the rules (exploratory, not pre-registered). The other four sit at 100–100.8%. <strong>One training run is an anecdote</strong> — a single run could have said either "RL matches the rules" or "RL is worse".</p></div>
+  </div>
+</div>
+
+<!-- ==================================================================== -->
+<h2>5 · การตัดสินใจ <span class="en">Decisions</span></h2>
+<div class="tablewrap">
+<table>
+  <tr><th>เรื่อง <span class="en">Decision</span></th><th>เลือก <span class="en">Chosen</span></th><th>ขนาด <span class="en">Size</span></th></tr>
+  <tr><td>RL เรียนอะไร · เครื่องมือ<span class="en">What RL learns · tools</span></td><td>สมองมดงานทั้งรัง · PyTorch + เขียนเอง<span class="en">the workers' brain · PyTorch, own algorithm</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>ตัวเลือก ข้อมูลเข้า network<span class="en">Options, features, network</span></td><td>9 ตัวเลือก · 28 ตัวเลข · NumPy<span class="en">9 options · 28 features · NumPy</span></td><td>กลาง · Claude<span class="en">medium · Claude</span></td></tr>
+  <tr><td>สมองเลือกแบบไหน<span class="en">How the brain chooses</span></td><td>สุ่มจาก stream ที่มี seed<span class="en">samples from a seeded stream</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>จุดเริ่ม · รางวัล<span class="en">Start · reward</span></td><td>สองแขน · รายตัว → (หลังพัง) ทั้งรัง · ตัดแขนเริ่มจากศูนย์<span class="en">both arms · per ant → (after the collapse) colony · scratch arm dropped</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>รูปแบบ M4.4<span class="en">M4.4 design</span></td><td>A: การทดลองประกาศล่วงหน้าขนาดเล็ก<span class="en">A: a small pre-registered experiment</span></td><td>ใหญ่ · เจ้าของ<span class="en">big · owner</span></td></tr>
+  <tr><td>equivalence test<span class="en">Equivalence test</span></td><td>TOST ±3% ต้องผ่านสองมุม (หลัง gate review)<span class="en">TOST ±3%, both views (after the gate review)</span></td><td>กลาง · Claude + reviewer<span class="en">medium · Claude + reviewer</span></td></tr>
+</table>
+</div>
+
+<!-- ==================================================================== -->
+<h2>6 · ลองเอง <span class="en">Try it</span></h2>
+<div class="cmd">
+  <div class="label">watch a learned brain, then train one</div>
+<pre class="out"><code>uv run antkingdom run --config configs/evolved.toml --explain 5
+uv run antkingdom run --config configs/evolved.toml --explain 5 --brain docs/Project/results/rl-experiment/brain-seed2-u040.npz
+                                                    # the panel shows the network's probabilities for ant 5
+uv sync --extra rl                                  # PyTorch, only needed to TRAIN
+uv run python scripts/rl_step1.py --gamma 0.995     # one ant learns in ~1.5 min
+uv run python scripts/rl_mixed_colony.py            # the tragedy of the commons, measured</code></pre>
+</div>
+
+<!-- ==================================================================== -->
+<h2>7 · คำถามชวนคิด <span class="en">Questions</span></h2>
+<details class="filepreview">
+  <summary>ถ้า RL ไม่ชนะ ทำไม Phase นี้ถึงคุ้ม? <span class="en">If RL did not win, why was this phase worth it?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>เพราะคำถามได้คำตอบที่เชื่อได้: network แบกกฎได้ครบ (ไม่ใช่ข้อจำกัด) RL ในการตั้งค่านี้ไม่เพิ่มอะไร (พิสูจน์ด้วย equivalence ไม่ใช่แค่ "ไม่เห็นความต่าง") และระหว่างทางได้ข้อค้นพบจริงเรื่องรางวัล: รางวัลที่รวมแล้วเท่าเป้าหมาย ยังสอนพฤติกรรมที่ทำลายเป้าหมายได้</p></div>
+    <div class="en"><p>Because the question got a trustworthy answer: a network can carry the rules (that was not the limit); RL in this setup added nothing (shown by equivalence, not just "no difference seen"); and on the way, a real finding about reward: a reward that sums exactly to the goal can still teach behaviour that destroys the goal.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>รางวัลแบบไหนน่าจะได้ผลกว่า? <span class="en">What reward might work better?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>ยังไม่รู้ และไม่ควรเดา แนวทางที่งานวิจัยใช้: รางวัลแบบ "ส่วนต่าง" (รังได้เท่าไหร่เมื่อมีมดตัวนี้ เทียบกับไม่มี) หรือ critic ที่เห็นทั้งรัง (centralized critic) — แต่ละอย่างคือการทดลองใหม่ที่ต้องประกาศล่วงหน้าของมันเอง</p></div>
+    <div class="en"><p>Unknown, and not worth guessing. Directions from the literature: a "difference" reward (the colony's food with this ant versus without it), or a critic that sees the whole colony (a centralized critic) — each is a new experiment needing its own pre-registration.</p></div>
+  </div></div>
+</details>
+<details class="filepreview">
+  <summary>ทำไมเริ่มจากศูนย์ถึงไม่เรียนอะไรเลย? <span class="en">Why did starting from scratch learn nothing?</span></summary>
+  <div class="inner"><div class="bi">
+    <div class="th"><p>เพราะรางวัลมาเมื่อทำครบทั้งรอบ (หาอาหาร เก็บ เดินกลับ ส่ง) การสุ่มในโลก 100×100 ทำครบได้ 8 ครั้งใน 2.4 ล้านการตัดสินใจ — ไม่มีอะไรให้เรียน มดตัวเดียวในโลก 20×20 (ขั้นตรวจสอบ) เรียนได้เพราะรอบสั้นกว่ามาก</p></div>
+    <div class="en"><p>Because reward comes only when the whole trip is done (find, collect, walk home, deposit). Random choices in a 100×100 world completed it 8 times in 2.4 million decisions — nothing to learn from. One ant in a 20×20 world (the check) learned because trips there are short.</p></div>
+  </div></div>
+</details>
+
+<!-- ==================================================================== -->
+<h2>Checkpoint <span class="en">— end of Phase 4</span></h2>
+<ul class="checklist">
+  <li data-id="v15c1"><input type="checkbox"><span>อธิบายได้ว่าทำไมต้องตรวจว่า "กฎผ่านตัวเลือก = กฎ" ก่อนฝึก<span class="en">Can explain why "rules through the options = the rules" was checked before training</span></span></li>
+  <li data-id="v15c2"><input type="checkbox"><span>อธิบายได้ว่าทำไมสมอง greedy ถึงติดวงวน<span class="en">Can explain why a greedy brain falls into loops</span></span></li>
+  <li data-id="v15c3"><input type="checkbox"><span>อธิบายโศกนาฏกรรมของส่วนรวมด้วยตารางรังผสม<span class="en">Can explain the tragedy of the commons from the mixed-colony table</span></span></li>
+  <li data-id="v15c4"><input type="checkbox"><span>บอกความต่างระหว่าง "ไม่เห็นความต่าง" กับ "เท่ากันภายใน ±3%"<span class="en">Can tell "no detectable difference" from "equivalent within ±3%"</span></span></li>
+  <li data-id="v15c5"><input type="checkbox"><span>ดูสมองที่เรียนรู้บนจอจริงด้วย <code>--brain</code> และ <code>--explain</code><span class="en">Watched a learned brain on screen with <code>--brain</code> and <code>--explain</code></span></span></li>
+</ul>
+
+<nav class="pager">
+  <a href="06-evolution.html">← v1.4.0 วิวัฒนาการ / Evolution</a>
+  <span style="color:var(--muted)">ถัดไป · Next: ยังไม่ได้วางแผน / not yet planned</span>
+</nav>
+
+</div>
+<script src="assets/doc.js"></script>
+</body>
+</html>

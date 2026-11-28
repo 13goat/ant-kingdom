@@ -284,3 +284,46 @@ fact, "unlucky" development run, acceptance re-run at the release commit, front 
 
 - The evolved colony on a real display (`antkingdom run --config configs/evolved.toml`) — **needs the owner's eyes**.
 - Whether evolution helps in the society world (predators + queen) — not tested (REPORT §39).
+
+## 12. v1.5.0 — a learned worker brain (Phase 4)
+
+| Check (v1.5.0) | Result |
+|-------|--------|
+| Automated tests | **438 passed** with PyTorch (+81 since v1.4.0). Without the optional `rl` extra the PyTorch tests are skipped and the rest pass |
+| Lint | clean |
+| v1.5.0 acceptance | `uv run python scripts/acceptance_v1_5.py` → [results/acceptance-v1.5.md](results/acceptance-v1.5.md) |
+| Backward compatibility | the rule-based path is unchanged: every pinned hash since v1.0.0 passes. The rules routed through the 9 options reproduce the evolved rules at full size |
+| Pre-registered experiment | 5 training runs × 45 updates, selection on maps 331–350, test maps 431–460 once; verdicts in REPORT §45 |
+| Reviews | M4.1 (PASS WITH NOTES), M4.2 (PASS WITH NOTES), the experiment's gate (PASS WITH NOTES: the equivalence test changed before the run), post-run (PASS WITH NOTES: every number recomputed, 7 episodes reproduced bit for bit), release review (12.3) |
+
+### 12.1 New tests
+
+| File | What it guards |
+|------|----------------|
+| `test_learning.py` (≈ 50) | every rule decision in E1 is one legal option compiled back exactly; the rules through the options match the rules at **every tick** (greedy path-finding, capacity 3); REST and DEPOSIT off the nest are refused by the engine; REST at full energy is not an option; features are egocentric, bounded, from the Observation only; scores are the same for a row in any batch; weights are frozen, finite, and refused if made for another layout; the brain is pure when greedy and reproducible by its seed when sampling; the evaluated brain samples exactly like the trained one; explaining an ant changes nothing and logs the applied decision; a brain runs with PyTorch blocked; PyTorch's mirror is the same function; `--brain` in the CLI |
+| `test_rl.py` (≈ 30) | Phase 4 seeds are disjoint from all earlier use; test maps are locked in every path, even with checks off; sampling follows the probabilities and never picks an illegal option; rollouts are grouped by ant in time order, rewards sum to the food, survivors bootstrap from their own next observation; GAE against hand computations; PPO makes a rewarded option more likely and is reproducible; critic warm-up trains only the critic; temperature keeps the ranking; imitation data, DAgger with a sampling driver, and fitting raise agreement |
+| `test_stats.py` (+2) | the equivalence test (TOST) against a hand computation; edge cases |
+| `test_architecture.py` | new layer `learning`; `import torch` only in `learning/torch_*.py`, which nothing else in `src/` imports |
+
+### 12.2 Problems found during the work
+
+| Where | Problem | Caught by |
+|---|---|---|
+| M4.1 | `colony.rest()` and `colony.deposit()` did not check the nest (the rules never asked) | writing the option masks → the engine now refuses both |
+| M4.1 | "bit for bit at every tick" was claimed but tested only at a few ticks; an ant's scores changed with the number of ants alive (BLAS) | independent review → per-tick test; `einsum` instead of `@` |
+| M4.2 | committed with a failing architecture test: pytest's exit code was hidden by a pipe | the next full run → fixed; pass/fail is now read from the exit code |
+| M4.2 step 1 | a greedy brain rested forever at full energy, and fell into other deterministic loops | diagnosis of runs 1–3 → REST masked at full energy; the owner chose a sampling brain |
+| M4.2 | run 4 described as "six fresh runs" when two replayed run 2; the test-map lock could be bypassed with `check=False` | independent review → wording corrected; the lock now holds in every path |
+| M4.3 | the imitation brain was too certain to train (no gradient) | the pilot's smoke run → temperature T = 8 by a fixed rule |
+| M4.3 | per-ant reward collapsed the colony (free-riding); colony reward collapsed later | the mixed-colony test → the owner chose colony reward, then option A |
+| gate | the equivalence test ignored training-seed variance (up to 26% false "equivalent") | independent gate review with a simulation → both a by-map and a by-seed TOST required |
+
+### 12.3 Release review
+
+(see WORKLOG 2026-11-28)
+
+### 12.4 Not verified automatically
+
+- A learned brain on a real display (`antkingdom run --brain ...`) — the viewer opened and saved a screenshot, but
+  watching it is for **the owner's eyes**.
+- Bit-exact reproduction on another machine or PyTorch version — not promised (ADR 0025).

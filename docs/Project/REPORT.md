@@ -25,6 +25,13 @@ food per 1,200-tick episode than the hand-set parameters (about +6%), and 57 mor
 same budget. Both results passed a by-search and a by-map test. Overfitting to the training maps was visible
 but not significant.
 
+Part VI replaces the rules with a neural network trained by reinforcement learning (PPO), shared by all 200
+workers. A network can imitate the rules exactly. But in a pre-registered test on 30 unseen maps, five PPO-trained
+brains, started from that imitation, collected the same food as the evolved rules. The two were equivalent within
+±3% (−0.2%; two one-sided tests, by map and by training seed). Training added nothing measurable over its starting
+point, and one run in five degraded. In the pilot, rewarding each ant for its own deliveries taught free-riding and
+collapsed the colony: a tragedy of the commons.
+
 ---
 
 ## 1. Objectives
@@ -856,3 +863,193 @@ uv run python scripts/experiment_evolution.py              # the experiment (~4 
 
 The published runs reproduce bit for bit: the acceptance check `scripts/acceptance_v1_4.py` re-runs a 1,200-tick and
 a 10,000-tick test episode from `results/evolution-runs.csv` and compares state hashes.
+
+---
+
+# Part VI — v1.5.0: A learned worker brain (Phase 4, reinforcement learning)
+
+## 41. Question and approach
+
+Phase 3 tuned five numbers inside the hand-written rules. Phase 4 replaces the rules themselves: **a neural network
+that all 200 workers share chooses each ant's action every tick, and it learns from reward (PPO)**. The question:
+in world E1, does such a brain collect more or less food than the evolved rules (`configs/evolved.toml`) on maps
+nobody has used before? (ADR 0024; spec `docs/Learn/Spec/PHASE4.md`.)
+
+| Piece | What it is | Record |
+|---|---|---|
+| **Options** | 9 high-level choices (explore, go to food in sight, go to remembered food, go to announced food, follow trail, collect, go home, deposit, rest), each compiled into exactly the decision the rules would build. Walking stays A\* | ADR 0025 |
+| **Features** | 28 numbers from what the ant already knows, relative to the ant, in [-1, 1], without a clock | ADR 0025 |
+| **Network** | 28 → 64 → 64 → 9. Runs in NumPy, so watching a brain needs no PyTorch; PyTorch is used to train it | ADR 0025 |
+| **Algorithm** | PPO written out in one file (`learning/torch_ppo.py`), γ = 0.995 | ADR 0026 |
+| **The brain acts** | by *sampling* its options from its own seeded stream (the owner's decision after step 1) | ADR 0025 rev 2 |
+
+## 42. The verification ladder (M4.1–M4.2): do the tools work?
+
+Before any real training, three checks, each with its pass line written down before it ran:
+
+1. **The options lose nothing.** Routing the rules through the 9 options gives the same decisions and the same
+   physical state at every tick of a full-size 1,200-tick run. The only difference is a one-tick task *label* after
+   a low-energy deposit (the first review caught my claim of "bit for bit at every tick"). So a learned brain that
+   loses has lost on its choices, not on its vocabulary.
+2. **PPO works: one ant, a 20 × 20 world.**
+   - **Run 1 failed.** A greedy brain could REST with a full tank. That is a no-op, so the next observation was
+     identical and it rested for the whole episode. REST at full energy is now illegal; the rules never do it.
+   - **Runs 2–3 failed narrowly.** The remaining failures were deterministic loops, for example commuting between
+     the nest and an emptied food spot. The *sampling* policy that PPO trains scored about 95%; its greedy rendering
+     scored 83–90%.
+   - **The owner chose a sampling brain**, reproducible from its seed.
+   - **Run 4 passes at γ = 0.995:** 93–95% of the rules, no deaths, on 3 training seeds. One of the three replayed
+     run 2 exactly, so only two are fresh evidence (review).
+3. **The features suffice.** A network trained to imitate `evolved.toml` (cloning plus 3 DAgger rounds) chooses as
+   the rules do in 99.99% of the states it reaches, and collects 100.1% of their food.
+
+## 43. The pilot (M4.3): learning in the full world
+
+Training maps 211–300; judged on validation maps 311–330. Full record: ADR 0027.
+
+- **The imitation brain could not be trained as it was.** Cloned to near-certainty, it gave PPO no gradient. Its
+  scores are divided by a temperature T = 8, a value fixed by a rule (match the entropy PPO reached by itself) and
+  not tuned. It then starts at 96.3% of the rules, which is the cost of exploring.
+- **Per-ant reward (+1 per unit an ant delivers) collapses the colony.** Both per-ant runs collapsed:
+  - with the first settings, it went from 96% to about 100% at update 15, then down to 9.5%;
+  - with a lower learning rate and no entropy bonus, it reached 102.5% at update 30, then fell to 56.7%.
+
+  A mixed colony shows why:
+
+  | Brain at update 45 among rule ants | Food per network ant | Food per rule ant | Colony of only this brain |
+  |---|---:|---:|---:|
+  | 10% network ants | **8.43** | 7.63 | — |
+  | 100% network ants | 5.29 | — | **68% of the rules** |
+
+  It pays the ant that does it and ruins the colony when all do it: **a tragedy of the commons**. The learned habit
+  looks like free-riding, following other ants' trails and turning back early instead of exploring. I had told the
+  owner this risk was low, because announcing food and laying trail are automatic. That was wrong.
+- **Colony reward** (each tick's deliveries shared by all living ants) was the owner's next choice. It held at about
+  96–102% for 70 updates without any clear gain, then collapsed in the same way, only later. So free-riding is not
+  the whole story: both rewards destabilise once the policy becomes nearly deterministic. The cause of that was not
+  tested.
+- **Starting from scratch learns nothing.** In 2.4 million decisions, random choices completed 8 deliveries. The owner
+  dropped this arm, and this paragraph is its result.
+- **Judged on 20 validation maps, the best checkpoint of any pilot run was within ±1.2% of the imitation brain.**
+  Part of every climb from 96% back to about 100% is only the brain becoming decisive again.
+
+## 44. The pre-registered experiment (M4.4)
+
+ADR 0028, committed (`cba0426`) after a gate review and before any of its seeds or maps were used:
+
+| | |
+|---|---|
+| Training | 5 independent runs (training seeds 1–5), 45 PPO updates each: imitation start at T = 8, colony reward, lr 1e-4, entropy 0, critic warm-up 5 |
+| Selection | per run, the best of 8 checkpoints (updates 10–45) on **validation maps 331–350** |
+| Test | **maps 431–460**, run once: the 5 selected brains, the evolved rules, the hand-set rules, the imitation brain |
+| H13 | RL vs evolved rules, **two-sided**. A difference only if a by-seed (n = 5) and a by-map (n = 30) paired test are both significant in the same direction |
+| Equivalence | the same two views as two one-sided tests (TOST): "equivalent within ±3%" only if **both** 90% intervals lie inside ±3% |
+| H14 | RL beats the hand-set rules (both tests) |
+| H15 | overfitting: is the lead larger on training maps (211–240) than on test maps? (Welch) |
+
+- **The gate review** simulated the rules before anything ran. The first draft's equivalence test (by map only)
+  ignored the scatter between training runs, and would have called a true 3% difference "equivalent" up to 26% of the
+  time. It was changed to require both tests (≤ 7.3%). H13's false-positive rate is 4.0–7.7%.
+- **Disclosed:** the settings were tuned in the pilot. None of the pilot's seeds or maps is reused, so nothing leaks,
+  but the result is about *this* setup.
+- **The run:** about 3 hours, once, with no deviation: no sleep, no crash, one commit throughout.
+
+## 45. Pre-registered results
+
+Data: [results/rl-experiment/](results/rl-experiment/) (`runs.csv`, `summary.md`, `selection.json`, the five selected
+brains).
+
+| Brain | Test food (maps 431–460) | % of evolved rules |
+|---|---:|---:|
+| evolved rules (`evolved.toml`) | 1,588.0 | 100.0% |
+| hand-set rules (`default.toml`) | 1,473.1 | 92.8% |
+| imitation brain (start, T = 1) | 1,590.6 | 100.2% |
+| RL, seed 1 (update 35) | 1,587.8 | 100.0% |
+| RL, seed 2 (update 40) | 1,599.7 | 100.7% |
+| RL, seed 3 (update 45) | 1,601.3 | 100.8% |
+| RL, seed 4 (update 15) | 1,544.1 | 97.2% |
+| RL, seed 5 (update 45) | 1,591.6 | 100.2% |
+
+No ant died in any test episode.
+
+| | By training seed (n = 5) | By map (n = 30) | **Verdict** |
+|---|---|---|---|
+| **H13** RL vs evolved rules | −3.1, t = −0.30 | −3.1, t = −0.31 (13 maps higher, 17 lower) | **no detectable difference** |
+| **Equivalence** (±3% = ±47.6 food) | 90% CI [−25.5, +19.3] | 90% CI [−20.5, +14.2] | **equivalent within ±3%** |
+| **H14** RL beats hand-set rules | +111.8, t = 10.64 | +111.8, t = 9.06 (28 of 30 maps) | **supported** |
+| **H15** lead larger on training maps | — | training −20.3 vs test −3.1; Welch t = −1.21 | **inconclusive** |
+
+The post-run review recomputed every number from `runs.csv` and reproduced 7 episodes exactly (food and state hash).
+
+## 46. How to read the verdicts
+
+- **"Equivalent within ±3%" is the main result, and it is bounded.** It holds for these five PPO runs of this
+  pilot-tuned setup: imitation start, colony reward, 45 updates, best checkpoint on validation maps. It holds in world
+  E1, over 1,200-tick episodes, on maps 431–460. It is not a claim about PPO in general, other worlds or longer
+  training. "No detectable difference" (H13) alone would not have said it; only the equivalence test does.
+- **H14 is not an RL achievement.** Compared with its own starting point, the imitation brain, RL is −5.75 food
+  (by map t = −0.52, by seed t = −0.55): training added nothing measurable. The imitation brain alone beats the
+  hand-set rules by +117.5 (t = 6.94), as do the evolved rules (+114.9). H14 is supported because RL *started* from
+  the evolved rules and did not lose them, not because it learned to beat the hand-set rules.
+- **Training is not stable, even here.**
+  - Seed 4 peaked at update 15 (96.5% on the selection maps), then fell to about 92%.
+  - On its own it is detectably below the rules on the test maps (exploratory, not pre-registered: −43.9 by map,
+    t = −3.86, 24 of 30 maps lower).
+  - Selection on validation maps only partly rescued it. Without it, the other four runs are within 100–100.8%.
+  - So "equivalent" describes the method with its failures included, not every run.
+- **H15 "inconclusive" is not "no overfitting".** The point estimate even goes the other way (−20.3 on training maps
+  against −3.1 on test maps). Each training map was seen only about 5 times, so little overfitting was expected.
+- **The long look shows nothing.** Over 10,000 ticks on 10 test maps, the RL brain (seed 2) and the rules both
+  collected all 2,000 food and kept every worker, reaching half the food at tick 708 against 705. Every episode hit
+  the ceiling, so no difference could show.
+
+## 47. What Phase 4 found
+
+1. **A network can carry the rules exactly** (99.99% agreement, 100% food). The interface was not the limit.
+2. **Reinforcement learning did not improve on them.** With the reward the owner chose, the best that training did
+   was not to lose what imitation gave it: equivalent within ±3%.
+3. **The reward decides what is learned, sometimes against the goal.** Per-ant reward taught free-riding, which pays
+   each ant and starves the colony: a tragedy of the commons that I had predicted would not happen.
+4. **PPO in a shared world is fragile.** Every pilot run and one of five experiment runs declined after reaching
+   their most decisive point, under both rewards.
+5. **Starting from nothing is hopeless at this reward density.** A random brain almost never completes a trip, so
+   there is nothing to learn from.
+
+## 48. Lessons for the method
+
+1. **Check what a greedy policy does with a stochastic training signal.** A policy trained by sampling can hide
+   loops that only show when it acts greedily. Sampling with a fixed seed kept the runs reproducible.
+2. **Measure an "improvement" against the right baseline.** A softened brain that recovers its own confidence looks
+   like learning. The fair baseline was the imitation brain at the same entropy.
+3. **Test the mechanism, not only the score.** The mixed-colony test turned "it collapsed" into "it is a tragedy of
+   the commons", and showed my earlier risk assessment was wrong.
+4. **A null result needs an equivalence test.** Without the pre-registered TOST, this experiment could only have
+   said "inconclusive". The gate review made that test honest by adding the by-seed view.
+5. **Several training seeds are not optional.** One run in five degraded. A single run could have shown either
+   "RL matches the rules" or "RL is worse".
+
+## 49. Limitations of v1.5.0
+
+| Limitation | Note |
+|---|---|
+| One tuned setup | Colony reward, lr, entropy, warm-up, T = 8 and 45 updates were chosen in the pilot. Other settings, longer training or other algorithms are untested |
+| Imitation start | The result says RL kept the rules' level, not that RL can reach it alone. The scratch arm learned nothing |
+| One world | E1 (no predators, no queen). The society world is untested |
+| The cause of the collapse | The free-riding mechanism is shown for per-ant reward. Why colony reward also collapses is not tested |
+| Reproducibility | NumPy evaluation and PyTorch training are bit-exact on one machine and one PyTorch version, not across machines |
+| Sampled brain | A brain's score depends on its sampling seed. Each test map was run once, with a fixed seed per map |
+
+## 50. Reproducing Part VI
+
+```powershell
+uv sync --extra rl                                             # PyTorch for training (CPU)
+uv run pytest                                                  # full suite (438 tests)
+uv run python scripts/bench_brain.py                           # episode cost per brain
+uv run python scripts/rl_step1.py --gamma 0.995 --seed 1       # one ant, ~1.5 min
+uv run python scripts/rl_step2.py                              # imitation, ~7 min
+uv run python scripts/rl_train.py --arm imitation --reward colony --entropy 0 --lr 1e-4 --warmup 5 --minutes 30
+uv run python scripts/rl_mixed_colony.py                       # the tragedy-of-the-commons test
+uv run python scripts/experiment_rl.py --smoke                 # the experiment end to end, tiny world
+uv run python scripts/experiment_rl.py                         # the experiment (~3 h; test stage runs once)
+antkingdom run --config configs/evolved.toml --brain docs/Project/results/rl-experiment/brain-seed2-u040.npz
+```

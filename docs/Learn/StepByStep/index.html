@@ -204,13 +204,23 @@
   </a>
 </div>
 
+<h2>Phase 4 — Reinforcement learning: สมองมดที่เรียนรู้เอง <span class="en">A learned worker brain</span></h2>
+<div class="cards">
+  <a class="card" href="07-reinforcement-learning.html">
+    <span class="id">v1.5.0 · ✅ released</span>
+    <h4>แทนกฎทั้งชุดด้วย neural network <span class="en">Replacing the rules with a neural network</span></h4>
+    <p>ตัวเลือก 9 อย่างที่แสดงกฎได้ครบ · PPO · สมองที่สุ่ม ไม่ติดวงวน · โศกนาฏกรรมของส่วนรวมจากรางวัลรายตัว · equivalence test · RL เท่ากฎภายใน ±3%
+      <span class="en">Nine options that can express the rules, PPO, a sampling brain that escapes loops, a tragedy of the commons from per-ant reward, an equivalence test — and RL equivalent to the rules within ±3%.</span></p>
+  </a>
+</div>
+
 <h2>แผนระยะยาว <span class="en">Long-term roadmap</span></h2><div class="tablewrap">
 <table>
   <tr><th>Phase</th><th>เนื้อหา <span class="en">Content</span></th><th>สิ่งที่จะได้เรียนรู้ <span class="en">What you learn</span></th></tr>
   <tr><td>1</td><td>โลก 2D, มดงาน, อาหาร, รัง, A*, metrics, visualization<span class="en">2D world, workers, food, nest, A*, metrics, visualization</span></td><td>สถาปัตยกรรม simulation, determinism, การวัดผล, graph search<span class="en">Simulation architecture, determinism, measurement, graph search</span></td></tr>
   <tr><td>2</td><td>Pheromone, memory, scout, queen priorities, danger</td><td>stigmergy — ปัญญากลุ่มที่เกิดจากกฎง่าย ๆ<span class="en">Stigmergy — collective intelligence from simple local rules</span></td></tr>
   <tr><td>3 ✅</td><td>วิวัฒนาการระดับอาณานิคม (v1.4.0) · 3b: traits รายตัว, เกิด-แก่-ตาย, genetics ในโลก (ยังไม่ทำ)<span class="en">Colony-level evolution (v1.4.0) · 3b: individual traits, life cycle, in-world genetics (deferred)</span></td><td>evolutionary algorithm, fitness, train/test, overfitting<span class="en">Evolutionary algorithms, fitness design, train/test, overfitting</span></td></tr>
-  <tr><td>4</td><td>Reinforcement learning สำหรับงานเดียว (Gymnasium + SB3)<span class="en">RL on one narrow task (Gymnasium + SB3)</span></td><td>MDP, reward design, การเทียบกับ baseline<span class="en">MDPs, reward design, comparing against a baseline</span></td></tr>
+  <tr><td>4 ✅</td><td>สมองมดงานที่เรียนด้วย PPO (v1.5.0, PyTorch + เขียนเอง)<span class="en">A worker brain trained with PPO (v1.5.0, PyTorch, own algorithm)</span></td><td>MDP, reward design, imitation, การเทียบกับ baseline, equivalence<span class="en">MDPs, reward design, imitation, comparing against a baseline, equivalence</span></td></tr>
   <tr><td>5</td><td>Multi-agent coordination และภาษาที่เรียนรู้เอง<span class="en">Multi-agent coordination and learned communication</span></td><td>MARL, emergent communication และการวิเคราะห์มัน<span class="en">MARL and how to analyse emergent protocols</span></td></tr>
   <tr><td>6</td><td>สร้างรัง, ห้อง, คลัง, ตัวอ่อน, สมดุลประชากร<span class="en">Nest building, chambers, storage, larvae, population balance</span></td><td>ระบบทรัพยากรและการวางแผนระยะยาว<span class="en">Resource systems and long-horizon planning</span></td></tr>
   <tr><td>7</td><td>เลี้ยงเพลี้ย, ปลูกเห็ด, จัดการของเสีย, ครองอาณาเขต<span class="en">Aphid herding, fungus farming, waste, territory</span></td><td>ระบบนิเวศแบบพึ่งพากัน<span class="en">Mutualistic ecosystems</span></td></tr>
