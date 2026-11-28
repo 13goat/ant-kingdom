@@ -11,6 +11,7 @@ What must hold before anything is trained:
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from dataclasses import replace
@@ -592,3 +593,35 @@ def test_torch_gradients_flow_and_change_the_numpy_weights() -> None:
     assert after.digest() != w.digest()
     one = np.ones((1, N_FEATURES))
     assert scores(after, one)[0, Option.COLLECT] > scores(w, one)[0, Option.COLLECT]
+
+
+# ================================================================== CLI
+
+
+def test_headless_runs_a_brain_and_records_it(tmp_path: Path) -> None:
+    """`antkingdom headless --brain` uses the learned brain, reproducibly by its seed."""
+    from antkingdom.cli import main
+
+    save_weights(init_weights(seed=50), tmp_path / "b.npz")
+    runs = []
+    for name, extra in (("a", []), ("b", []), ("c", ["--brain-seed", "9"]), ("rules", None)):
+        brain = [] if extra is None else ["--brain", str(tmp_path / "b.npz"), *extra]
+        out = tmp_path / name
+        args = ["headless", "--config", "configs/evolved.toml", "--ticks", "60", "--out", str(out)]
+        assert main([*args, *brain]) == 0
+        runs.append(json.loads((out / "summary.json").read_text(encoding="utf-8")))
+    a, b, c, rules = runs
+    assert a["state_hash"] == b["state_hash"] != c["state_hash"]
+    assert a["brain_seed"] == 1_000_042 and c["brain_seed"] == 9  # evolved.toml has seed 42
+    assert rules["brain"] is None and rules["state_hash"] != a["state_hash"]
+
+
+def test_a_brain_cannot_resume_from_a_snapshot(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from antkingdom.cli import main
+
+    save_weights(init_weights(seed=51), tmp_path / "b.npz")
+    for command in ("headless", "run"):
+        assert main([command, "--load", "x.json", "--brain", str(tmp_path / "b.npz")]) == 1
+        assert "--brain cannot be combined with --load" in capsys.readouterr().err

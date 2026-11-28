@@ -96,14 +96,14 @@ class NetworkPolicy:
         made = self.options.label(obs, decision).name
         if self._gen is None:
             row = masked(scores(self.weights, features), legal)[0]
-            head, fmt = f"greedy: chose {made}; scores of legal options:", "{:+.3f}"
+            head, fmt = (f"greedy: chose {made}", "scores of legal options:"), "{:+.3f}"
         else:
             row = probabilities(self.weights, features, legal)[0]
-            head, fmt = f"sampled: chose {made}; probabilities of legal options:", "{:.1%}"
+            head, fmt = (f"sampled: chose {made}", "probabilities of legal options:"), "{:.1%}"
         ranked = sorted(
             ((float(v), Option(i).name) for i, v in enumerate(row) if legal[0, i]), reverse=True
         )
-        return replace(decision, reasons=(head, *(f"{n} {fmt.format(v)}" for v, n in ranked)))
+        return replace(decision, reasons=(*head, *(f"{n} {fmt.format(v)}" for v, n in ranked)))
 
 
 class RulesThroughOptions:

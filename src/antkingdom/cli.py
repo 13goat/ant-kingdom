@@ -96,6 +96,28 @@ def _reject_overrides_with_load(args: argparse.Namespace) -> None:
         )
 
 
+def _brain(args: argparse.Namespace, cfg: SimulationConfig) -> Any:
+    """The learned worker brain from --brain, or None for the rule-based policy (Phase 4).
+
+    The brain samples its options from its own stream, seeded by --brain-seed
+    (default: the evaluation seed of this map, so a run reproduces a published score).
+    """
+    if not getattr(args, "brain", None):
+        return None
+    if args.load:
+        raise ValueError(
+            "--brain cannot be combined with --load: a snapshot does not hold the brain's "
+            "random stream, so resuming would not continue the same run"
+        )
+    from antkingdom.learning import NetworkPolicy, load_weights
+    from antkingdom.learning.evaluate import eval_sample_seed
+
+    seed = args.brain_seed if args.brain_seed is not None else eval_sample_seed(cfg.seed)
+    weights = load_weights(args.brain)
+    print(f"brain {args.brain} (digest {weights.digest()}), sampling seed {seed}")
+    return NetworkPolicy(cfg, weights, sample_seed=seed)
+
+
 def _ant_ids(text: str | None) -> list[int]:
     """Parse "5,12,40" into [5, 12, 40]."""
     if not text:
@@ -144,6 +166,8 @@ def cmd_headless(args: argparse.Namespace) -> int:
     """Run without graphics and write metrics, events, summary and snapshot."""
     explain = _ant_ids(args.explain)
     _reject_overrides_with_load(args)
+    if args.load:
+        _brain(args, default_config())  # refuses --brain with --load
     if args.ticks is not None and args.ticks < 0:
         raise ValueError(f"--ticks must be >= 0, got {args.ticks}")
     cfg_source = f"snapshot:{args.load}" if args.load else (args.config or "built-in default")
@@ -157,7 +181,10 @@ def cmd_headless(args: argparse.Namespace) -> int:
         if args.load:
             sim = load_snapshot(args.load, metrics=metrics, events=events, explain_ants=explain)
         else:
-            sim = Simulation(_load(args), metrics=metrics, events=events, explain_ants=explain)
+            cfg = _load(args)
+            sim = Simulation(
+                cfg, metrics=metrics, events=events, explain_ants=explain, policy=_brain(args, cfg)
+            )
         ticks = args.ticks if args.ticks is not None else sim.cfg.engine.max_ticks
         start_tick = sim.tick
 
@@ -179,6 +206,8 @@ def cmd_headless(args: argparse.Namespace) -> int:
         "version": __version__,
         "git_commit": _git_commit(),
         "config_source": cfg_source,
+        "brain": args.brain,
+        "brain_seed": getattr(sim.policy, "sample_seed", None),
         "seed": sim.cfg.seed,
         "pathfinding": sim.cfg.colony.pathfinding,
         "start_tick": start_tick,
@@ -324,9 +353,13 @@ def cmd_run(args: argparse.Namespace) -> int:
     explain = _ant_ids(args.explain)
     _reject_overrides_with_load(args)
     if args.load:
+        _brain(args, default_config())  # refuses --brain with --load
         sim = load_snapshot(args.load, metrics=MemoryMetricSink(), explain_ants=explain)
     else:
-        sim = Simulation(_load(args), metrics=MemoryMetricSink(), explain_ants=explain)
+        cfg = _load(args)
+        sim = Simulation(
+            cfg, metrics=MemoryMetricSink(), explain_ants=explain, policy=_brain(args, cfg)
+        )
     viewer = Viewer(
         sim,
         save_path=Path(args.save_path),
@@ -348,6 +381,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"antkingdom {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    def brain_options(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--brain", help="a learned worker brain (.npz, Phase 4) instead of the rules"
+        )
+        p.add_argument("--brain-seed", type=int, help="the brain's sampling seed")
+
     def common(p: argparse.ArgumentParser, ticks: int | None) -> None:
         p.add_argument("--config", help="TOML experiment file (default: the built-in baseline)")
         p.add_argument("--seed", type=int, help="override the config seed")
@@ -361,6 +400,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--save-path", default="saves/quicksave.json", help="file for S / L keys")
     run.add_argument("--frames", type=int, default=0, help="quit after N frames (0 = never)")
     run.add_argument("--screenshot", help="save the final frame as a PNG")
+    brain_options(run)
     run.set_defaults(func=cmd_run)
 
     headless = sub.add_parser("headless", help="run without graphics, write results")
@@ -368,6 +408,7 @@ def build_parser() -> argparse.ArgumentParser:
     headless.add_argument("--out", help="output folder (default runs/<timestamp>)")
     headless.add_argument("--load", help="resume from a snapshot file")
     headless.add_argument("--explain", help="comma-separated ant ids to log decisions for")
+    brain_options(headless)
     headless.set_defaults(func=cmd_headless)
 
     bench = sub.add_parser("bench", help="measure speed and compare navigation modes")
