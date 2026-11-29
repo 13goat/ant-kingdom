@@ -1,6 +1,8 @@
 # 0029 — Phase 4b scope: why does PPO collapse, and can it be made stable?
 
-- **Status:** decided — chosen by the owner on 2026-11-28 (option 1 of 4).
+- **Status:** **parked** (2026-11-29) — superseded by ADR 0030 (rival colonies and an RL queen, the owner's proposal).
+  The questions below stay open for when self-play or learned communication needs them. Originally decided
+  2026-11-28 (option 1 of 4).
 - **Size:** big (direction of the project).
 
 ## Context
