@@ -1,0 +1,11 @@
+{
+  "baseSoldierRatio": 0.25,
+  "soldierPerThreat": 0.02,
+  "maxSoldierRatio": 0.6,
+  "raidThreat": 10,
+  "raidMinSoldiers": 10,
+  "raidFraction": 0.5,
+  "raidCooldown": 1200,
+  "threatDecay": 0.985,
+  "defendRadius": 14
+}

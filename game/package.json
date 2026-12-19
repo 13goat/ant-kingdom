@@ -1,0 +1,23 @@
+{
+  "name": "antkingdom-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild client/main.ts --bundle --format=esm --outfile=client/dist/main.js --sourcemap",
+    "start": "npm run build && tsx server/main.ts",
+    "check": "tsc --noEmit",
+    "test": "tsx --test test/game.test.ts test/server.test.ts",
+    "bots": "tsx lab/headless.ts"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ant Kingdom: Frontier</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --panel: #1d2418ee; --ink: #f2ecd8; --dim: #b9b394; --gold: #f0b840; --red: #e5603f; --line: #ffffff1f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #12170f; color: var(--ink);
+    font: 15px/1.45 "Leelawadee UI", "Noto Sans Thai", "Segoe UI", system-ui, sans-serif; }
+  canvas { display: block; }
+  #world { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  #top { position: fixed; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px;
+    max-width: calc(100% - 190px); font-variant-numeric: tabular-nums; }
+  #top b { font-size: 17px; }
+  #top span { color: var(--dim); white-space: nowrap; }
+  #anger[data-level="1"] b { color: var(--gold); }
+  #anger[data-level="2"] b { color: var(--red); }
+  #map { position: fixed; top: 10px; right: 10px; width: 160px; height: 160px; padding: 4px; }
+  #bottom { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); }
+  .group { display: flex; gap: 6px; padding: 6px; }
+  button { font: inherit; color: var(--ink); background: #37422c; border: 1px solid var(--line); border-radius: 7px;
+    padding: 6px 12px; min-height: 48px; cursor: pointer; text-align: center; }
+  button:hover { background: #46543a; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--gold); color: #2a1f06; }
+  button small { display: block; font-size: 12px; opacity: .8; }
+  button:disabled { opacity: .45; cursor: default; }
+  #toasts { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px;
+    justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 20px); }
+  #toasts div { padding: 6px 14px; }
+  #toasts .bad { border-color: var(--red); background: #57231aee; }
+  dialog { color: var(--ink); background: #1d2418; border: 1px solid var(--line); border-radius: 14px;
+    width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px 26px; }
+  dialog::backdrop { background: #0009; }
+  h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.3; }
+  dialog p { margin: 8px 0; }
+  dialog table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; }
+  td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td:first-child { white-space: nowrap; color: var(--gold); }
+  #outpost, #tower { min-width: 106px; }
+  .go { background: var(--gold); color: #2a1f06; font-weight: 600; padding: 8px 22px; }
+  .go:hover { background: #ffd067; }
+  @media (max-width: 720px) {
+    #map { width: 112px; height: 112px; }
+    #top { max-width: calc(100% - 142px); gap: 0 12px; padding: 6px 10px; font-size: 13px; }
+    #top b { font-size: 15px; }
+    button { padding: 4px 8px; font-size: 14px; }
+    #toasts { top: 130px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="top" class="panel">
+  <span>อาหาร <b id="food">0</b></span>
+  <span>ไม้ <b id="wood">0</b></span>
+  <span>ประชากร <b id="pop">0</b></span>
+  <span>ทหาร <b id="soldiers">0</b></span>
+  <span id="anger" data-level="0">รังมด <b>สงบ</b></span>
+  <span>เวลา <b id="time">45:00</b></span>
+</div>
+<canvas id="map" class="panel"></canvas>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="bottom">
+  <div class="panel group" role="group" aria-label="นโยบาย">
+    <button data-policy="gather">เก็บเกี่ยว<small>ปุ่ม 1</small></button>
+    <button data-policy="expand">ขยายเขต<small>ปุ่ม 2</small></button>
+    <button data-policy="defend">ป้องกัน<small>ปุ่ม 3</small></button>
+    <button data-policy="march">เดินทัพ<small>ปุ่ม 4</small></button>
+  </div>
+  <div class="panel group" role="group" aria-label="คำสั่งฮีโร่">
+    <button id="outpost">สร้างค่าย<small></small></button>
+    <button id="tower">สร้างหอ<small></small></button>
+    <button id="strike">ฟาดรอบตัว<small>Space</small></button>
+    <button id="pause">พัก<small>ปุ่ม P</small></button>
+  </div>
+</div>
+
+<dialog id="intro">
+  <h1>Ant Kingdom: Frontier</h1>
+  <p>คุณพาคนกลุ่มเล็กมาตั้งค่ายที่ขอบอาณาจักรมด ขยายเขต สะสมกองทัพ แล้วโค่นนางพญาที่อยู่กลางป่าให้ได้ใน 45 นาที</p>
+  <table>
+    <tr><td>เดิน</td><td>W A S D หรือกดค้างบนพื้นที่ที่จะไป</td></tr>
+    <tr><td>นโยบาย</td><td>ประชากรทำงานเองตามนโยบายที่คุณเลือก "เดินทัพ" ทำให้คนส่วนใหญ่จับอาวุธและตามฮีโร่</td></tr>
+    <tr><td>ค่าย (E)</td><td>สร้างตรงที่ฮีโร่ยืน เดินไปแถวขอบเขตก่อน ค่ายช่วยขยายเขต เพิ่มที่อยู่ และเป็นจุดส่งของ คนเก็บของได้เฉพาะในเขต</td></tr>
+    <tr><td>หอ (T)</td><td>ยิงมดที่เข้าใกล้</td></tr>
+    <tr><td>รังมด</td><td>มดที่เห็นคุณจะวิ่งกลับไปรายงาน ทิ้งกลิ่นเตือนสีแดงให้ทหารมดตามมา ถ้าฆ่าได้ก่อนถึงรัง นางพญาก็ไม่รู้</td></tr>
+  </table>
+  <button class="go" id="play">เริ่มเล่น</button>
+</dialog>
+<dialog id="end">
+  <h1 id="endTitle"></h1>
+  <p id="endText"></p>
+  <table id="endStats"></table>
+  <button class="go" id="again">เล่นแผนที่ใหม่</button>
+  <button id="same">เล่นแผนที่เดิม</button>
+</dialog>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

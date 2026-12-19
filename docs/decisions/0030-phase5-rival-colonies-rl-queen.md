@@ -1,6 +1,6 @@
 # 0030 — Phase 5: rival colonies, and a queen that learns
 
-- **Status:** decided — proposed by the owner on 2026-11-29. The four questions below were answered with the
+- **Status:** **parked** on 2026-12-20, superseded by ADR 0031. Was decided — proposed by the owner on 2026-11-29. The four questions below were answered with the
   recommended option, except question 2, where the owner chose all four levers, including traits.
 - **Size:** big (direction of the project, roadmap reordered).
 - **Supersedes:** ADR 0029 (Phase 4b), which is **parked**, not cancelled. Its questions about multi-agent PPO stay
