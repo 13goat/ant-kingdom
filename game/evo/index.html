@@ -9,6 +9,8 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101d23; color: #fff0cf; user-select: none; -webkit-user-select: none; }
+  /* The body cuts off the board: if it spills over, a phone widens the page and everything is drawn too big. */
+  body { position: fixed; inset: 0; }
   /* Everything is laid out on a 1672 x 941 board, and the board is scaled to the window. */
   #board { position: absolute; left: 50%; top: 50%; width: 1672px; height: 941px; transform-origin: 0 0; overflow: hidden;
     font: 700 24px/1.35 Rockwell, "Rockwell Nova", "Leelawadee UI", "Noto Sans Thai", "Thonburi", sans-serif; }
@@ -47,7 +49,8 @@
   #banner { left: 336px; top: 196px; width: 1000px; transition: opacity .25s; opacity: 0; text-align: center; }
   #banner.on { opacity: 1; }
   #bannerTitle { font-size: 46px; }
-  #bannerMore { font-size: 26px; font-weight: 600; }
+  #bannerMore { display: inline-block; padding: 4px 22px; border-radius: 18px; background: #15242bd9; font-size: 26px; font-weight: 600; }
+  #bannerMore:empty { display: none; }
   #call, #skill { position: absolute; width: 172px; height: 172px; }
   #call { left: 1270px; top: 744px; }
   #skill { left: 1466px; top: 734px; width: 186px; height: 186px; }
@@ -98,7 +101,7 @@
   .node.use { border-color: #ffb02e; box-shadow: 0 0 22px #ffb02e; }
   .node.pick { outline: 5px solid #fff; }
   .bot { background-position: 0 0; background-size: 600% 100%; } /* the first frame */
-  #wires { left: 0; top: 0; }
+  #wires { left: 0; top: 0; pointer-events: none; } /* it lies over the back button */
   .need { display: flex; align-items: center; gap: 10px; font-size: 21px; }
   .need .item { width: 54px; height: 54px; }
   .need b { margin-left: auto; }
@@ -129,7 +132,7 @@
     <div class="art middle ink" style="left:618px;top:12px;width:436px;height:90px;background-image:url(/evo/ui-stagename.webp);color:#fff0cf"><span id="wave" style="font-size:30px"></span></div>
     <div class="art" style="left:1096px;top:12px;width:400px;height:80px;background-image:url(/evo/ui-antcounter.webp)"></div>
     <div id="left" class="art middle" style="left:1212px;top:30px;width:212px;height:48px;font-size:26px"></div>
-    <button id="pause" aria-label="พัก" style="position:absolute;left:1552px;top:10px;width:92px;height:88px;background-image:url(/evo/ui-pause.webp)"></button>
+    <button id="pause" aria-label="พัก" style="position:absolute;left:1542px;top:6px;width:116px;height:112px;background-image:url(/evo/ui-pause.webp)"></button>
     <div id="gains" class="art"></div>
     <div id="banner" class="art glow" role="status"><div id="bannerTitle"></div><div id="bannerMore"></div></div>
     <div id="fitted" class="art glow" style="left:336px;top:886px;width:900px;text-align:center;font-size:23px"></div>

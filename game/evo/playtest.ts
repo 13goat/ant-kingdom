@@ -1,0 +1,553 @@
+/**
+ * Plays Metal EVO in a real browser (Edge, through Playwright) and writes a report with screenshots.
+ *   npm run evo-play              builds the page, then plays and checks
+ * "Played" runs come from keys only: the player reads the game, but nothing in it is changed.
+ * "Staged" checks set the scene first (ants, parts, health), then use the real buttons.
+ */
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpus } from "node:os";
+import { fileURLToPath } from "node:url";
+import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
+import { start } from "../server/main.ts";
+import { PAY } from "./battle.ts";
+import { steer } from "./bots.ts";
+import { FORM_IDS, FORMS, ITEMS, TRIBES, type Tribe } from "./data.ts";
+import { RULES } from "./field.ts";
+import { report } from "./playreport.ts";
+
+export interface Check { group: string; name: string; expect: string; got: string; ok: boolean; staged: boolean; shots: string[] }
+export interface Run {
+  tribe: Tribe; n: number; form: string; won: boolean; wave: number; seconds: number; kills: number; cards: number;
+  duels: string[]; parts: number; lesson: string; evolved: string; frame: number; shots: string[];
+}
+export interface Results {
+  date: string; browser: string;
+  perf: { ants: number; median: number; p95: number; worst: number }[];
+  runs: Run[]; checks: Check[]; errors: string[];
+}
+
+const OUT = fileURLToPath(new URL("../../docs/Project/results/evo-playtest/", import.meta.url));
+const PORT = 8127;
+const HOME = `http://127.0.0.1:${PORT}/`;
+const errors: string[] = [];
+const checks: Check[] = [];
+const runs: Run[] = [];
+
+async function open(browser: Browser, o: BrowserContextOptions = {}, before?: string): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...o });
+  if (before) await context.addInitScript(before);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
+  page.on("response", (r) => { if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`); });
+  await page.goto(HOME);
+  await page.waitForSelector("#loading", { state: "hidden" });
+  return page;
+}
+const ev = <T = unknown>(p: Page, code: string): Promise<T> => p.evaluate(code) as Promise<T>;
+const until = (p: Page, code: string): Promise<unknown> => p.waitForFunction(code);
+async function shot(p: Page, name: string): Promise<string> {
+  await p.screenshot({ path: `${OUT}shots/${name}.jpg`, type: "jpeg", quality: 78 });
+  return `shots/${name}.jpg`;
+}
+const settle = (p: Page): Promise<void> => p.waitForTimeout(350); // let a short animation end before a picture
+
+// -------------------------------------------------------------------- playing with keys only
+
+/** The bot's own way of walking, but it only says where it wants to go: the keys do the walking. */
+const BRAIN = `window.__name = (f) => f; window.wish = (() => { const RULES = ${JSON.stringify(RULES)}; const steer = ${steer.toString()};
+  return () => { let way = [0, 0]; steer(Object.create(evo.field(), { walk: { value: (x, y) => { way = [x, y]; } } })); return way; }; })(); 0`;
+
+interface Look {
+  screen: "result" | "vs" | "cards" | "battle" | "field"; way: [number, number]; wave: number; canSkill: boolean; near: number;
+  left: number; hp: number; carrier: boolean; sign: string; can: boolean; ready: boolean; duel: string | null;
+}
+const LOOK = `(() => { const f = evo.field(), b = evo.battle(), on = (id) => !document.getElementById(id).hidden;
+  const screen = on("result") ? "result" : on("vs") ? "vs" : on("cards") ? "cards" : b ? "battle" : "field";
+  return { screen, way: screen === "field" && !f.result ? wish() : [0, 0], wave: f.wave, canSkill: f.canSkill,
+    near: f.ants.filter((a) => Math.hypot(a.x - f.hero.x, a.y - f.hero.y) < 230).length, left: f.left, hp: f.hero.hp / f.maxHp, carrier: !!f.carrier,
+    sign: b ? b.sign : "", can: b ? b.can("skill") : false, ready: !!b && !b.result && !document.querySelector("[data-move=attack]").disabled, duel: f.duel }; })()`;
+
+async function playRun(p: Page, tribe: Tribe, n: number): Promise<Run> {
+  const shots: string[] = [];
+  const seen = new Set<string>();
+  const picture = async (what: string): Promise<void> => {
+    if (seen.has(what)) return;
+    seen.add(what);
+    shots.push(await shot(p, `play-${tribe}-${n}-${what}`));
+  };
+  await p.click("#enter");
+  await until(p, "evo.field()");
+  await ev(p, "window.frames_ = []; window.lastF = performance.now(); requestAnimationFrame(function go(n) { frames_.push(n - lastF); lastF = n; if (evo.field()) requestAnimationFrame(go); }); 0");
+  const form = (await p.textContent("#name"))!;
+  const held = new Set<string>();
+  const hold = async (want: Set<string>): Promise<void> => {
+    for (const k of [...held]) if (!want.has(k)) { held.delete(k); await p.keyboard.up(k); }
+    for (const k of want) if (!held.has(k)) { held.add(k); await p.keyboard.down(k); }
+  };
+  const duels: string[] = [];
+  let inDuel = false;
+  let called = 0;
+  for (const end = Date.now() + 420_000; Date.now() < end;) {
+    const s = await ev<Look>(p, LOOK);
+    if (s.screen === "result") break;
+    if (s.screen !== "field") await hold(new Set());
+    if (s.screen === "field") inDuel = false;
+    if (s.screen === "cards") {
+      await p.waitForTimeout(330); // the game ignores a choice in the first 0.3 s
+      await picture("cards");
+      await p.keyboard.press("Digit1");
+    } else if (s.screen === "battle" && s.ready) {
+      if (!inDuel) duels.push(s.duel!);
+      inDuel = true;
+      await picture(`battle-${s.duel}`);
+      // Answer what the body language says; when the skill rests, attack.
+      await p.keyboard.press(s.sign === "attack" ? "KeyG" : s.sign === "guard" && s.can ? "KeyS" : "KeyA");
+    } else if (s.screen === "field") {
+      const [x, y] = s.way;
+      const want = new Set<string>();
+      if (x > 0.35) want.add("KeyD");
+      if (x < -0.35) want.add("KeyA");
+      if (y > 0.35) want.add("KeyS");
+      if (y < -0.35) want.add("KeyW");
+      await hold(want);
+      if (s.near >= 3 && s.canSkill) await p.keyboard.press("Space");
+      if (s.left < 5 && s.hp > 0.6 && Date.now() - called > 1000) {
+        called = Date.now();
+        await p.keyboard.press("KeyE");
+      }
+      if (s.near >= 2 && s.wave) await picture(`wave${s.wave}`);
+      if (s.carrier) await picture("carrier");
+    }
+    await p.waitForTimeout(50);
+  }
+  await hold(new Set());
+  await p.waitForSelector("#result:not([hidden])");
+  await settle(p);
+  await picture("result");
+  const r = await ev<Pick<Run, "won" | "wave" | "seconds" | "kills" | "cards" | "parts" | "lesson" | "frame">>(p, `(() => { const f = evo.field(); const t = frames_.slice().sort((a, b) => a - b);
+    return { won: f.result === "win", wave: f.wave, seconds: Math.round(f.time), kills: f.kills, cards: f.cards, parts: Object.values(f.found).reduce((a, b) => a + b, 0),
+      lesson: document.getElementById("lesson").textContent, frame: t[t.length >> 1] }; })()`);
+  return { tribe, n, form, ...r, duels, evolved: "", shots };
+}
+
+/** A new player on one map: three runs, evolving as soon as the parts really found allow it. */
+async function playMap(browser: Browser, tribe: Tribe): Promise<void> {
+  const p = await open(browser);
+  await ev(p, BRAIN);
+  await p.click(`.tribe:nth-child(${TRIBES.indexOf(tribe) + 1})`);
+  for (let n = 1; n <= 3; n++) {
+    const run = await playRun(p, tribe, n);
+    runs.push(run);
+    const evolve = p.locator("#resultButtons button", { hasText: "EVOLVE:" });
+    if (await evolve.count()) {
+      await evolve.click();
+      await p.locator("#about button", { hasText: "EVOLVE" }).first().click();
+      run.evolved = await ev<string>(p, "evo.save().active");
+      await p.waitForSelector("#vs", { state: "hidden" });
+      await settle(p);
+      run.shots.push(await shot(p, `play-${tribe}-${n}-evolved`));
+      await p.click("#evoBack");
+    } else await p.locator("#resultButtons button", { hasText: "เลือกแผนที่" }).click();
+  }
+  await p.context().close();
+}
+
+// -------------------------------------------------------------------- checks
+
+type Result = [ok: boolean, got: string, shots?: string[]];
+async function check(group: string, name: string, expect: string, staged: boolean, go: () => Promise<Result>): Promise<void> {
+  try {
+    const [ok, got, shots = []] = await go();
+    checks.push({ group, name, expect, got, ok, staged, shots });
+  } catch (e) {
+    checks.push({ group, name, expect, got: `หยุดกลางทาง: ${(e as Error).message.split("\n")[0]}`, ok: false, staged, shots: [] });
+  }
+}
+const yes = (b: boolean): string => (b ? "ใช่" : "ไม่");
+/** A field where no ants come until the check asks for them. */
+const enterQuiet = async (p: Page): Promise<void> => {
+  await p.click("#enter");
+  await until(p, "evo.field()");
+  await ev(p, "evo.field().nextOwn = 99; 0");
+};
+/** Put `n` strong ants round the player. */
+const ring = (n: number, far: number): string => `(() => { const f = evo.field(); f.ants = []; for (let i = 0; i < ${n}; i++) { const t = i * 2 * Math.PI / ${n};
+  const a = f.hatch("brute", 0, false, f.hero.x + Math.cos(t) * ${far}, f.hero.y + Math.sin(t) * ${far}); a.hp = a.max = 1e5; f.ants.push(a); } return 0; })()`;
+const MY_TURN = "!!evo.battle() && !evo.battle().result && !document.querySelector('[data-move=attack]').disabled";
+/** Start a battle the way the field does: a caught carrier, or an empty third wave. */
+const startFight = async (p: Page, what: "soldier" | "queen"): Promise<void> => {
+  await ev(p, what === "soldier"
+    ? "(() => { const f = evo.field(); const a = f.hatch('runner', 0, false, 836, 490, true); a.hp = 0; f.ants = [a]; return 0; })()"
+    : "Object.assign(evo.field(), { ants: [], squads: [], wave: 3, squadsSent: 3, resting: false }); 0");
+  await until(p, MY_TURN);
+};
+const attackUntilOver = async (p: Page, each = "0"): Promise<void> => {
+  for (let i = 0; i < 40; i++) {
+    await until(p, `${MY_TURN} || !evo.battle() || evo.battle().result`);
+    if (!(await ev(p, MY_TURN))) return;
+    await ev(p, each);
+    await p.click("[data-move=attack]");
+  }
+};
+
+async function fieldChecks(b: Browser): Promise<void> {
+  const G = "สนาม";
+  const p = await open(b);
+  await check("หน้าเลือกแผนที่", "เปลี่ยนแผนที่ได้ครบ 5 เผ่า", "ชื่อเปลี่ยนตามเผ่าที่เลือก", false, async () => {
+    const names: string[] = [];
+    const shots: string[] = [];
+    for (const [i, t] of TRIBES.entries()) {
+      await p.click(`.tribe:nth-child(${i + 1})`);
+      names.push((await p.textContent("#place"))!);
+      if (i === 0 || i === 4) {
+        await settle(p);
+        shots.push(await shot(p, `select-${t}`));
+      }
+    }
+    return [new Set(names).size === 5, names.join(" · "), shots];
+  });
+  await check("หน้าเลือกแผนที่", "ระดับที่ยังไม่เปิดกดไม่ได้", "ผู้เล่นใหม่เลือกได้แค่ระดับ 1", false, async () => {
+    const locked = await p.locator("#levels button:disabled").count();
+    return [locked === 4, `ล็อก ${locked} จาก 5 ระดับ`];
+  });
+  await enterQuiet(p);
+  await check(G, "เดินด้วยปุ่มและหยุดเมื่อปล่อย", "กด D แล้วไปทางขวา ปล่อยแล้วหยุด", false, async () => {
+    const x0 = await ev<number>(p, "evo.field().hero.x");
+    await p.keyboard.down("KeyD");
+    await p.waitForTimeout(400);
+    await p.keyboard.up("KeyD");
+    await p.waitForTimeout(100);
+    const x1 = await ev<number>(p, "evo.field().hero.x");
+    await p.waitForTimeout(150);
+    const stopped = x1 === (await ev<number>(p, "evo.field().hero.x"));
+    return [x1 > x0 + 50 && stopped, `ไปทางขวา ${Math.round(x1 - x0)} หน่วย · หยุดนิ่ง: ${yes(stopped)}`];
+  });
+  await check(G, "โจมตีเองเมื่อมดเข้าใกล้", "มดเสียเลือดโดยไม่ต้องกดอะไร", true, async () => {
+    await ev(p, ring(3, 110));
+    await until(p, "evo.field().ants.some((a) => a.hp < a.max)");
+    return [true, "มดเสียเลือดเอง", [await shot(p, "field-fight")]];
+  });
+  await check(G, "สกิลตีโดน แล้วผลักมดออก", "โดนครบ ผลักไปราว 170 หน่วย แล้วสกิลต้องพัก", true, async () => {
+    await ev(p, "evo.field().nextSkill = 0; evo.field().cool.hit = 99; 0");
+    await ev(p, ring(6, 130));
+    await p.keyboard.press("Space");
+    const r = await ev<{ hurt: number; far: number; rest: boolean }>(p, `(() => { const f = evo.field(); return { hurt: f.ants.filter((a) => a.hp < a.max).length,
+      far: Math.max(...f.ants.map((a) => Math.hypot(a.x - f.hero.x, a.y - f.hero.y))), rest: !f.canSkill }; })()`);
+    const s = await shot(p, "field-skill");
+    return [r.hurt === 6 && r.far > 200 && r.far < 320 && r.rest, `โดน ${r.hurt} จาก 6 ตัว · จากระยะ 130 ไปอยู่ที่ ${Math.round(r.far)} · สกิลพักอยู่: ${yes(r.rest)}`, [s]];
+  });
+  await check(G, "LEVEL UP หยุดเกมและให้เลือกการ์ด", "เวลาหยุด มี 3 ใบ เลือกแล้วติดตัว", true, async () => {
+    await ev(p, "evo.field().ants = []; evo.field().gems = 8; 0");
+    await p.waitForSelector("#cards:not([hidden])");
+    await settle(p);
+    const t = await ev<number>(p, "evo.field().tick");
+    await p.waitForTimeout(200);
+    const frozen = t === (await ev<number>(p, "evo.field().tick"));
+    const n = await p.locator("#choices button").count();
+    const s = await shot(p, "field-cards");
+    await p.click("#choices button:nth-child(2)");
+    const fitted = await ev<number>(p, "Object.values(evo.field().level).reduce((a, b) => a + b, 0)");
+    return [frozen && n === 3 && fitted === 1, `เวลาหยุด: ${yes(frozen)} · ให้เลือก ${n} ใบ · ติดตัว ${fitted} ใบ`, [s]];
+  });
+  await check(G, "พักเกมด้วย P", "เวลาหยุด และกดเล่นต่อได้", false, async () => {
+    await p.keyboard.press("KeyP");
+    const t = await ev<number>(p, "evo.field().tick");
+    await p.waitForTimeout(250);
+    const same = t === (await ev<number>(p, "evo.field().tick"));
+    const s = await shot(p, "field-pause");
+    await p.click("#resume");
+    await until(p, `evo.field().tick > ${t}`);
+    return [same, `เวลาหยุด: ${yes(same)} · เล่นต่อได้`, [s]];
+  });
+  await check(G, "ตี Carrier ครบ 3 ครั้ง", "ได้ Blade Tail แล้วเข้า battle กับทหาร", true, async () => {
+    await ev(p, "(() => { const f = evo.field(); f.hero.x = 836; f.hero.y = 490; f.cool.hit = 99; f.ants = [f.hatch('runner', 0, false, 600, 490, true)]; return 0; })()");
+    await until(p, "evo.field().carrier && evo.field().carrier.found");
+    await settle(p);
+    const s = await shot(p, "field-carrier");
+    await ev(p, "window.chase = setInterval(() => { const f = evo.field(), c = f && f.carrier; if (c) { f.hero.x = c.x - 40; f.hero.y = c.y; f.cool.hit = Math.min(f.cool.hit, 0.3); } }, 5); 0");
+    await p.waitForSelector("#vs:not([hidden])");
+    await ev(p, "clearInterval(chase)");
+    await settle(p);
+    const s2 = await shot(p, "field-ambush");
+    const tail = await ev<number>(p, "evo.field().found.bladeTail || 0");
+    await p.waitForSelector("#fight:not([hidden])");
+    return [tail === 1, `ได้ Blade Tail ${tail} ชิ้น แล้วเข้า battle`, [s, s2]];
+  });
+  await p.context().close();
+}
+
+async function battleChecks(b: Browser): Promise<void> {
+  const G = "Battle";
+  const p = await open(b);
+  await enterQuiet(p);
+  await startFight(p, "soldier");
+  const MOVES = ["attack", "guard", "skill"] as const;
+  for (const mine of MOVES) {
+    for (const theirs of MOVES) {
+      const edge = Math.sign(PAY[mine][theirs] - PAY[theirs][mine]);
+      const expect = edge > 0 ? "มดเสียเลือดมากกว่าเรา" : edge < 0 ? "เราเสียเลือดมากกว่ามด" : "เสียเลือดเท่ากัน";
+      await check(G, `${mine.toUpperCase()} เจอ ${theirs.toUpperCase()}`, expect, true, async () => {
+        await until(p, MY_TURN);
+        // Equal strength and a fixed choice for the ant, to see the rule alone.
+        await ev(p, `(() => { const b = evo.battle(); for (const s of [b.you, b.ant]) Object.assign(s, { hp: 1000, max: 1000, power: 20, wait: 0 }); b.plan = "${theirs}"; document.querySelector("[data-move=skill]").disabled = false; return 0; })()`);
+        await p.click(`[data-move=${mine}]`);
+        const [you, ant] = await ev<[number, number]>(p, "[1000 - evo.battle().you.hp, 1000 - evo.battle().ant.hp]");
+        await p.waitForSelector("#tally.on");
+        const shots = edge > 0 ? [await shot(p, `battle-${mine}-${theirs}`)] : [];
+        return [Math.sign(ant - you) === edge, `เราเสีย ${you} · มดเสีย ${ant}`, shots];
+      });
+    }
+  }
+  await check(G, "สกิลต้องพัก 2 เทิร์น", "ใช้แล้วกดซ้ำทันทีไม่ได้", true, async () => {
+    await until(p, MY_TURN);
+    await ev(p, "evo.battle().you.wait = 0; document.querySelector('[data-move=skill]').disabled = false; 0");
+    const free: boolean[] = [];
+    for (const m of ["skill", "guard", "guard"]) {
+      await until(p, MY_TURN);
+      await p.click(`[data-move=${m}]`);
+      await until(p, MY_TURN);
+      free.push(await p.isEnabled("[data-move=skill]"));
+      if (m === "skill") await shot(p, "battle-rest");
+    }
+    return [free.join() === "false,false,true", `กดได้หลังผ่านไป ${free.indexOf(true)} เทิร์น`, ["shots/battle-rest.jpg"]];
+  });
+  await check(G, "ชนะทหารแล้วกลับสนาม", "ได้ชิ้นส่วนและเล่นต่อได้", true, async () => {
+    const t = await ev<number>(p, "evo.field().tick");
+    await attackUntilOver(p, "evo.battle().ant.hp = 1; evo.battle().you.hp = 1000; 0");
+    await p.waitForSelector("#vs:not([hidden])");
+    await settle(p);
+    const more = (await p.textContent("#vsMore"))!;
+    const s = await shot(p, "battle-won");
+    await p.waitForSelector("#hud:not([hidden])");
+    await until(p, `evo.field().tick > ${t}`);
+    return [more.startsWith("ได้"), more, [s]];
+  });
+  await check(G, "แพ้ราชินีแล้วจบรอบ", "ขึ้น DEFEATED และชิ้นส่วนที่เก็บได้ยังอยู่", true, async () => {
+    await startFight(p, "queen");
+    await settle(p);
+    const s = await shot(p, "battle-queen");
+    const bag = await ev<string>(p, "JSON.stringify(evo.save().bag)");
+    await attackUntilOver(p, "evo.battle().you.hp = 1; 0");
+    await p.waitForSelector("#result:not([hidden])");
+    await settle(p);
+    const title = (await p.textContent("#resultTitle"))!;
+    const kept = bag !== "{}" && bag === (await ev<string>(p, "JSON.stringify(evo.save().bag)"));
+    return [title === "DEFEATED" && kept, `${title} · ชิ้นส่วนยังอยู่: ${yes(kept)}`, [s, await shot(p, "battle-lost")]];
+  });
+  await p.context().close();
+}
+
+async function evolutionChecks(b: Browser): Promise<void> {
+  const G = "วิวัฒน์และ save";
+  const p = await open(b);
+  const state = "JSON.stringify([evo.save().forms, evo.save().bag, evo.save().active])";
+  await p.click("#toEvo");
+  await check(G, "ชิ้นส่วนไม่พอ", "ไม่มีปุ่ม EVOLVE", false, async () => {
+    await p.click("[aria-label=FINBIT]");
+    await settle(p);
+    const n = await p.locator("#about button").count();
+    return [n === 0, n ? "มีปุ่มทั้งที่ของไม่พอ" : "ไม่มีปุ่ม และบอกว่าขาดอะไร", [await shot(p, "evo-short")]];
+  });
+  await check(G, "วิวัฒน์ครบ 20 ร่างด้วยปุ่มจริง", "ทุกร่างไปถึงได้", true, async () => {
+    await ev(p, `for (const i of ${JSON.stringify(ITEMS)}) evo.save().bag[i] = 99; 0`);
+    const shots: string[] = [];
+    for (const f of FORM_IDS.slice(1)) {
+      await p.click(`[aria-label=${FORMS[f].name}]`, { force: true }); // forms that are ready pulse
+      await p.locator("#about button", { hasText: "EVOLVE" }).first().click();
+      if (f === "siegemane") {
+        await settle(p);
+        shots.push(await shot(p, "evo-now"));
+      }
+      await p.waitForSelector("#vs", { state: "hidden" });
+    }
+    const n = await ev<number>(p, "evo.save().forms.length");
+    return [n === 20, `ได้ ${n} จาก 20 ร่าง`, [...shots, await shot(p, "evo-all")]];
+  });
+  await check(G, "การวิวัฒน์ใช้ชิ้นส่วน", "ชิ้นส่วนลดลงและไม่ติดลบ", true, async () => {
+    const bag = Object.values(await ev<Record<string, number>>(p, "evo.save().bag"));
+    const used = bag.filter((n) => n < 99).length;
+    return [used > 0 && bag.every((n) => n >= 0), `ใช้ไป ${used} ชนิด ชนิดที่เหลือน้อยสุดมี ${Math.min(...bag)} จาก 99`];
+  });
+  await check(G, "เปิดหน้าใหม่แล้ว save ยังอยู่", "ร่างและชิ้นส่วนเท่าเดิม", false, async () => {
+    const was = await ev<string>(p, state);
+    await p.reload();
+    await p.waitForSelector("#loading", { state: "hidden" });
+    const same = was === (await ev<string>(p, state));
+    return [same, `เท่าเดิม: ${yes(same)}`];
+  });
+  for (const form of FORM_IDS.filter((f) => FORMS[f].tier === 5)) {
+    const { name, tribe } = FORMS[form];
+    await check("ร่าง tier 5", `สกิลของ ${name}`, "มดเสียเลือด หรือโล่ทำงาน", true, async () => {
+      await ev(p, `evo.save().active = "${form}"; evo.show(); 0`);
+      await p.click(`.tribe:nth-child(${TRIBES.indexOf(tribe!) + 1})`);
+      await enterQuiet(p);
+      await ev(p, "evo.field().cool.hit = 99; 0"); // only the skill may hurt
+      await ev(p, ring(8, 150));
+      await p.keyboard.press("Space");
+      await p.waitForTimeout(180);
+      const s = await shot(p, `form-${form}`);
+      await p.waitForTimeout(900);
+      const [hurt, shield] = await ev<[number, boolean]>(p, "(() => { const f = evo.field(); return [f.ants.reduce((a, x) => a + x.max - x.hp, 0), f.hero.shield > f.time]; })()");
+      return [hurt > 0 || shield, shield ? "โล่ทำงาน" : `ดาเมจรวม ${Math.round(hurt)}`, [s]];
+    });
+  }
+  await p.context().close();
+  await check(G, "save เสียหาย", "เกมยังเปิดได้ด้วย save ใหม่", true, async () => {
+    const q = await open(b, {}, "localStorage.setItem('metal-evo', '{broken')");
+    const forms = await ev<string>(q, "evo.save().forms.join()");
+    await q.context().close();
+    return [forms === "sprout", `เริ่มใหม่ที่ ${forms.toUpperCase()}`];
+  });
+}
+
+/** Can every button be reached, on every screen? Something may lie over it. */
+async function reachChecks(b: Browser): Promise<void> {
+  const p = await open(b);
+  const covered = (): Promise<[number, string[]]> => ev(p, `(() => { const all = [...document.querySelectorAll("button")].filter((e) => e.checkVisibility());
+    return [all.length, all.filter((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }).map((e) => e.id || e.getAttribute("aria-label") || e.textContent)]; })()`);
+  const look = (screen: string, go: () => Promise<unknown>): Promise<void> => check("ปุ่มกดถึงจริง", `หน้า ${screen}`, "ไม่มีอะไรบังปุ่ม", false, async () => {
+    await go();
+    const [n, bad] = await covered();
+    return [n > 0 && !bad.length, bad.length ? `ถูกบัง: ${bad.join(", ")}` : `กดถึงครบ ${n} ปุ่ม`];
+  });
+  await look("เลือกแผนที่", async () => undefined);
+  await look("EVOLUTION", () => p.click("#toEvo"));
+  await check("ปุ่มกดถึงจริง", "ย้อนกลับจาก EVOLUTION", "กลับไปหน้าเลือกแผนที่", false, async () => {
+    await p.click("#evoBack");
+    const back = await p.isVisible("#select");
+    return [back, `กลับแล้ว: ${yes(back)}`];
+  });
+  await look("สนาม", () => enterQuiet(p));
+  await look("battle", () => startFight(p, "soldier"));
+  await p.context().close();
+}
+
+async function screenChecks(b: Browser): Promise<void> {
+  const G = "มือถือและหน้าจอ";
+  const p = await open(b, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const cdp = await p.context().newCDPSession(p);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", at: { x: number; y: number }[] = []): Promise<unknown> => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at });
+  await check(G, "แตะเลือกแผนที่และ ENTER", "เข้าสนามด้วยการแตะ", false, async () => {
+    await p.tap(".tribe:nth-child(3)");
+    await settle(p);
+    const s = await shot(p, "phone-select");
+    await p.tap("#enter");
+    await until(p, "evo.field()");
+    return [true, `เข้าสนาม ${await ev<string>(p, "evo.field().tribe.toUpperCase()")} ได้`, [s]];
+  });
+  await check(G, "ภาพพอดีจอมือถือ", "กระดานอยู่ในจอทั้งหมด ใน 4 ขนาดจอ", false, async () => {
+    const got: string[] = [];
+    let fits = true;
+    for (const [width, height] of [[667, 375], [844, 390], [915, 412], [1180, 820]] as const) {
+      const q = await open(b, { viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      const r = await ev<number[]>(q, `(() => { const r = document.getElementById("board").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`);
+      const ok = r[0]! > -1 && r[1]! > -1 && r[2]! < width + 1 && r[3]! < height + 1;
+      fits &&= ok;
+      got.push(`${width}×${height} ${ok ? "พอดี" : "ล้น"}`);
+      await q.context().close();
+    }
+    return [fits, got.join(" · ")];
+  });
+  await check(G, "แตะค้างเป็นคันโยก", "ลากขวาแล้วไปขวา ปล่อยแล้วหยุด", false, async () => {
+    const x0 = await ev<number>(p, "evo.field().hero.x");
+    await touch("touchStart", [{ x: 300, y: 230 }]);
+    await touch("touchMove", [{ x: 350, y: 230 }]);
+    await settle(p);
+    const seen = await p.isVisible("#stick");
+    const s = await shot(p, "phone-stick");
+    await touch("touchEnd");
+    await p.waitForTimeout(100);
+    const x1 = await ev<number>(p, "evo.field().hero.x");
+    await p.waitForTimeout(150);
+    const stopped = x1 === (await ev<number>(p, "evo.field().hero.x"));
+    return [seen && x1 > x0 + 40 && stopped, `เห็นคันโยก: ${yes(seen)} · ไปขวา ${Math.round(x1 - x0)} หน่วย · หยุดนิ่ง: ${yes(stopped)}`, [s]];
+  });
+  await check(G, "ปุ่มใหญ่พอสำหรับนิ้ว", "ด้านที่แคบที่สุดไม่ต่ำกว่า 44 px", true, async () => {
+    const side = (q: string): Promise<number> => ev<number>(p, `(() => { const r = document.querySelector("${q}").getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); })()`);
+    const size: [string, number][] = [["เรียกมด", await side("#call")], ["สกิล", await side("#skill")], ["พัก", await side("#pause")]];
+    await ev(p, "evo.field().gems = 8; 0");
+    await p.waitForSelector("#cards:not([hidden])");
+    await settle(p);
+    size.push(["การ์ด", await side("#choices button")]);
+    return [size.every(([, n]) => n >= 44), size.map(([q, n]) => `${q} ${n}`).join(" · "), [await shot(p, "phone-cards")]];
+  });
+  await check(G, "จอแนวตั้ง", "ขอให้หมุนเครื่อง", false, async () => {
+    await p.setViewportSize({ width: 390, height: 844 });
+    await settle(p);
+    const asks = await p.isVisible("#turn");
+    return [asks, `แสดงคำขอ: ${yes(asks)}`, [await shot(p, "phone-portrait")]];
+  });
+  await p.context().close();
+  await check(G, "จอ 1920×1080", "ไม่มีปุ่มล้นจอ", false, async () => {
+    const q = await open(b, { viewport: { width: 1920, height: 1080 } });
+    await q.click(".tribe:nth-child(4)");
+    await settle(q);
+    const over = await ev<number>(q, `[...document.querySelectorAll("#select button")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).length`);
+    const s = await shot(q, "big-select");
+    await q.context().close();
+    return [!over, `ล้นจอ ${over} ปุ่ม`, [s]];
+  });
+  for (const old of ["fort", "kingdom"]) {
+    await check("เกมก่อนหน้า", `/${old} ยังเล่นได้`, "กดเริ่มแล้วเวลาเดิน", false, async () => {
+      const q = await open(b);
+      await q.goto(HOME + old);
+      await q.click("#play");
+      const t = await q.textContent("#time");
+      await until(q, `document.getElementById("time").textContent !== ${JSON.stringify(t)}`);
+      const s = await shot(q, `old-${old}`);
+      await q.context().close();
+      return [true, "เวลาเดิน", [s]];
+    });
+  }
+}
+
+/** Alone, before anything else runs. */
+async function speed(b: Browser): Promise<Results["perf"]> {
+  const p = await open(b, { viewport: { width: 1366, height: 768 } });
+  await enterQuiet(p);
+  const out: Results["perf"] = [];
+  for (const n of [15, 60]) {
+    out.push(await ev(p, `new Promise((done) => { const f = evo.field(); f.gems = -1e6; for (const c in f.level) f.level[c] = 3;
+      const keep = () => { f.hero.hp = f.maxHp; while (f.ants.length < ${n}) f.ants.push(f.hatch(["runner", "brute", "spitter"][f.ants.length % 3], 0, true, 300 + (f.ants.length * 97) % 1000, 480)); for (const a of f.ants) a.hp = a.max; };
+      const t = []; let prev = performance.now(); const go = (now) => { keep(); t.push(now - prev); prev = now; if (t.length < 360) return requestAnimationFrame(go);
+        t.splice(0, 60); t.sort((a, b) => a - b); done({ ants: ${n}, median: t[150], p95: t[285], worst: t[299] }); }; requestAnimationFrame(go); })`));
+  }
+  await shot(p, "speed-60");
+  await p.context().close();
+  return out;
+}
+
+rmSync(`${OUT}shots`, { recursive: true, force: true });
+mkdirSync(`${OUT}shots`, { recursive: true });
+const server = await start(PORT, "127.0.0.1");
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const perf = await speed(browser);
+  // Every player and every set of checks has its own browser context, so saves never mix.
+  const at = Math.min(5, Math.max(1, Math.floor(cpus().length / 3)));
+  const maps = process.argv[2] === "checks" ? [] : [...TRIBES];
+  await Promise.all(Array.from({ length: at }, async () => {
+    for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);
+  }));
+  await Promise.all([fieldChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
+
+  runs.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe) || a.n - b.n);
+  const results: Results = { date: new Date().toLocaleDateString("sv"), browser: `Edge ${browser.version()}`, perf, runs, checks, errors };
+  writeFileSync(`${OUT}results.json`, JSON.stringify(results, null, 1));
+  let notes = "";
+  try {
+    notes = readFileSync(`${OUT}notes.html`, "utf8");
+  } catch {
+    // Nobody has written notes yet.
+  }
+  writeFileSync(`${OUT}index.html`, report(results, notes));
+  for (const r of runs) console.log(r.tribe, r.n, r.form, r.won ? "won" : `lost in wave ${r.wave}`, `${r.seconds}s kills ${r.kills} cards ${r.cards} duels [${r.duels}] parts ${r.parts} frame ${r.frame.toFixed(1)} evolved ${r.evolved}`);
+  for (const c of checks) console.log(c.ok ? "ok  " : "FAIL", c.group, "|", c.name, "|", c.got);
+  console.log(JSON.stringify(perf), "side by side", at, "errors", errors);
+} finally {
+  await browser.close();
+  server.stop();
+}
+process.exit(checks.every((c) => c.ok) && !errors.length ? 0 : 1);

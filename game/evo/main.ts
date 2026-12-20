@@ -567,7 +567,7 @@ document.addEventListener("visibilitychange", () => document.hidden && pause(tru
 
 let scale = 1;
 function resize(): void {
-  scale = Math.min(innerWidth / 1672, innerHeight / 941);
+  scale = Math.min(document.body.clientWidth / 1672, document.body.clientHeight / 941);
   $("board").style.transform = `scale(${scale}) translate(-50%, -50%)`;
 }
 addEventListener("resize", resize);

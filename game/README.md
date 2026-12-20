@@ -47,6 +47,7 @@ npm start          # แล้วเปิด http://localhost:8080
 npm test             # ทั้งสามเกม
 npm run check        # ตรวจ type
 npm run evo-bots     # สมดุลของ Metal EVO
+npm run evo-play     # เล่นใน Edge จริงด้วย Playwright แล้วเขียนรายงานพร้อมภาพ (ราว 6 นาที)
 npm run fort-bots    # เทียบวิธีเรียกมดบน 40 รอบ
 npm run bots         # bot ของเกมรุ่นก่อน
 ```

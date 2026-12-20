@@ -4,7 +4,7 @@
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
-**Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md)
+**Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md) · ผลทดสอบใน browser: `npm run evo-play` (รายงานอยู่ในเครื่อง ไม่ได้ commit)
 59 tests ของเกมผ่าน · เล่นครบวงจรใน Edge ไม่มี error · **รอเจ้าของ:** ลองเล่น และตัดสินว่าจะ commit `docs/GameConcept` (121 MB) หรือไม่
 **ถ้าสนุก ขั้นถัดไปคือ co-op ใน Wi-Fi เดียวกัน**
 

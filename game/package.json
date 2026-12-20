@@ -10,7 +10,8 @@
     "test": "tsx --test test/game.test.ts test/progress.test.ts test/server.test.ts test/fort.test.ts test/evo.test.ts",
     "bots": "tsx lab/headless.ts",
     "fort-bots": "tsx fort/bots.ts",
-    "evo-bots": "tsx evo/bots.ts"
+    "evo-bots": "tsx evo/bots.ts",
+    "evo-play": "npm run build && tsx evo/playtest.ts"
   },
   "dependencies": {
     "ws": "^8.23.4"
@@ -19,6 +20,7 @@
     "@types/node": "^20.19.43",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
