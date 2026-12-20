@@ -1,5 +1,5 @@
 /**
- * The server. It serves the fortress game, which runs in the browser (one player, nothing to cheat),
+ * The server. It serves Metal EVO and the fortress game, which run in the browser (one player, nothing to cheat),
  * and runs the matches of the earlier kingdom game at /kingdom, where it decides everything.
  * A browser sends commands and receives what its player may see; nothing else it says is believed.
  *
@@ -17,9 +17,11 @@ import { Game } from "../sim/game.ts";
 import { View } from "../sim/view.ts";
 
 const FILES: Record<string, [string, string]> = {
-  "/": ["fort/index.html", "text/html; charset=utf-8"],
+  "/": ["evo/index.html", "text/html; charset=utf-8"],
+  "/evo.js": ["client/dist/evo.js", "text/javascript; charset=utf-8"],
+  // The earlier games, kept playable: the walking fortress and the kingdom (G1).
+  "/fort": ["fort/index.html", "text/html; charset=utf-8"],
   "/fort.js": ["client/dist/fort.js", "text/javascript; charset=utf-8"],
-  // The earlier kingdom game (G1), kept playable.
   "/kingdom": ["client/index.html", "text/html; charset=utf-8"],
   "/main.js": ["client/dist/main.js", "text/javascript; charset=utf-8"],
 };
@@ -91,14 +93,16 @@ export function start(port: number, host: string): Promise<{ server: Server; roo
   const rooms = new Map<string, Room>();
 
   const server = createServer((req, res) => {
-    const file = FILES[(req.url ?? "/").split("?")[0]!];
+    const path = (req.url ?? "/").split("?")[0]!;
+    const art = /^\/evo\/([\w-]+\.webp)$/.exec(path);
+    const file = art ? ([`evo/art/${art[1]}`, "image/webp"] as const) : FILES[path];
     if (!file) {
       res.writeHead(404).end();
       return;
     }
     readFile(new URL(`../${file[0]}`, import.meta.url)).then(
       (body) => res.writeHead(200, { "content-type": file[1], "cache-control": "no-cache" }).end(body),
-      () => res.writeHead(500).end("The page is not built yet: run npm run build"),
+      () => res.writeHead(art ? 404 : 500).end(art ? "" : "The page is not built yet: run npm run build"),
     );
   });
 

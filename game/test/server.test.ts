@@ -67,7 +67,7 @@ test("another web site cannot connect", { timeout: 10000 }, async () => {
 
 test("only the game's own files are served", async () => {
   assert.equal((await fetch(`http://${base}/`)).status, 200);
-  for (const path of ["/../package.json", "/..%2fpackage.json", "/server/main.ts"]) {
+  for (const path of ["/../package.json", "/..%2fpackage.json", "/server/main.ts", "/evo/art.py", "/evo/..%2fart.py", "/evo/nothing.webp"]) {
     assert.equal((await fetch(`http://${base}${path}`)).status, 404);
   }
 });

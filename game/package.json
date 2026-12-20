@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild main=client/main.ts fort=fort/main.ts --bundle --format=esm --outdir=client/dist --sourcemap",
+    "build": "esbuild main=client/main.ts fort=fort/main.ts evo=evo/main.ts --bundle --format=esm --outdir=client/dist --sourcemap",
     "start": "npm run build && tsx server/main.ts",
     "check": "tsc --noEmit",
-    "test": "tsx --test test/game.test.ts test/progress.test.ts test/server.test.ts test/fort.test.ts",
+    "test": "tsx --test test/game.test.ts test/progress.test.ts test/server.test.ts test/fort.test.ts test/evo.test.ts",
     "bots": "tsx lab/headless.ts",
-    "fort-bots": "tsx fort/bots.ts"
+    "fort-bots": "tsx fort/bots.ts",
+    "evo-bots": "tsx evo/bots.ts"
   },
   "dependencies": {
     "ws": "^8.23.4"

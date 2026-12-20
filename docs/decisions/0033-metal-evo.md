@@ -1,0 +1,37 @@
+# 0033 — Metal EVO: wave fields, duels, and parts that evolve the robot
+
+- **Status:** prototype built on 2026-12-20 from the owner's concept; the owner has not played it yet.
+- **Size:** big (what the game is).
+- **Changes:** ADR 0032 for the main page. The walking fortress stays playable at `/fort`, the kingdom at `/kingdom`.
+
+## Context
+
+The owner liked the walking fortress, then drew a full concept (`docs/GameConcept/`): 20 robot forms in 5 tiers, 5 ant
+tribes, maps, drops and a battle scene. They described two modes: choose a map and fight waves (3 waves first), and a
+battle scene when a bonus or boss appears. They expect ML to matter most in the field, and to guess attacks in battle.
+
+## Decision
+
+1. **The field keeps the fortress core:** walk, fight by itself, cards, and calling ants early for 1.5 times the loot.
+   One skill is added. A run is 3 waves of 3 squads, then the queen.
+2. **The battle is a guessing game.** Both choose at once: ATTACK beats SKILL, SKILL beats GUARD, GUARD beats ATTACK.
+   The ant's body language is honest about 70% of the time. Catching a carrier starts a soldier battle; wave 3 ends in a queen battle.
+3. **Evolution follows the concept's tree.** Parts decide the form, not luck. Parts are kept after a defeat.
+4. **The ants learn while you play, with small models:** the queen of each tribe learns which ants and tactics hurt
+   you (kept in the save); the battle ant learns your habits from counts. Both tell the player what they think.
+   No neural network yet: one player gives too little data for it.
+5. **Pictures are made from the concept by `game/evo/art.py`.** The originals are never changed.
+
+## Not chosen
+
+| Option | Why not |
+|---|---|
+| Random transformation chances (1/4/15/80%) | the concept's tree already gives a goal to collect for |
+| Co-op, PvP, bot mode now | the solo loop must be fun first |
+| Training queens offline now | the numbers of the game still move; a trained queen would go stale |
+
+## Consequences
+
+- Skill mastery, co-op, bot mode and PvP are not in the prototype.
+- The lab may tune `QueenParams` in `game/evo/field.ts`, never `RULES`.
+- Amounts of parts and all balance numbers are guesses checked with bots, not with people.

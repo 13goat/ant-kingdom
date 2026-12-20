@@ -1,7 +1,7 @@
-# Ant Kingdom: Last Fortress
+# Metal EVO
 
-คุณคือหุ่นยนต์ป้อมปราการกลางดงมด อยู่ให้นานที่สุด ไม่มีแพ้ชนะ มีแค่เวลา
-spec: [GAME.md](../docs/Learn/Spec/GAME.md) · เหตุผลของการออกแบบ: [ADR 0032](../docs/decisions/0032-walking-fortress.md)
+เลือกแผนที่ สู้มด 3 wave ล้มราชินี แล้วใช้ชิ้นส่วนวิวัฒน์หุ่นของคุณ
+spec: [GAME.md](../docs/Learn/Spec/GAME.md) · เหตุผลของการออกแบบ: [ADR 0033](../docs/decisions/0033-metal-evo.md)
 
 ## เล่น
 
@@ -15,19 +15,26 @@ npm start          # แล้วเปิด http://localhost:8080
 
 | ปุ่ม | ทำอะไร |
 |---|---|
-| W A S D ลูกศร หรือกดค้างบนจอ | เดิน (ยิงเอง เก็บของเอง) |
-| Space หรือปุ่มแดง | เรียกมด ได้ของ ×1.5 |
+| W A S D ลูกศร หรือกดค้างบนจอ | เดิน (โจมตีเอง เก็บของเอง) |
+| Space | สกิล |
+| E | เรียกมดก่อนเวลา ได้ของ ×1.5 |
+| A / G / S ใน battle | ATTACK / GUARD / SKILL |
 | 1 2 3 หรือคลิก | เลือกการ์ด |
 | P / M | พัก / ปิดเสียง |
 
 เปิดแผนที่เดิมซ้ำได้ด้วย `http://localhost:8080/?seed=1004` · เปลี่ยน port ด้วย `$env:PORT = 9000`
 ถ้าจะเล่นจากมือถือใน Wi-Fi เดียวกันให้ตั้ง `$env:HOST = "0.0.0.0"` ก่อน `npm start`
-เกมสร้างอาณาจักรรุ่นก่อน (G1) ยังเล่นได้ที่ `http://localhost:8080/kingdom` แต่ไม่พัฒนาต่อ
+เกมก่อนหน้ายังเล่นได้: ป้อมเดินได้ที่ `http://localhost:8080/fort` และเกมสร้างอาณาจักร (G1) ที่ `http://localhost:8080/kingdom`
 
 ## โครงสร้าง
 
 | ที่ | หน้าที่ |
 |---|---|
+| `evo/field.ts` `evo/battle.ts` | กติกาของสนามและ battle รวมถึงการเรียนรู้ของมด · ห้ามวาดภาพหรืออ่านนาฬิกา |
+| `evo/data.ts` `evo/meta.ts` | เผ่า ชิ้นส่วน ร่าง สูตร และ save |
+| `evo/draw.ts` `evo/main.ts` `evo/text.ts` | ภาพ หน้าจอ และข้อความ |
+| `evo/art.py` | สร้าง `evo/art/` จาก `docs/GameConcept` |
+| `evo/bots.ts` | bot ที่ใช้ตรวจสมดุล |
 | `fort/sim.ts` | กติกาทั้งหมดและตัวเลขทุกตัว (`RULES`) · นิสัยของราชินี (`QUEEN`) ที่ lab ปรับได้ · ห้ามวาดภาพหรืออ่านนาฬิกา |
 | `fort/view.ts` `fort/sound.ts` `fort/text.ts` `fort/main.ts` | ภาพ เสียง ข้อความ และปุ่ม |
 | `fort/bots.ts` | bot ที่ตรวจว่าปุ่มเรียกมดมีความหมาย |
@@ -37,8 +44,9 @@ npm start          # แล้วเปิด http://localhost:8080
 ## คำสั่งสำหรับพัฒนา
 
 ```powershell
-npm test             # ทั้งสองเกม
+npm test             # ทั้งสามเกม
 npm run check        # ตรวจ type
+npm run evo-bots     # สมดุลของ Metal EVO
 npm run fort-bots    # เทียบวิธีเรียกมดบน 40 รอบ
 npm run bots         # bot ของเกมรุ่นก่อน
 ```

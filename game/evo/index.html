@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metal EVO</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101d23; color: #fff0cf; user-select: none; -webkit-user-select: none; }
+  /* Everything is laid out on a 1672 x 941 board, and the board is scaled to the window. */
+  #board { position: absolute; left: 50%; top: 50%; width: 1672px; height: 941px; transform-origin: 0 0; overflow: hidden;
+    font: 700 24px/1.35 Rockwell, "Rockwell Nova", "Leelawadee UI", "Noto Sans Thai", "Thonburi", sans-serif; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; background: none center / 100% 100% no-repeat; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 5px solid #fff; outline-offset: 2px; border-radius: 14px; }
+  button:disabled { cursor: default; filter: grayscale(.85) brightness(.75); }
+  button:not(:disabled):hover { filter: brightness(1.08); }
+  button:not(:disabled):active { transform: translateY(4px); }
+  .screen { position: absolute; inset: 0; }
+  .art { position: absolute; background: center / 100% 100% no-repeat; }
+  .ink { color: #2b211b; }
+  .middle { display: flex; align-items: center; justify-content: center; text-align: center; }
+  .glow { text-shadow: 0 3px 0 #15242b, 0 0 8px #15242b; }
+
+  .panel { background: linear-gradient(#24404a, #1b3038); border: 6px solid #d9c096; border-radius: 22px; box-shadow: 0 0 0 5px #15242b, 0 20px 40px #0008; }
+  .plain { background: #f3dfb6; border: 5px solid #2b211b; border-radius: 18px; color: #2b211b; }
+
+  /* Map selection */
+  #select, #evo { background: radial-gradient(circle at 50% 30%, #2f525c, #142229); }
+  .tribe { position: absolute; left: 34px; width: 640px; height: 138px; }
+  .tribe span { position: absolute; left: 34%; top: 33%; width: 35%; height: 42%; color: #2b211b; font-size: 27px; }
+  .tribe i { position: absolute; right: 20px; bottom: 14px; font-style: normal; font-size: 20px; }
+  .tribe.on::after { content: ""; position: absolute; inset: -6px; background: url(/evo/ui-selected.webp) center / 100% 100%; mix-blend-mode: screen; opacity: .85; pointer-events: none; }
+  #preview { left: 712px; top: 178px; width: 926px; height: 470px; border: 8px solid #d9c096; border-radius: 22px; box-shadow: 0 0 0 5px #15242b; }
+  #enter { position: absolute; left: 1290px; top: 706px; width: 350px; height: 170px; background-image: url(/evo/ui-enter.webp); color: #2b211b; font-size: 54px; }
+  .level { width: 58px; height: 52px; border-radius: 12px; background: #24404a; color: #fff0cf; font-size: 24px; }
+  .level.on { background: #e1862f; color: #20150d; }
+
+  /* Field */
+  #hud { pointer-events: none; }
+  #hud button { pointer-events: auto; }
+  .bar { position: absolute; border-radius: 12px; overflow: hidden; background: #0d1a1f; }
+  .bar b { position: absolute; inset: 0; display: block; transform-origin: left; }
+  .bar span { position: absolute; inset: 0; font-size: 19px; }
+  #banner { left: 336px; top: 196px; width: 1000px; transition: opacity .25s; opacity: 0; text-align: center; }
+  #banner.on { opacity: 1; }
+  #bannerTitle { font-size: 46px; }
+  #bannerMore { font-size: 26px; font-weight: 600; }
+  #call, #skill { position: absolute; width: 172px; height: 172px; }
+  #call { left: 1270px; top: 744px; }
+  #skill { left: 1466px; top: 734px; width: 186px; height: 186px; }
+  #call small, #skill small { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); padding: 2px 14px; border-radius: 14px; background: #15242bd9; color: #fff0cf; font-size: 21px; white-space: nowrap; }
+  #call.calm { animation: beat .8s ease-in-out infinite; }
+  .cool { position: absolute; inset: 8%; border-radius: 50%; }
+  #stick { width: 190px; height: 190px; margin: -95px 0 0 -95px; }
+  #knob { width: 96px; height: 124px; left: 47px; top: 14px; }
+  #gains { left: 26px; top: 190px; display: flex; flex-direction: column; gap: 6px; }
+  .gain { display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 6px; border-radius: 14px; background: #15242bd8; font-size: 20px; animation: slide .25s ease-out; }
+  .item { display: inline-block; width: 64px; height: 64px; background: url(/evo/items.webp); background-size: 700% 500%; }
+
+  /* Cards, results, pause */
+  .cover { position: absolute; inset: 0; background: #0b1419c8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
+  .cover h1 { margin: 0; font-size: 62px; line-height: 1.15; }
+  .cover p { margin: 0; font-size: 27px; font-weight: 600; max-width: 1150px; }
+  .card { width: 300px; height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; animation: rise .22s ease-out backwards; position: relative; }
+  .card .icon { font-size: 92px; line-height: 1.15; }
+  .card .name { font-size: 30px; }
+  .card .what { font-size: 23px; font-weight: 600; padding: 0 14px; }
+  .card .pips { color: #a53f0b; }
+  .card kbd { position: absolute; left: 14px; top: 10px; font: inherit; }
+  .big { min-width: 330px; height: 106px; padding: 0 40px; background-image: url(/evo/ui-enter.webp); color: #2b211b; font-size: 36px; }
+  .flat { min-width: 260px; height: 84px; padding: 0 34px; border-radius: 18px; background: #24404a; border: 5px solid #d9c096; font-size: 28px; }
+  .row { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .prize { width: 170px; padding: 12px 6px; font-size: 20px; line-height: 1.2; animation: rise .25s ease-out backwards; }
+  .prize .item { width: 100px; height: 100px; }
+
+  /* Battle */
+  .fighter { position: absolute; top: 14px; width: 612px; height: 162px; }
+  .face { position: absolute; border-radius: 50%; overflow: hidden; background: #1d3b44 center / cover no-repeat; }
+  .move { position: absolute; top: 752px; width: 286px; height: 172px; }
+  .move span { position: absolute; left: 12%; right: 12%; bottom: 8%; height: 24%; font-size: 27px; }
+  .move kbd { position: absolute; right: 38px; top: 20px; font: inherit; font-size: 20px; color: #2b211b; }
+  #sign { left: 872px; top: 208px; width: 730px; padding: 10px 20px; text-align: center; }
+  #tally { left: 336px; top: 208px; width: 1000px; text-align: center; font-size: 44px; opacity: 0; transition: opacity .15s; }
+  #tally.on { opacity: 1; }
+  #tally small { display: block; font-size: 25px; font-weight: 600; }
+  #rules { left: 30px; top: 774px; width: 330px; font-size: 20px; line-height: 1.5; padding: 14px 18px; }
+
+  /* Evolution */
+  .node { position: absolute; width: 148px; height: 132px; border-radius: 18px; background: #1b3038; border: 4px solid #55717a; }
+  .node .bot { position: absolute; left: 50%; top: -2px; width: 112px; height: 112px; margin-left: -56px; }
+  .node span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 15px; background: #0d1a1fcc; border-radius: 0 0 12px 12px; }
+  .node.shut .bot { filter: brightness(0) opacity(.45); }
+  .node.can { border-color: #ffd94a; animation: beat 1s ease-in-out infinite; }
+  .node.own { background: #3b6a5a; border-color: #8ff0c0; }
+  .node.use { border-color: #ffb02e; box-shadow: 0 0 22px #ffb02e; }
+  .node.pick { outline: 5px solid #fff; }
+  .bot { background-position: 0 0; background-size: 600% 100%; } /* the first frame */
+  #wires { left: 0; top: 0; }
+  .need { display: flex; align-items: center; gap: 10px; font-size: 21px; }
+  .need .item { width: 54px; height: 54px; }
+  .need b { margin-left: auto; }
+  .need.no b { color: #b3220d; }
+  #bag { left: 30px; top: 806px; width: 1030px; height: 118px; display: flex; gap: 4px; padding: 8px 14px; align-items: center; overflow-x: auto; }
+  .slot { position: relative; flex: none; width: 76px; height: 84px; }
+  .slot .item { width: 74px; height: 74px; }
+  .slot b { position: absolute; right: 0; bottom: 0; background: #2b211b; color: #fff0cf; border-radius: 8px; padding: 0 7px; font-size: 17px; }
+
+  #turn { position: absolute; inset: 0; background: #101d23; display: none; align-items: center; justify-content: center; text-align: center; font: 700 22px/1.5 "Leelawadee UI", sans-serif; padding: 30px; }
+  @media (orientation: portrait) and (max-width: 700px) { #turn { display: flex; } }
+  @keyframes beat { 50% { transform: scale(1.06); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(50px); } }
+  @keyframes slide { from { opacity: 0; transform: translateX(-40px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="board">
+  <canvas id="stage"></canvas>
+
+  <div id="hud" class="screen" hidden>
+    <div class="art" style="left:14px;top:10px;width:560px;height:148px;background-image:url(/evo/ui-player.webp)"></div>
+    <div id="face" class="face" style="left:60px;top:34px;width:98px;height:98px"></div>
+    <div id="name" class="art glow" style="left:212px;top:20px;width:330px;font-size:21px;text-align:center"></div>
+    <div class="bar" style="left:228px;top:86px;width:304px;height:38px"><b id="hp" style="background:#3f9a3a"></b><span id="hpText" class="middle glow"></span></div>
+    <div class="bar" style="left:212px;top:150px;width:330px;height:16px;border:3px solid #d9c096"><b id="xp" style="background:#36c9a8"></b></div>
+    <div class="art middle ink" style="left:618px;top:12px;width:436px;height:90px;background-image:url(/evo/ui-stagename.webp);color:#fff0cf"><span id="wave" style="font-size:30px"></span></div>
+    <div class="art" style="left:1096px;top:12px;width:400px;height:80px;background-image:url(/evo/ui-antcounter.webp)"></div>
+    <div id="left" class="art middle" style="left:1212px;top:30px;width:212px;height:48px;font-size:26px"></div>
+    <button id="pause" aria-label="พัก" style="position:absolute;left:1552px;top:10px;width:92px;height:88px;background-image:url(/evo/ui-pause.webp)"></button>
+    <div id="gains" class="art"></div>
+    <div id="banner" class="art glow" role="status"><div id="bannerTitle"></div><div id="bannerMore"></div></div>
+    <div id="fitted" class="art glow" style="left:336px;top:886px;width:900px;text-align:center;font-size:23px"></div>
+    <div id="stick" class="art" style="background-image:url(/evo/ui-stickbase.webp)" hidden><div id="knob" class="art" style="background-image:url(/evo/ui-stickknob.webp)"></div></div>
+    <button id="call" style="background-image:url(/evo/ui-ant.webp)"><small class="glow" id="callText"></small></button>
+    <button id="skill" style="background-image:url(/evo/ui-attack.webp)"><div id="cool" class="cool"></div><small class="glow" id="skillText"></small></button>
+  </div>
+
+  <div id="fight" class="screen" hidden>
+    <div class="fighter" style="left:14px"><div class="art" style="inset:0;background-image:url(/evo/ui-player.webp)"></div>
+      <div id="youFace" class="face" style="left:50px;top:28px;width:108px;height:108px"></div>
+      <div id="youName" class="art glow" style="left:220px;top:12px;width:360px;text-align:center"></div>
+      <div class="bar" style="left:234px;top:80px;width:334px;height:44px"><b id="youHp" style="background:#3f9a3a"></b><span id="youText" class="middle glow"></span></div></div>
+    <div class="fighter" style="right:14px"><div class="art" style="inset:0;background-image:url(/evo/ui-player.webp);transform:scaleX(-1)"></div>
+      <div id="antFace" class="face" style="right:50px;top:28px;width:108px;height:108px"></div>
+      <div id="antName" class="art glow" style="right:220px;top:12px;width:360px;text-align:center"></div>
+      <div class="bar" style="right:234px;top:80px;width:334px;height:44px"><b id="antHp" style="background:#b8352a"></b><span id="antText" class="middle glow"></span></div></div>
+    <div id="turnText" class="art glow" style="left:736px;top:40px;width:200px;text-align:center;font-size:34px"></div>
+    <div id="sign" class="art plain"></div>
+    <div id="tally" class="art glow"></div>
+    <div id="rules" class="art panel">ATTACK ชนะ SKILL<br>SKILL ชนะ GUARD<br>GUARD ชนะ ATTACK</div>
+    <button class="move" data-move="attack" style="left:392px;background-image:url(/evo/ui-card-attack.webp)"><span class="middle">ATTACK</span><kbd>A</kbd></button>
+    <button class="move" data-move="guard" style="left:694px;background-image:url(/evo/ui-card-guard.webp)"><span class="middle">GUARD</span><kbd>G</kbd></button>
+    <button class="move" data-move="skill" style="left:996px;background-image:url(/evo/ui-card-skill.webp)"><span class="middle" id="skillMove">SKILL</span><kbd>S</kbd></button>
+  </div>
+
+  <div id="select" class="screen">
+    <div class="art middle ink" style="left:516px;top:6px;width:640px;height:160px;background-image:url(/evo/ui-header.webp)"><h1 style="margin:14px 0 0;font-size:50px">METAL EVO</h1></div>
+    <button id="toEvo" class="flat" style="position:absolute;left:1330px;top:44px">EVOLUTION</button>
+    <div id="tribes"></div>
+    <div id="preview" class="art"></div>
+    <div class="art middle" style="left:860px;top:150px;width:630px;height:112px;background-image:url(/evo/ui-stagename.webp)"><span id="place" style="font-size:38px"></span></div>
+    <div class="art plain" style="left:712px;top:684px;width:556px;height:222px">
+      <div id="carrier" class="art" style="left:8px;top:14px;width:206px;height:190px;background:url(/evo/carriers.webp);background-size:500% 100%"></div>
+      <div class="art" style="left:222px;top:12px;width:320px"><div style="font-size:21px">⭐ CARRIER ทำตกแน่นอน</div><div id="prize" class="row" style="justify-content:flex-start;gap:10px;font-size:24px"></div>
+        <div style="font-size:19px;margin:2px 0 4px">ระดับความยาก</div><div id="levels" class="row" style="justify-content:flex-start;gap:6px"></div></div>
+    </div>
+    <button id="enter">ENTER</button>
+    <div id="pilot" class="art" style="left:736px;top:470px;width:420px;height:170px"><div id="pilotBot" class="art bot" style="left:0;top:0;width:170px;height:170px;transform:scaleX(-1)"></div><div class="art glow" style="left:176px;top:74px;width:400px"><div id="pilotName" style="font-size:30px"></div><div id="pilotEdge" style="font-size:21px"></div></div></div>
+  </div>
+
+  <div id="evo" class="screen" hidden>
+    <button id="evoBack" aria-label="กลับไปเลือกแผนที่" style="position:absolute;left:20px;top:14px;width:104px;height:100px;background-image:url(/evo/ui-back.webp)"></button>
+    <canvas id="wires" class="art" width="1080" height="800"></canvas>
+    <div id="tree"></div>
+    <div id="about" class="art plain" style="left:1084px;top:22px;width:566px;height:900px;padding:18px 26px"></div>
+    <div id="bag" class="art plain"></div>
+  </div>
+
+  <div id="cards" class="cover" hidden><h1 class="glow">LEVEL UP</h1><div id="choices" class="row"></div></div>
+  <div id="vs" class="cover" hidden><h1 id="vsTitle" class="glow" style="font-size:84px"></h1><p id="vsMore"></p></div>
+  <div id="paused" class="cover" hidden><h1>PAUSED</h1><div class="row"><button id="resume" class="big">เล่นต่อ</button><button id="quit" class="flat">ออกจากด่าน</button></div><p>WASD เดิน · Space สกิล · E เรียกมด · M เสียง</p></div>
+  <div id="result" class="cover" hidden><h1 id="resultTitle" class="glow"></h1><p id="resultMore"></p><div id="prizes" class="row" style="gap:14px;max-width:1300px"></div><p id="lesson"></p><div class="row" id="resultButtons"></div></div>
+  <div id="loading" class="cover" style="background:#101d23"><h1>METAL EVO</h1><p id="loadingText">กำลังโหลดภาพ…</p></div>
+</div>
+<div id="turn">หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น</div>
+<script type="module" src="/evo.js"></script>
+</body>
+</html>

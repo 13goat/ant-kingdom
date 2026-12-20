@@ -1,0 +1,425 @@
+/** Draws the field and the battle on one 1672 x 941 canvas. Reads the game and never changes it. */
+import type { Battle, Round } from "./battle.ts";
+import { FORMS, ITEMS, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
+import { RULES, type Ant, type Event, type Field } from "./field.ts";
+
+export const W = 1672;
+export const H = 941;
+
+const images = new Map<string, HTMLImageElement>();
+/** Load pictures once; draw() simply skips what has not arrived. */
+export function load(...names: string[]): Promise<unknown> {
+  return Promise.all(names.map((n) => {
+    let im = images.get(n);
+    if (!im) {
+      im = new Image();
+      im.src = `/evo/${n}.webp`;
+      images.set(n, im);
+    }
+    return im.decode().catch(() => { throw new Error(`cannot load ${n}`); });
+  }));
+}
+const ready = (n: string): HTMLImageElement | null => {
+  const im = images.get(n);
+  return im?.complete && im.naturalWidth ? im : null;
+};
+
+interface Bit { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; color: string }
+interface Note { x: number; y: number; at: number; text: string; color: string; size: number }
+type Flash = { at: number; for: number } & (
+  | { k: "swing"; x: number; y: number; a: number; r: number; wide: number }
+  | { k: "ring"; x: number; y: number; r: number; color: string }
+  | { k: "lob"; x: number; y: number; x2: number; y2: number }
+  | { k: "zap"; path: number[] }
+);
+/** How long the parts of one battle turn take, in seconds. */
+export const TURN = { strike: 0.42, end: 1.15 };
+
+export class Stage {
+  private readonly g: CanvasRenderingContext2D;
+  private bits: Bit[] = [];
+  private notes: Note[] = [];
+  private flashes: Flash[] = [];
+  private shake = 0;
+  private last = 0;
+  private landed = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    canvas.width = W;
+    canvas.height = H;
+    this.g = canvas.getContext("2d")!;
+  }
+  reset(): void {
+    this.bits = [];
+    this.notes = [];
+    this.flashes = [];
+    this.shake = 0;
+  }
+
+  event(e: Event, f: Field): void {
+    const at = this.last;
+    const { color } = TRIBE[f.tribe];
+    if (e.t === "swing") this.flashes.push({ k: "swing", at, for: 170, ...e });
+    else if (e.t === "lob") this.flashes.push({ k: "lob", at, for: e.s * 1000, x: e.x, y: e.y, x2: e.x2, y2: e.y2 });
+    else if (e.t === "boom") {
+      this.flashes.push({ k: "ring", at, for: 320, x: e.x, y: e.y, r: e.r, color: "#ffc04a" });
+      this.spray(e.x, e.y, 14, 330, ["#ffe27a", "#ff8a2b", "#5a4a40"]);
+      this.shake = Math.max(this.shake, e.r > 130 ? 14 : 6);
+    } else if (e.t === "zap") this.flashes.push({ k: "zap", at, for: 160, path: e.path });
+    else if (e.t === "hit") this.note(e.x + (Math.random() - 0.5) * 30, e.y - 70, String(e.n), "#fff3c4", 24);
+    else if (e.t === "kill") this.spray(e.x, e.y - 24, e.kind === "brute" ? 20 : 8, 240, [color, "#ffcf4d", "#3a2a22"]);
+    else if (e.t === "splash") {
+      this.flashes.push({ k: "ring", at, for: 300, x: e.x, y: e.y, r: RULES.acid.radius, color: "#c6f135" });
+      this.spray(e.x, e.y, 6, 150, ["#c6f135", "#8fbf1f"]);
+    } else if (e.t === "hurt") {
+      this.shake = Math.max(this.shake, 7);
+      if (e.n >= 1) this.note(f.hero.x, f.hero.y - 150, `-${Math.round(e.n)}`, "#ff7a5c", 30);
+    } else if (e.t === "skill") {
+      this.flashes.push({ k: "ring", at, for: 450, x: f.hero.x, y: f.hero.y, r: 230, color: "#9ffff0" });
+      this.shake = Math.max(this.shake, 10);
+    }
+  }
+  note(x: number, y: number, text: string, color: string, size: number): void {
+    if (this.notes.length > 60) this.notes.shift();
+    this.notes.push({ x, y, at: this.last, text, color, size });
+  }
+  private spray(x: number, y: number, n: number, speed: number, colors: string[]): void {
+    for (let i = 0; i < n && this.bits.length < 500; i++) {
+      const a = Math.random() * 7;
+      const v = speed * (0.3 + Math.random() * 0.7);
+      const full = 0.25 + Math.random() * 0.35;
+      this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, life: full, full, size: 4 + Math.random() * 8, color: colors[i % colors.length]! });
+    }
+  }
+
+  // -------------------------------------------------------------------- field
+
+  /** part: how far we are between the last step and the next one, 0 to 1. */
+  field(f: Field, now: number, part: number): void {
+    const { g } = this;
+    const dt = this.begin(now);
+    const h = f.hero;
+    const mix = (a: number, b: number): number => a + (b - a) * part;
+    const [hx, hy] = [mix(h.px, h.x), mix(h.py, h.y)];
+    const map = ready(`map-${f.tribe}`);
+    if (map) g.drawImage(map, 0, 0, W, H);
+
+    // Where ants are coming in.
+    for (const i of new Set(f.squads.flatMap((s) => s.doors))) {
+      const d = f.doors[i]!;
+      const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+      this.oval(d.x, d.y, 74, 34, `rgba(255,70,40,${0.25 + 0.3 * pulse})`, "#ffe0b0");
+      const inward = Math.atan2(490 - d.y, 836 - d.x);
+      this.arrow(d.x + Math.cos(inward) * (50 + 12 * pulse), d.y + Math.sin(inward) * (50 + 12 * pulse), inward);
+    }
+    for (const p of f.pools) {
+      g.globalAlpha = Math.min(1, (p.until - f.time) * 1.5);
+      this.oval(p.x, p.y, p.r, p.r * 0.62, "#ff6a1a70", "#ffc04a");
+      g.globalAlpha = 1;
+    }
+    if (f.flameRadius) this.oval(hx, hy, f.flameRadius, f.flameRadius * 0.62, `rgba(255,130,40,${0.2 + 0.07 * Math.sin(now / 80)})`, "#ffb347a0");
+    if (!f.result) this.oval(hx, hy, f.reach, f.reach * 0.62, "#ffffff0a", "#ffffff30");
+    for (const s of f.acid) this.oval(s.tx, s.ty, RULES.acid.radius, RULES.acid.radius * 0.62, "#c6f13530", "#e6ff5a");
+
+    for (const l of f.loot) this.loot(l, now);
+
+    // Things further down the screen are nearer, so they are drawn later.
+    const row: { y: number; draw: () => void }[] = f.ants.map((a) => ({ y: a.y, draw: () => this.ant(f, a, mix(a.px, a.x), mix(a.py, a.y), now) }));
+    row.push({ y: hy, draw: () => this.hero(f, hx, hy, now) });
+    for (const r of row.sort((a, b) => a.y - b.y)) r.draw();
+
+    for (let i = 0; i < f.level.drone; i++) {
+      const d = f.drone(i);
+      const [x, y] = [d.x - h.x + hx, d.y - h.y + hy - 40];
+      this.oval(x, y + 46, 18, 7, "#0005");
+      this.oval(x, y, 20, 15, "#2c3a42", "#eac781");
+      this.oval(x, y - 2, 10, 7, "#62e0ff");
+    }
+    for (const s of f.acid) this.oval(mix(s.px, s.x), mix(s.py, s.y) - 24, 12, 12, "#c6f135", "#4d6b12");
+    this.effects(now, dt);
+    const low = 1 - h.hp / f.maxHp;
+    if (low > 0.6 && !f.result) this.vignette(`rgba(208,32,16,${(low - 0.6) * (1.2 + 0.4 * Math.sin(now / 160))})`);
+    g.restore();
+  }
+
+  private hero(f: Field, x: number, y: number, now: number): void {
+    const { g } = this;
+    const h = f.hero;
+    const moving = h.dx !== 0 || h.dy !== 0;
+    const size = 168 + FORMS[f.form].tier * 8;
+    const since = f.time - h.swing;
+    const frame = f.result === "loss" ? 5 : f.time - h.hurt < 0.16 ? 2 : since < 0.18 ? 1 : 0;
+    this.oval(x, y, 62, 20, "#10202870", f.time < h.safe ? "#fff" : "#85ffdb");
+    if (f.time < h.safe && Math.floor(now / 70) % 2) g.globalAlpha = 0.6;
+    this.sprite(f.form, frame, x, y + 8 - (moving ? Math.abs(Math.sin(now / 75)) * 9 : 0), size, h.face > 0);
+    g.globalAlpha = 1;
+    if (f.time < h.shield) this.oval(x, y - 52, 98, 92, "#3ffaff30", "#95fffa");
+  }
+
+  /** The sheets look to the left. The feet stand at x, y. */
+  private sprite(form: FormId, frame: number, x: number, y: number, size: number, right: boolean): void {
+    const im = ready(`bot-${form}`);
+    if (!im) return;
+    const { g } = this;
+    g.save();
+    g.translate(x, y);
+    if (right) g.scale(-1, 1);
+    g.drawImage(im, frame * 256, 0, 256, 256, -size / 2, -size * 0.97, size, size);
+    g.restore();
+  }
+
+  private ant(f: Field, a: Ant, x: number, y: number, now: number): void {
+    const { g } = this;
+    const t = TRIBES.indexOf(f.tribe);
+    const w = a.carrier ? 150 : { runner: 92, brute: 168, spitter: 108 }[a.kind];
+    const step = Math.floor(now / (a.kind === "brute" ? 170 : 95) + a.id) % 3;
+    this.oval(x, y, w * 0.4, w * 0.13, "#10202870", a.carrier ? "#ffd94a" : a.slow > f.time ? "#62e0ff" : undefined);
+    g.save();
+    g.translate(x, y + 4);
+    if (a.face > 0) g.scale(-1, 1);
+    const im = ready(a.carrier ? "carriers" : "workers");
+    if (im) {
+      if (a.carrier) g.drawImage(im, t * 260, 0, 260, 240, -w / 2, -w * 0.92 - Math.abs(Math.sin(now / 80)) * 6, w, w * 0.92);
+      else g.drawImage(im, step * 220, t * 134, 220, 134, -w / 2, -w * 0.61, w, w * 0.61);
+    }
+    g.restore();
+    if (a.kind === "spitter" && !a.carrier) {
+      // A drop over the head says: this one shoots.
+      const ready2 = Math.max(0, 1 - Math.max(0, a.wait) / RULES.ants.spitter.every);
+      this.oval(x, y - w * 0.72, 8 + 5 * ready2, 9 + 6 * ready2, "#c6f135", "#3d5610");
+    }
+    if (a.carrier) {
+      this.text("★", x, y - 148 + Math.sin(now / 150) * 5, 44, "#ffd94a");
+      for (let i = 0; i < RULES.carrier.hits; i++) {
+        this.oval(x - 26 + i * 26, y + 26, 9, 9, a.hp / a.max > i / RULES.carrier.hits + 0.01 ? "#ff6a4d" : "#20303a", "#fff");
+      }
+    } else if (a.hp < a.max) {
+      g.fillStyle = "#0009";
+      g.fillRect(x - 28, y - w * 0.62 - 12, 56, 7);
+      g.fillStyle = "#ff6a4d";
+      g.fillRect(x - 27, y - w * 0.62 - 11, (54 * Math.max(0, a.hp)) / a.max, 5);
+    }
+  }
+
+  private loot(l: Field["loot"][number], now: number): void {
+    const { g } = this;
+    const y = l.y - 8 + Math.sin(now / 220 + l.x) * 4;
+    if (l.item) {
+      this.oval(l.x, l.y + 8, 30, 10, "#ffe27a50", "#ffe27a");
+      this.item(l.item, l.x, y - 16, 58);
+    } else if (l.kit) {
+      g.fillStyle = "#f6f6ef";
+      g.fillRect(l.x - 15, y - 15, 30, 30);
+      g.fillStyle = "#e2453c";
+      g.fillRect(l.x - 10, y - 3.5, 20, 7);
+      g.fillRect(l.x - 3.5, y - 10, 7, 20);
+    } else {
+      const s = 8 + Math.min(9, l.gem * 1.4);
+      this.oval(l.x, l.y + 8, s, s * 0.35, "#0004");
+      g.beginPath();
+      g.moveTo(l.x, y - s * 1.4);
+      g.lineTo(l.x + s, y);
+      g.lineTo(l.x, y + s);
+      g.lineTo(l.x - s, y);
+      g.closePath();
+      g.fillStyle = l.rich ? "#ffd94a" : "#59e07a";
+      g.fill();
+      g.lineWidth = 2.5;
+      g.strokeStyle = "#1c2b24";
+      g.stroke();
+    }
+  }
+  private item(item: (typeof ITEMS)[number], x: number, y: number, size: number): void {
+    const im = ready("items");
+    const i = ITEMS.indexOf(item);
+    if (im) this.g.drawImage(im, (i % 7) * 128, Math.floor(i / 7) * 128, 128, 128, x - size / 2, y - size / 2, size, size);
+  }
+
+  // -------------------------------------------------------------------- battle
+
+  startTurn(): void {
+    this.landed = false;
+  }
+  /** round: the turn being shown, t seconds after it began; null while the player thinks. */
+  battle(b: Battle, queen: boolean, tribe: Tribe, form: FormId, round: Round | null, t: number, now: number): void {
+    const { g } = this;
+    const dt = this.begin(now);
+    const arena = ready("map-arena");
+    if (arena) g.drawImage(arena, 0, 0, W, H);
+    g.fillStyle = `${TRIBE[tribe].color}22`;
+    g.fillRect(0, 0, W, H);
+    const pulse = round ? Math.sin(Math.PI * Math.min(1, t / (TURN.strike * 2))) ** 3 : 0;
+    const after = !!round && t >= TURN.strike;
+    if (after && !this.landed) {
+      this.landed = true;
+      if (round.hurtAnt) {
+        this.note(1230, 400, `-${round.hurtAnt}`, "#ffe27a", 64);
+        this.spray(1180, 540, 24, 600, ["#ffe27a", "#ff8a2b", TRIBE[tribe].color]);
+      }
+      if (round.hurtYou) {
+        this.note(440, 400, `-${round.hurtYou}`, "#ff8a6c", 64);
+        this.spray(480, 540, 18, 500, ["#ff8a6c", "#fff3c4"]);
+      }
+      this.shake = Math.max(this.shake, Math.min(24, (round.hurtAnt + round.hurtYou) / 4));
+    }
+    const lunge = (m: string | undefined): number => (m === "attack" ? 1 : m === "skill" ? 0.35 : 0);
+    const shiver = (hurt: number): number => (after && hurt && t < TURN.strike + 0.3 ? Math.sin(t * 70) * 14 : 0);
+
+    // The player, left, looks right.
+    const px = 430 + lunge(round?.you) * pulse * 420 + shiver(round?.hurtYou ?? 0);
+    const youDead = b.you.hp <= 0 && (!round || after);
+    const frame = youDead ? 5 : after && round.hurtYou && t < TURN.strike + 0.35 ? 2 : round && round.you !== "guard" && t > 0.15 && t < 0.65 ? 1 : 0;
+    this.oval(px, 742, 200, 30, "#1c1512a0");
+    this.sprite(form, frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
+
+    // The ant, right, looks left.
+    const ax = 1235 - lunge(round?.ant) * pulse * 420 + shiver(round?.hurtAnt ?? 0);
+    const antDead = b.ant.hp <= 0 && (!round || after);
+    const im = ready(`${queen ? "queen" : "soldier"}-${tribe}`);
+    const [w, h] = queen ? [760, 320] : [640, 300];
+    this.oval(ax, 742, w * 0.4, 30, "#1c1512a0");
+    if (im) {
+      g.save();
+      g.translate(ax, 752);
+      const crouch = !round && b.sign === "guard" ? 0.93 : !round && b.sign === "attack" ? 1.03 : 1;
+      if (antDead) {
+        g.globalAlpha = Math.max(0, 1 - (t - TURN.strike) * 1.4);
+        g.rotate(0.12);
+        g.scale(1, 0.7);
+      } else g.scale(1, crouch + Math.sin(now / 380) * 0.012);
+      if (after && round.hurtAnt && t < TURN.strike + 0.12) g.filter = "brightness(1.8)";
+      g.drawImage(im, -w / 2, -h, w, h);
+      g.restore();
+    }
+    if (!round && !b.result) {
+      const [sx, sy] = [queen ? 985 : 1010, 620];
+      if (b.sign === "skill") for (let i = 0; i < 3; i++) this.oval(sx, sy, 34 + i * 26 + Math.sin(now / 90 + i) * 8, 34 + i * 26, `${TRIBE[tribe].color}33`);
+      if (b.sign === "guard") this.oval(ax - 40, 620, w * 0.5, 190, "#9fd8ff18", "#9fd8ff90");
+      if (b.sign === "attack") for (let i = 0; i < 3; i++) this.arrow(sx - 70 - i * 34 - ((now / 12) % 34), 690, Math.PI);
+    }
+    if (round?.you === "guard" && t < 0.9) this.oval(px, 620, 250, 200, "#3ffaff2c", "#95fffa");
+    if (round?.ant === "guard" && t < 0.9) this.oval(ax, 620, w * 0.5, 200, "#ffb34722", "#ffd27a");
+    if (round && t < TURN.strike) {
+      const q = t / TURN.strike;
+      if (round.you === "skill") this.bolts(560, 560, 1150, 590, q, FORMS[form].tribe ? TRIBE[FORMS[form].tribe!].color : "#ffd94a");
+      if (round.ant === "skill") this.bolts(1080, 560, 480, 600, q, TRIBE[tribe].color);
+    }
+    this.effects(now, dt);
+    g.restore();
+  }
+  private bolts(x: number, y: number, x2: number, y2: number, q: number, color: string): void {
+    for (let i = 0; i < 5; i++) {
+      const p = Math.max(0, q * 1.2 - i * 0.06);
+      this.oval(x + (x2 - x) * p, y + (y2 - y) * p - Math.sin(Math.PI * Math.min(1, p)) * (150 - i * 50), 30 - i * 3, 22 - i * 2, i % 2 ? "#fff6d8" : color, "#2a1d16");
+    }
+  }
+
+  // -------------------------------------------------------------------- shared
+
+  private begin(now: number): number {
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.shake *= Math.exp(-dt * 9);
+    this.g.save();
+    this.g.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+    return dt;
+  }
+  private effects(now: number, dt: number): void {
+    const { g } = this;
+    this.flashes = this.flashes.filter((e) => now - e.at < e.for);
+    for (const e of this.flashes) {
+      const k = (now - e.at) / e.for;
+      g.globalAlpha = e.k === "lob" ? 1 : 1 - k;
+      g.beginPath();
+      if (e.k === "swing") {
+        g.ellipse(e.x, e.y - 30, e.r * (0.6 + 0.4 * k), e.r * (0.6 + 0.4 * k) * 0.7, 0, e.a - e.wide, e.a + e.wide);
+        g.strokeStyle = "#ffec94";
+        g.lineWidth = 16 * (1 - k) + 3;
+        g.stroke();
+      } else if (e.k === "ring") {
+        g.ellipse(e.x, e.y, e.r * (0.3 + 0.7 * k), e.r * (0.3 + 0.7 * k) * 0.68, 0, 0, 7);
+        g.strokeStyle = e.color;
+        g.lineWidth = 18 * (1 - k) + 2;
+        g.stroke();
+      } else if (e.k === "lob") {
+        const [x, y] = [e.x + (e.x2 - e.x) * k, e.y - 60 * (1 - k) + (e.y2 - e.y) * k - Math.sin(Math.PI * k) * 110];
+        this.oval(e.x2, e.y2, 34 * k, 18 * k, "#0005");
+        this.oval(x, y, 13, 13, "#ff8a2b", "#3a2018");
+      } else {
+        for (let i = 0; i < e.path.length; i += 2) {
+          const [x, y] = [e.path[i]!, e.path[i + 1]! - 35];
+          if (i) g.lineTo((x + e.path[i - 2]!) / 2 + Math.random() * 40 - 20, (y + e.path[i - 1]! - 35) / 2 + Math.random() * 40 - 20);
+          g.lineTo(x, y);
+        }
+        g.strokeStyle = "#a5f0ff";
+        g.lineWidth = 6;
+        g.stroke();
+      }
+    }
+    this.bits = this.bits.filter((b) => (b.life -= dt) > 0);
+    for (const b of this.bits) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vy += 500 * dt;
+      g.globalAlpha = b.life / b.full;
+      g.fillStyle = b.color;
+      g.fillRect(b.x - b.size / 2, b.y - b.size / 2, b.size, b.size);
+    }
+    this.notes = this.notes.filter((n) => now - n.at < 750);
+    for (const n of this.notes) {
+      const k = (now - n.at) / 750;
+      g.globalAlpha = Math.min(1, 2 - 2 * k);
+      this.text(n.text, n.x, n.y - 60 * k, n.size, n.color);
+    }
+    g.globalAlpha = 1;
+  }
+  private vignette(color: string): void {
+    const { g } = this;
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.6);
+    v.addColorStop(0, "#d0201000");
+    v.addColorStop(1, color);
+    g.fillStyle = v;
+    g.fillRect(0, 0, W, H);
+  }
+  private oval(x: number, y: number, rx: number, ry: number, fill: string, line?: string): void {
+    const { g } = this;
+    g.beginPath();
+    g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, 7);
+    g.fillStyle = fill;
+    g.fill();
+    if (line) {
+      g.strokeStyle = line;
+      g.lineWidth = 3;
+      g.stroke();
+    }
+  }
+  private arrow(x: number, y: number, a: number): void {
+    const { g } = this;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.beginPath();
+    g.moveTo(26, 0);
+    g.lineTo(-16, -20);
+    g.lineTo(-6, 0);
+    g.lineTo(-16, 20);
+    g.closePath();
+    g.fillStyle = "#ff5a3c";
+    g.fill();
+    g.strokeStyle = "#fff3c4";
+    g.lineWidth = 4;
+    g.stroke();
+    g.restore();
+  }
+  private text(s: string, x: number, y: number, size: number, color: string): void {
+    const { g } = this;
+    g.font = `900 ${size}px Rockwell, "Leelawadee UI", sans-serif`;
+    g.textAlign = "center";
+    g.lineJoin = "round";
+    g.lineWidth = size / 5;
+    g.strokeStyle = "#15242b";
+    g.strokeText(s, x, y);
+    g.fillStyle = color;
+    g.fillText(s, x, y);
+  }
+}
