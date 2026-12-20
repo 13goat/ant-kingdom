@@ -41,8 +41,8 @@ test("a player joins, commands, leaves and comes back to the same match", { time
   const hello = await a.until(isWelcome);
   assert.equal(hello.seed, 1234);
   a.ws.send("not json");
-  a.ws.send(JSON.stringify({ t: "policy", p: "defend" }));
-  const s = await a.until((m): m is Snapshot => m.t === "snap" && m.policy === "defend");
+  a.ws.send(JSON.stringify({ t: "stance", s: "follow" }));
+  const s = await a.until((m): m is Snapshot => m.t === "snap" && m.stance === "follow");
   a.ws.close();
   await new Promise((r) => a.ws.once("close", r));
 
@@ -55,7 +55,7 @@ test("a player joins, commands, leaves and comes back to the same match", { time
   const b = open(`token=${hello.token}`);
   assert.equal((await b.until(isWelcome)).token, hello.token);
   const again = await b.until(pastTick(s.tick));
-  assert.equal(again.policy, "defend");
+  assert.equal(again.stance, "follow");
   b.ws.close();
 });
 

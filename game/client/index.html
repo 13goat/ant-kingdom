@@ -6,90 +6,159 @@
 <title>Ant Kingdom: Frontier</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { --panel: #1d2418ee; --ink: #f2ecd8; --dim: #b9b394; --gold: #f0b840; --red: #e5603f; --line: #ffffff1f; }
+  :root { --panel: #1d2418ee; --ink: #f2ecd8; --dim: #b9b394; --gold: #f0b840; --red: #e5603f; --green: #8fce74; --line: #ffffff1f; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #12170f; color: var(--ink);
     font: 15px/1.45 "Leelawadee UI", "Noto Sans Thai", "Segoe UI", system-ui, sans-serif; }
   canvas { display: block; }
   #world { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-  #top { position: fixed; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px;
-    max-width: calc(100% - 190px); font-variant-numeric: tabular-nums; }
-  #top b { font-size: 17px; }
-  #top span { color: var(--dim); white-space: nowrap; }
+  small { font-size: 12px; color: var(--dim); }
+  #left { position: fixed; top: 10px; left: 10px; display: grid; gap: 8px; width: 270px; pointer-events: none; }
+  #left > * { padding: 8px 12px; }
+  #stores { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; font-variant-numeric: tabular-nums; }
+  #stores span { color: var(--dim); white-space: nowrap; }
+  #stores b { color: var(--ink); font-size: 17px; }
+  #stores .wide { grid-column: 1 / -1; }
   #anger[data-level="1"] b { color: var(--gold); }
   #anger[data-level="2"] b { color: var(--red); }
+  .track { height: 7px; border-radius: 4px; background: #0008; overflow: hidden; margin: 4px 0; }
+  .track i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+  #mission { border-color: #f0b84088; }
+  #mission b { display: block; font-size: 16px; }
+  #mission p { margin: 2px 0; color: var(--dim); font-size: 13px; }
+  #mission .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #reward { color: var(--green); font-size: 13px; }
+  #skip { pointer-events: auto; min-height: 26px; padding: 0 8px; font-size: 12px; background: none; color: var(--dim); }
+  #gear { display: flex; gap: 6px; margin-top: 4px; font-size: 12px; }
+  #gear span { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 2px; color: var(--dim); }
+  [data-tier="1"] { color: #d7d2bd !important; border-color: #d7d2bd88 !important; }
+  [data-tier="2"] { color: #74c0f0 !important; border-color: #74c0f0aa !important; }
+  [data-tier="3"] { color: #ffcf4d !important; border-color: #ffcf4d !important; }
   #map { position: fixed; top: 10px; right: 10px; width: 160px; height: 160px; padding: 4px; }
   #bottom { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 16px); }
-  .group { display: flex; gap: 6px; padding: 6px; }
+  .group { padding: 4px 8px 8px; }
+  .group > small { display: block; text-align: center; margin-bottom: 2px; }
+  .group > div { display: flex; gap: 5px; align-items: center; }
   button { font: inherit; color: var(--ink); background: #37422c; border: 1px solid var(--line); border-radius: 7px;
-    padding: 6px 12px; min-height: 48px; cursor: pointer; text-align: center; }
+    padding: 4px 11px; min-height: 42px; cursor: pointer; text-align: center; }
+  button small { display: block; line-height: 1.2; color: inherit; opacity: .8; }
   button:hover { background: #46543a; }
   button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   button[aria-pressed="true"] { background: var(--gold); color: #2a1f06; }
-  button small { display: block; font-size: 12px; opacity: .8; }
-  button:disabled { opacity: .45; cursor: default; }
-  #toasts { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px;
-    justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 20px); }
+  button:disabled { opacity: .5; cursor: default; }
+  #count { min-width: 54px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+  #base.ready { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  #basePanel { position: fixed; right: 10px; top: 180px; width: 300px; max-height: calc(100% - 280px); overflow: auto; padding: 10px 12px; }
+  #basePanel h2 { font-size: 15px; margin: 4px 0 6px; color: var(--gold); }
+  #basePanel button { display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; margin-bottom: 6px; gap: 0 8px; }
+  #basePanel button small { grid-column: 1 / -1; }
+  #basePanel button em { font-style: normal; font-size: 13px; }
+  #toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px;
+    justify-items: center; pointer-events: none; width: max-content; max-width: calc(100% - 480px); }
   #toasts div { padding: 6px 14px; }
   #toasts .bad { border-color: var(--red); background: #57231aee; }
+  #toasts .good { border-color: var(--gold); background: #4a3a10ee; }
+  #perks { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); padding: 8px 12px 12px; text-align: center;
+    border-color: var(--gold); width: max-content; max-width: calc(100% - 16px); }
+  #perks div { display: flex; gap: 8px; margin-top: 6px; }
+  #perks button { width: 150px; }
+  [hidden] { display: none !important; }
   dialog { color: var(--ink); background: #1d2418; border: 1px solid var(--line); border-radius: 14px;
-    width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px 26px; }
+    width: min(540px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 22px 26px; }
   dialog::backdrop { background: #0009; }
   h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.3; }
   dialog p { margin: 8px 0; }
   dialog table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; }
   td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
   td:first-child { white-space: nowrap; color: var(--gold); }
-  #outpost, #tower { min-width: 106px; }
   .go { background: var(--gold); color: #2a1f06; font-weight: 600; padding: 8px 22px; }
   .go:hover { background: #ffd067; }
-  @media (max-width: 720px) {
-    #map { width: 112px; height: 112px; }
-    #top { max-width: calc(100% - 142px); gap: 0 12px; padding: 6px 10px; font-size: 13px; }
-    #top b { font-size: 15px; }
-    button { padding: 4px 8px; font-size: 14px; }
-    #toasts { top: 130px; }
+  @media (max-width: 760px) {
+    body { font-size: 13px; }
+    #map { width: 96px; height: 96px; }
+    #left { width: 225px; gap: 5px; }
+    #left > * { padding: 5px 9px; }
+    #stores b, #mission b { font-size: 14px; }
+    #bottom { gap: 5px; }
+    .group { padding: 2px 5px 5px; }
+    button { padding: 3px 7px; }
+    #toasts { top: 300px; max-width: calc(100% - 20px); }
+    #basePanel { top: 112px; width: 250px; max-height: calc(100% - 320px); }
+    #perks { bottom: 190px; }
+    #perks button { width: 112px; }
   }
 </style>
 </head>
 <body>
 <canvas id="world"></canvas>
-<div id="top" class="panel">
-  <span>อาหาร <b id="food">0</b></span>
-  <span>ไม้ <b id="wood">0</b></span>
-  <span>ประชากร <b id="pop">0</b></span>
-  <span>ทหาร <b id="soldiers">0</b></span>
-  <span id="anger" data-level="0">รังมด <b>สงบ</b></span>
-  <span>เวลา <b id="time">45:00</b></span>
+<div id="left">
+  <div id="stores" class="panel">
+    <span>อาหาร <b id="food">0</b></span><span>ไม้ <b id="wood">0</b></span>
+    <span>คน <b id="pop">0</b></span><span>เวลา <b id="time">45:00</b></span>
+    <span id="anger" class="wide" data-level="0">รังมดระดับ <b id="nestLevel">1</b> · <b id="mood">สงบ</b></span>
+  </div>
+  <div id="mission" class="panel">
+    <div class="row"><small>ภารกิจ</small><button id="skip">เปลี่ยนภารกิจ</button></div>
+    <b id="missionTitle"></b>
+    <div class="track"><i id="missionBar"></i></div>
+    <p id="missionHint"></p>
+    <div id="reward"></div>
+  </div>
+  <div id="heroBox" class="panel">
+    <div>ฮีโร่ เลเวล <b id="level">1</b> <small id="xpText"></small></div>
+    <div class="track"><i id="xpBar"></i></div>
+    <small id="capText"></small>
+    <div id="gear"><span data-slot="weapon"></span><span data-slot="head"></span><span data-slot="cloak"></span></div>
+  </div>
 </div>
 <canvas id="map" class="panel"></canvas>
+<div id="basePanel" class="panel" hidden>
+  <h2>อัปเกรด</h2>
+  <div id="upgradeList"></div>
+  <h2>สร้างตรงที่ฮีโร่ยืน</h2>
+  <div id="buildList"></div>
+</div>
 <div id="toasts" role="status" aria-live="polite"></div>
+<div id="perks" class="panel" hidden><b>เลเวลอัป เลือกหนึ่งอย่าง</b><div></div></div>
 <div id="bottom">
-  <div class="panel group" role="group" aria-label="นโยบาย">
-    <button data-policy="gather">เก็บเกี่ยว<small>ปุ่ม 1</small></button>
-    <button data-policy="expand">ขยายเขต<small>ปุ่ม 2</small></button>
-    <button data-policy="defend">ป้องกัน<small>ปุ่ม 3</small></button>
-    <button data-policy="march">เดินทัพ<small>ปุ่ม 4</small></button>
+  <div class="panel group" role="group" aria-label="ทหาร">
+    <small id="soldierText">ทหาร</small>
+    <div>
+      <button id="less" aria-label="ลดทหาร">−</button>
+      <b id="count">2</b>
+      <button id="more" aria-label="เพิ่มทหาร">+</button>
+      <button data-stance="guard">เฝ้าฐาน</button>
+      <button data-stance="follow">ตามฉัน</button>
+    </div>
   </div>
-  <div class="panel group" role="group" aria-label="คำสั่งฮีโร่">
-    <button id="outpost">สร้างค่าย<small></small></button>
-    <button id="tower">สร้างหอ<small></small></button>
-    <button id="strike">ฟาดรอบตัว<small>Space</small></button>
-    <button id="pause">พัก<small>ปุ่ม P</small></button>
+  <div class="panel group" role="group" aria-label="คนงาน">
+    <small id="workerText">คนงาน</small>
+    <div>
+      <button data-focus="auto">สมดุล</button>
+      <button data-focus="food">เน้นอาหาร</button>
+      <button data-focus="wood">เน้นไม้</button>
+    </div>
+  </div>
+  <div class="panel group">
+    <small>ฮีโร่และฐาน</small>
+    <div>
+      <button id="strike">ฟาด<small>Space</small></button>
+      <button id="base" aria-expanded="false">ฐาน<small>B</small></button>
+      <button id="pause">พัก<small>P</small></button>
+    </div>
   </div>
 </div>
 
 <dialog id="intro">
   <h1>Ant Kingdom: Frontier</h1>
-  <p>คุณพาคนกลุ่มเล็กมาตั้งค่ายที่ขอบอาณาจักรมด ขยายเขต สะสมกองทัพ แล้วโค่นนางพญาที่อยู่กลางป่าให้ได้ใน 45 นาที</p>
+  <p>คุณพาคนกลุ่มเล็กมาตั้งฐานที่ขอบอาณาจักรมด ทำให้ฐานและฮีโร่แข็งแรงขึ้น แล้วโค่นนางพญากลางแผนที่ให้ได้ใน 45 นาที</p>
   <table>
     <tr><td>เดิน</td><td>W A S D หรือกดค้างบนพื้นที่ที่จะไป</td></tr>
-    <tr><td>นโยบาย</td><td>ประชากรทำงานเองตามนโยบายที่คุณเลือก "เดินทัพ" ทำให้คนส่วนใหญ่จับอาวุธและตามฮีโร่</td></tr>
-    <tr><td>ค่าย (E)</td><td>สร้างตรงที่ฮีโร่ยืน เดินไปแถวขอบเขตก่อน ค่ายช่วยขยายเขต เพิ่มที่อยู่ และเป็นจุดส่งของ คนเก็บของได้เฉพาะในเขต</td></tr>
-    <tr><td>หอ (T)</td><td>ยิงมดที่เข้าใกล้</td></tr>
-    <tr><td>รังมด</td><td>มดที่เห็นคุณจะวิ่งกลับไปรายงาน ทิ้งกลิ่นเตือนสีแดงให้ทหารมดตามมา ถ้าฆ่าได้ก่อนถึงรัง นางพญาก็ไม่รู้</td></tr>
+    <tr><td>ภารกิจ</td><td>กล่องมุมซ้ายบอกว่าควรทำอะไรต่อ ทำเสร็จได้รางวัล แล้วภารกิจถัดไปจะยากขึ้น</td></tr>
+    <tr><td>คนของคุณ</td><td>คนงานเก็บของและก่อสร้างเอง คุณบอกแค่ว่าอยากได้ทหารกี่คน และให้เฝ้าฐานหรือตามคุณ</td></tr>
+    <tr><td>ล่ามด</td><td>ได้ XP และบางตัวทำของสวมใส่ตก เดินทับเพื่อเก็บ</td></tr>
   </table>
   <button class="go" id="play">เริ่มเล่น</button>
 </dialog>

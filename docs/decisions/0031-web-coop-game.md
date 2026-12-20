@@ -15,7 +15,7 @@ The owner wants the project to become something people use, not only a study of 
 | What kind of game | top-down, real-time kingdom building with a hero, against an ant kingdom that lives its own life | raiding a nest room by room; turn-based |
 | People and people | alliances **and** fighting each other | co-op only |
 | World | **rounds** of 45 minutes first; a world that lasts a season only if rounds are fun | a permanent online world from the start |
-| Control | the player walks the **hero**; the population follows a **policy** | ordering every unit by hand |
+| Control | the player walks the **hero**; the population follows a few **standing orders** (first built as four policies; split into soldiers, stance and gathering after the owner found policies confusing) | ordering every unit by hand |
 | Language | TypeScript for the game, Python for the ML | all in Python |
 
 The open question was where the line between the two languages runs.

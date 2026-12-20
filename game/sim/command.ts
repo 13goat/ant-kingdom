@@ -1,11 +1,18 @@
 /** The only things a player can tell the game. Everything else is decided by the server. */
-import { POLICIES, type Policy } from "./config.ts";
+import { RULES } from "./config.ts";
+import { UPGRADES } from "./progress.ts";
+import { BUILDABLE, type Buildable, type Focus, type Stance, type UpgradeKind } from "./types.ts";
 
 export type Command =
   | { t: "move"; x: number; y: number }
   | { t: "strike" }
-  | { t: "policy"; p: Policy }
-  | { t: "build"; k: "outpost" | "tower" };
+  | { t: "soldiers"; n: number }
+  | { t: "stance"; s: Stance }
+  | { t: "focus"; f: Focus }
+  | { t: "build"; k: Buildable }
+  | { t: "upgrade"; k: UpgradeKind }
+  | { t: "perk"; i: number }
+  | { t: "skip" };
 
 /** Turn untrusted data into a command, or null. */
 export function parseCommand(raw: unknown): Command | null {
@@ -20,12 +27,20 @@ export function parseCommand(raw: unknown): Command | null {
     }
     case "strike":
       return { t: "strike" };
-    case "policy":
-      return typeof m.p === "string" && Object.hasOwn(POLICIES, m.p)
-        ? { t: "policy", p: m.p as Policy }
-        : null;
+    case "skip":
+      return { t: "skip" };
+    case "soldiers":
+      return Number.isInteger(m.n) ? { t: "soldiers", n: Math.max(0, Math.min(RULES.popMax, m.n as number)) } : null;
+    case "stance":
+      return m.s === "guard" || m.s === "follow" ? { t: "stance", s: m.s } : null;
+    case "focus":
+      return m.f === "auto" || m.f === "food" || m.f === "wood" ? { t: "focus", f: m.f } : null;
     case "build":
-      return m.k === "outpost" || m.k === "tower" ? { t: "build", k: m.k } : null;
+      return BUILDABLE.includes(m.k as Buildable) ? { t: "build", k: m.k as Buildable } : null;
+    case "upgrade":
+      return UPGRADES.includes(m.k as UpgradeKind) ? { t: "upgrade", k: m.k as UpgradeKind } : null;
+    case "perk":
+      return m.i === 0 || m.i === 1 || m.i === 2 ? { t: "perk", i: m.i } : null;
     default:
       return null;
   }

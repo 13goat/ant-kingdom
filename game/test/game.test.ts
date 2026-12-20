@@ -155,7 +155,7 @@ test("building needs wood, land and distance", () => {
   p.wood = 0;
   assert.equal(why(), "wood");
   p.wood = 1000;
-  assert.equal(why(), "close");
+  assert.equal(why(), "crowded");
   [hero.x, hero.y] = [g.map.nest.x, g.map.nest.y + 3];
   assert.equal(why(), "nest");
   assert.equal(p.wood, 1000, "a refused building costs nothing");
@@ -174,17 +174,6 @@ test("building needs wood, land and distance", () => {
   for (let i = 0; i < 1200 && g.buildings[1]!.work > 0; i++) g.step();
   assert.equal(g.buildings[1]!.work, 0, "workers finished it");
   assert.ok(g.popCap(1) > cap);
-});
-
-test("policy changes how many soldiers there are", () => {
-  const soldiers = (policy: "gather" | "march"): number => {
-    const g = newGame(4);
-    g.player(1).wood = 1000;
-    g.command(1, { t: "policy", p: policy });
-    for (let i = 0; i < 1500; i++) g.step();
-    return g.units.filter((u) => u.kind === "soldier").length;
-  };
-  assert.ok(soldiers("march") > soldiers("gather") + 3);
 });
 
 test("the round ends when the queen or the hall falls", () => {
@@ -225,9 +214,11 @@ test("a snapshot never shows what is hidden by the fog", () => {
 test("commands from outside are checked", () => {
   const bad = [
     null, 5, "move", [], {}, { t: "move" }, { t: "move", x: "1", y: 0 }, { t: "move", x: NaN, y: 0 },
-    { t: "policy", p: "constructor" }, { t: "policy", p: 3 }, { t: "build", k: "hall" }, { t: "win" },
+    { t: "upgrade", k: "constructor" }, { t: "soldiers", n: 1.5 }, { t: "soldiers" }, { t: "build", k: "hall" },
+    { t: "stance", s: "fly" }, { t: "focus", f: 3 }, { t: "perk", i: 7 }, { t: "win" },
   ];
   for (const raw of bad) assert.equal(parseCommand(raw), null, JSON.stringify(raw));
   assert.deepEqual(parseCommand({ t: "move", x: 99, y: -0.5 }), { t: "move", x: 1, y: -0.5 });
+  assert.deepEqual(parseCommand({ t: "soldiers", n: 9999 }), { t: "soldiers", n: RULES.popMax });
   assert.deepEqual(parseCommand({ t: "build", k: "tower", free: true }), { t: "build", k: "tower" });
 });

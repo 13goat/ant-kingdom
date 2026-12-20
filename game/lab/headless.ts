@@ -34,7 +34,8 @@ export function match(seed: number, botName: string, queen: QueenParams = QUEEN_
   }
   return {
     seed, bot: botName, result: g.result, ticks: g.tick, queenHp: Math.max(0, Math.round(g.queen.hp)),
-    raids: g.raids, peakAnts, peakPop, ...g.player(1).stats, hash: g.hash(),
+    raids: g.raids, peakAnts, peakPop,
+    level: g.player(1).level, hall: g.player(1).base.hall, ...g.player(1).stats, hash: g.hash(),
   };
 }
 

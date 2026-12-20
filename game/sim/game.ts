@@ -3,12 +3,16 @@
  * No drawing, no network, no clock: the same seed and the same commands give the same match.
  */
 import type { Command } from "./command.ts";
-import { POLICIES, RULES, type QueenParams } from "./config.ts";
+import { RULES, type QueenParams } from "./config.ts";
 import { cellOf, dist, GameMap, HEADINGS, N, type Point, type ResourceNode } from "./map.ts";
+import {
+  cannotUpgrade, carryLoad, drawPerks, gatherTicks, heroDamage, heroSpeed, holdsLand, levelCap, missionProgress, nextMission,
+  peopleDamage, peopleMaxHp, rollItem, strikeCooldown, strikeDamage, strikeRadius, trainTicks, upgradeCost, xpForNext,
+} from "./progress.ts";
 import { Rng } from "./rng.ts";
 import {
-  ANTS, type Building, type BuildingKind, type GameEvent, type Player, type QueenMood, type Result,
-  type Sighting, type Unit, type UnitKind,
+  ANTS, type Buildable, type Building, type BuildingKind, type GameEvent, type Item, type Loot, type Mission,
+  type Player, type QueenMood, type Result, type Sighting, type Unit, type UnitKind, type UpgradeKind,
 } from "./types.ts";
 
 const BUCKET = 4;
@@ -29,6 +33,8 @@ export class Game {
   /** Food scent: strongest at the food, fading towards the nest (as ADR 0008). */
   readonly trail = new Float32Array(N * N);
 
+  loot: Loot[] = [];
+  nestLevel = 1;
   antFood: number = RULES.antStart.food;
   threat = 0;
   mood: QueenMood = "forage";
@@ -60,14 +66,21 @@ export class Game {
     this.map.starts.forEach((s, i) => {
       const id = i + 1;
       this.addBuilding(id, "hall", s.x, s.y, 0);
-      const hero = this.spawn(id, "hero", s.x, s.y + 2);
+      const p: Player = {
+        id, food: RULES.start.food, wood: RULES.start.wood, heroId: 0,
+        soldiersWanted: RULES.start.soldiers, stance: "guard", focus: "auto",
+        base: { hall: 1, tools: 0, weapons: 0, armor: 0 }, xp: 0, level: 1,
+        perks: { blade: 0, vigor: 0, swift: 0, wide: 0, quick: 0, leader: 0, carrier: 0 },
+        offer: [], waitingLevels: 0, gear: { weapon: null, head: null, cloak: null },
+        mission: null as unknown as Mission,
+        moveX: 0, moveY: 0, strikeCooldown: 0, respawn: 0, training: 0, alive: true,
+        stats: { gathered: 0, wood: 0, kills: 0, lost: 0, built: 0, houses: 0, upgrades: 0, missions: 0 },
+      };
+      p.mission = nextMission(p, 0, 0);
+      this.players.push(p);
+      p.heroId = this.spawn(id, "hero", s.x, s.y + 2).id;
       for (let k = 0; k < RULES.start.workers; k++) this.spawn(id, "worker", s.x, s.y);
       for (let k = 0; k < RULES.start.soldiers; k++) this.spawn(id, "soldier", s.x, s.y);
-      this.players.push({
-        id, food: RULES.start.food, wood: RULES.start.wood, policy: "gather", heroId: hero.id,
-        moveX: 0, moveY: 0, strikeCooldown: 0, respawn: 0, training: 0, alive: true,
-        stats: { gathered: 0, kills: 0, lost: 0, built: 0 },
-      });
     });
     this.index();
   }
@@ -94,11 +107,20 @@ export class Game {
   }
 
   popCap(owner: number): number {
-    let cap = 0;
+    let cap = (this.player(owner).base.hall - 1) * RULES.upgrades.hall.pop;
     for (const b of this.buildings) {
       if (b.owner === owner && b.work === 0) cap += RULES.buildings[b.kind].pop;
     }
     return Math.min(cap, RULES.popMax);
+  }
+
+  /** Finished buildings of a kind. */
+  count(owner: number, kind: BuildingKind): number {
+    return this.buildings.filter((b) => b.owner === owner && b.kind === kind && b.work === 0).length;
+  }
+
+  soldiers(owner: number): number {
+    return this.units.filter((u) => u.owner === owner && u.kind === "soldier").length;
   }
 
   inTerritory(owner: number, x: number, y: number, margin = 0): boolean {
@@ -109,13 +131,17 @@ export class Game {
   }
 
   /** Why this land cannot be built on (whatever the price), or null if it can. */
-  badSite(owner: number, kind: "outpost" | "tower", x: number, y: number): string | null {
+  badSite(owner: number, kind: Buildable, x: number, y: number): string | null {
     if (!this.map.open(x, y)) return "blocked";
     if (dist(x, y, this.map.nest.x, this.map.nest.y) < RULES.nestKeepOut) return "nest";
     for (const b of this.buildings) {
       const d = dist(b.x, b.y, x, y);
-      if (d < 2) return "blocked";
-      if (kind === "outpost" && b.kind !== "tower" && d < RULES.outpostSpacing) return "close";
+      if (d < RULES.buildingGap) return "crowded";
+      if (kind === "outpost" && holdsLand(b.kind) && d < RULES.outpostSpacing) return "close";
+    }
+    if (kind === "farm") {
+      const farms = this.buildings.filter((b) => b.owner === owner && b.kind === "farm").length;
+      if (farms >= RULES.farm.perHallLevel * this.player(owner).base.hall) return "farms";
     }
     const reach = kind === "outpost" ? RULES.outpostReach : 0;
     return this.inTerritory(owner, x, y, reach) ? null : "far";
@@ -134,15 +160,35 @@ export class Game {
         p.moveY = len > 0.01 ? c.y / len : 0;
         return;
       }
-      case "policy":
-        p.policy = c.p;
+      case "soldiers":
+        p.soldiersWanted = c.n;
+        return;
+      case "stance":
+        p.stance = c.s;
+        return;
+      case "focus":
+        p.focus = c.f;
+        return;
+      case "upgrade":
+        return this.upgrade(p, c.k);
+      case "perk": {
+        const perk = p.offer[c.i];
+        if (!perk) return;
+        p.perks[perk]++;
+        p.waitingLevels--;
+        p.offer = p.waitingLevels > 0 ? drawPerks(p, this.rng) : [];
+        this.refreshHealth(p);
+        return;
+      }
+      case "skip": // no reward, only a different thing to do
+        p.mission = nextMission(p, p.mission.number + 1, this.count(p.id, "outpost"));
         return;
       case "strike":
         if (!hero || p.strikeCooldown > 0) return;
-        p.strikeCooldown = RULES.strike.cooldown;
+        p.strikeCooldown = strikeCooldown(p);
         this.events.push({ t: "strike", player: p.id, x: hero.x, y: hero.y });
-        for (const u of this.around(hero.x, hero.y, RULES.strike.radius)) {
-          if (u.owner !== p.id) this.hurt(u, RULES.strike.damage, p.id);
+        for (const u of this.around(hero.x, hero.y, strikeRadius(p))) {
+          if (u.owner !== p.id) this.hurt(u, strikeDamage(p), p.id);
         }
         return;
       case "build": {
@@ -203,8 +249,14 @@ export class Game {
       case "antSoldier":
         return this.actAntSoldier(u);
       case "queen": {
-        const foe = this.nearestEnemy(u, RULES.queenReach);
-        if (foe) this.attack(u, foe, RULES.queenReach);
+        if (u.cooldown === 0) {
+          const foes = this.around(u.x, u.y, RULES.queenReach).filter((o) => o.owner !== ANTS);
+          foes.sort((a, b) => dist(a.x, a.y, u.x, u.y) - dist(b.x, b.y, u.x, u.y) || a.id - b.id);
+          for (const foe of foes.slice(0, RULES.queenTargets)) {
+            this.hurt(foe, this.damageOf(u), ANTS);
+            u.cooldown = RULES.units.queen.cooldown;
+          }
+        }
         if (this.nearestEnemy(u, RULES.units.queen.sight)) {
           this.nearReportTick = this.tick; // she sees it herself, and calls everyone
           this.mood = "defend";
@@ -218,11 +270,16 @@ export class Game {
 
   private actHero(u: Unit): void {
     const p = this.player(u.owner);
-    const v = RULES.units.hero.speed;
+    const v = heroSpeed(p);
     if (p.moveX || p.moveY) this.slide(u, p.moveX * v, p.moveY * v);
     const reach = RULES.reach + 0.7;
     const foe = this.nearestEnemy(u, reach);
     if (foe) this.attack(u, foe, reach);
+    for (const l of this.loot) {
+      if (l.until <= this.tick || dist(l.x, l.y, u.x, u.y) > RULES.loot.reach) continue;
+      l.until = 0;
+      this.give(p, { slot: l.slot, tier: l.tier, look: l.look });
+    }
     this.healAtHome(u);
   }
 
@@ -246,6 +303,7 @@ export class Game {
       if (homeD > 1.6) return this.walk(u, home.x, home.y);
       p[u.carryKind] += u.carry;
       p.stats.gathered += u.carry;
+      if (u.carryKind === "wood") p.stats.wood += u.carry;
       u.carry = 0;
       return;
     }
@@ -266,11 +324,11 @@ export class Game {
       return;
     }
     if (dist(u.x, u.y, node.x, node.y) > 1.2) return this.walk(u, node.x, node.y);
-    this.gather(u, node, RULES.carry);
+    this.gather(u, node, carryLoad(p), gatherTicks(p));
   }
 
-  private gather(u: Unit, node: ResourceNode, load: number): void {
-    if (++u.timer < RULES.gatherTicks) return;
+  private gather(u: Unit, node: ResourceNode, load: number, ticks: number): void {
+    if (++u.timer < ticks) return;
     u.timer = 0;
     u.carry = Math.min(load, node.amount);
     u.carryKind = node.kind;
@@ -285,10 +343,11 @@ export class Game {
     b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * 0.8) / RULES.buildings[b.kind].work);
     if (b.work > 0) return;
     p.stats.built++;
+    if (b.kind === "house") p.stats.houses++;
     this.events.push({ t: "built", player: p.id, kind: b.kind, x: b.x, y: b.y });
   }
 
-  /** The unfinished building this worker should help with, if the policy wants another pair of hands. */
+  /** The unfinished building this worker should help with, if it needs another pair of hands. */
   private buildSite(u: Unit): Building | null {
     const site = this.buildings.find((b) => b.owner === u.owner && b.work > 0);
     if (!site) return null;
@@ -299,13 +358,13 @@ export class Game {
       const dw = dist(w.x, w.y, site.x, site.y);
       if (dw < d || (dw === d && w.id < u.id)) closer++;
     }
-    return closer < POLICIES[this.player(u.owner).policy].builders ? site : null;
+    return closer < RULES.builders ? site : null;
   }
 
   /** The nearest node inside the border, of the kind the stores are shorter of. */
   private chooseNode(u: Unit): number {
     const p = this.player(u.owner);
-    const wanted = p.wood < p.food * POLICIES[p.policy].wood ? "wood" : "food";
+    const wanted = p.focus !== "auto" ? p.focus : p.wood < p.food ? "wood" : "food";
     let best = -1;
     let bestScore = Infinity;
     for (const n of this.map.nodes) {
@@ -322,8 +381,8 @@ export class Game {
   private actSoldier(u: Unit): void {
     const p = this.player(u.owner);
     const hero = this.hero(p);
-    const marching = p.policy === "march" && hero !== undefined;
-    const bases = this.buildings.filter((b) => b.owner === p.id);
+    const marching = p.stance === "follow" && hero !== undefined;
+    const bases = this.buildings.filter((b) => b.owner === p.id && (holdsLand(b.kind) || b.kind === "tower"));
     const post = marching ? hero : bases[u.id % Math.max(1, bases.length)];
     if (!post) return;
     const foe = this.nearestEnemy(u, RULES.units.soldier.sight);
@@ -355,7 +414,7 @@ export class Game {
     let best: Building | null = null;
     let bestD = Infinity;
     for (const b of this.buildings) {
-      if (b.owner !== u.owner || b.work > 0 || b.kind === "tower") continue;
+      if (b.owner !== u.owner || b.work > 0 || !holdsLand(b.kind)) continue;
       const d = dist(u.x, u.y, b.x, b.y);
       if (d < bestD) [best, bestD] = [b, d];
     }
@@ -377,16 +436,97 @@ export class Game {
       if (--p.training === 0) this.spawn(p.id, "worker", hall.x, hall.y);
     } else if (p.food >= RULES.trainFood && this.population(p.id) < this.popCap(p.id)) {
       p.food -= RULES.trainFood;
-      p.training = RULES.trainTicks;
+      p.training = trainTicks(p);
     }
     if (this.tick % RULES.roleEvery === 0) this.balanceRoles(p);
+    if (this.tick % RULES.farm.every === 0) {
+      const farms = this.count(p.id, "farm");
+      p.food += farms;
+      p.stats.gathered += farms;
+    }
+    const outposts = this.count(p.id, "outpost");
+    const m = p.mission;
+    if (missionProgress(p, this.soldiers(p.id), outposts) < m.goal) return;
+    p.food += m.food;
+    p.wood += m.wood;
+    p.stats.missions++;
+    this.events.push({ t: "mission", player: p.id, mission: m });
+    if (m.item) this.give(p, rollItem(this.rng, this.nestLevel, m.number > 8 ? 2 : 1));
+    this.earn(p, m.xp);
+    p.mission = nextMission(p, m.number + 1, outposts);
   }
 
-  /** One person at a time changes job at home, until the policy's share of soldiers is met. */
+  // --------------------------------------------------------------- progress
+
+  private upgrade(p: Player, k: UpgradeKind): void {
+    if (cannotUpgrade(p, k, this.count(p.id, "outpost"))) return;
+    const cost = upgradeCost(p, k)!;
+    p.food -= cost.food;
+    p.wood -= cost.wood;
+    p.base[k]++;
+    p.stats.upgrades++;
+    if (k === "hall") {
+      const hall = this.buildings.find((b) => b.owner === p.id && b.kind === "hall");
+      if (hall) {
+        hall.maxHp += RULES.upgrades.hall.hp;
+        hall.hp += RULES.upgrades.hall.hp;
+      }
+    }
+    this.refreshHealth(p);
+    this.earn(p, 0); // a better hall may release levels
+    this.events.push({ t: "upgraded", player: p.id, kind: k, level: p.base[k] });
+  }
+
+  private earn(p: Player, xp: number): void {
+    p.xp += xp; // kept even while the hall holds the hero back
+    while (p.level < levelCap(p) && p.xp >= xpForNext(p.level)) {
+      p.xp -= xpForNext(p.level);
+      p.level++;
+      p.waitingLevels++;
+      if (!p.offer.length) p.offer = drawPerks(p, this.rng);
+      const hero = this.hero(p);
+      this.refreshHealth(p);
+      if (hero) hero.hp = hero.maxHp; // a level heals: good news in the middle of a fight
+      this.events.push({ t: "level", player: p.id, level: p.level, x: hero?.x ?? 0, y: hero?.y ?? 0 });
+    }
+  }
+
+  /** Wear it if it is better than what is worn; otherwise it becomes wood. */
+  private give(p: Player, item: Item): void {
+    const kept = item.tier > (p.gear[item.slot]?.tier ?? 0);
+    if (kept) p.gear[item.slot] = item;
+    else p.wood += RULES.loot.salvage * item.tier;
+    this.refreshHealth(p);
+    this.events.push({ t: "item", player: p.id, item, kept });
+  }
+
+  /** Apply new maximum health to everyone, keeping the share each has left. */
+  private refreshHealth(p: Player): void {
+    for (const u of this.units) {
+      if (u.owner !== p.id) continue;
+      const max = peopleMaxHp(p, u.kind);
+      u.hp = (u.hp / u.maxHp) * max;
+      u.maxHp = max;
+    }
+  }
+
+  /** What a kill is worth to the side that made it. */
+  private reward(p: Player, u: Unit): void {
+    p.stats.kills++;
+    if (u.kind !== "antWorker" && u.kind !== "antSoldier") return;
+    this.events.push({ t: "xp", player: p.id, n: RULES.xp[u.kind], x: u.x, y: u.y });
+    this.earn(p, RULES.xp[u.kind]);
+    if (this.rng.next() < RULES.loot.chance[u.kind]) {
+      const item = rollItem(this.rng, this.nestLevel);
+      this.loot.push({ ...item, id: this.nextId++, x: u.x, y: u.y, until: this.tick + RULES.loot.lasts });
+    }
+  }
+
+  /** One person at a time changes job at home, until there are as many soldiers as asked for. */
   private balanceRoles(p: Player): void {
     const own = this.units.filter((u) => u.owner === p.id && u.kind !== "hero");
     const soldiers = own.filter((u) => u.kind === "soldier").length;
-    const want = Math.round(own.length * POLICIES[p.policy].soldiers);
+    const want = Math.min(p.soldiersWanted, Math.max(0, own.length - 2)); // somebody has to work
     const atHome = (u: Unit): boolean => {
       const home = this.nearestDropoff(u);
       return home !== null && dist(u.x, u.y, home.x, home.y) < 4;
@@ -396,16 +536,18 @@ export class Game {
       if (!w) return;
       p.wood -= RULES.equipWood;
       this.retrain(w, "soldier");
-    } else if (soldiers > want + 1) {
+    } else if (soldiers > want) {
       const s = own.find((u) => u.kind === "soldier" && atHome(u));
-      if (s) this.retrain(s, "worker");
+      if (!s) return;
+      p.wood += RULES.equipWood; // the gear goes back, so changing your mind costs nothing
+      this.retrain(s, "worker");
     }
   }
 
   private retrain(u: Unit, kind: UnitKind): void {
     const share = u.hp / u.maxHp;
     u.kind = kind;
-    u.maxHp = RULES.units[kind].hp;
+    u.maxHp = peopleMaxHp(this.player(u.owner), kind);
     u.hp = u.maxHp * share;
     u.node = -1;
     u.timer = 0;
@@ -454,7 +596,7 @@ export class Game {
     }
     if (food) {
       if (foodD > 1.2) return this.walk(u, food.x, food.y);
-      return this.gather(u, food, RULES.antCarry);
+      return this.gather(u, food, RULES.antCarry, RULES.gatherTicks);
     }
     if (u.ignoreTrail === 0 && this.climb(u, this.trail, RULES.trail.threshold, true)) return;
     this.wander(u);
@@ -538,6 +680,11 @@ export class Game {
     const ants = this.units.filter((u) => u.owner === ANTS && u.kind !== "queen");
     const soldiers = ants.filter((u) => u.kind === "antSoldier");
     const ratio = Math.min(q.maxSoldierRatio, q.baseSoldierRatio + q.soldierPerThreat * this.threat);
+    const level = Math.min(RULES.nest.maxLevel, 1 + Math.floor(this.tick / RULES.nest.levelEvery));
+    if (level > this.nestLevel) {
+      this.nestLevel = level;
+      this.events.push({ t: "nest", level });
+    }
     if (this.hatching > 0) this.hatching--;
     else if (ants.length < RULES.antMax) {
       const kind = soldiers.length < ants.length * ratio ? "antSoldier" : "antWorker";
@@ -633,7 +780,17 @@ export class Game {
   private attack(u: Unit, foe: Unit, reach: number): void {
     if (u.cooldown > 0 || dist(u.x, u.y, foe.x, foe.y) > reach) return;
     u.cooldown = RULES.units[u.kind].cooldown;
-    this.hurt(foe, RULES.units[u.kind].damage, u.owner);
+    this.hurt(foe, this.damageOf(u), u.owner);
+  }
+
+  private damageOf(u: Unit): number {
+    if (u.kind === "hero") return heroDamage(this.player(u.owner));
+    if (u.owner !== ANTS) return peopleDamage(this.player(u.owner), u.kind);
+    return RULES.units[u.kind].damage * (u.kind === "antSoldier" ? this.nestStrength() : 1);
+  }
+
+  private nestStrength(): number {
+    return 1 + RULES.nest.effect * (this.nestLevel - 1);
   }
 
   private hurt(u: Unit, damage: number, by: number): void {
@@ -641,7 +798,7 @@ export class Game {
     u.hp -= damage;
     this.events.push({ t: "hit", x: u.x, y: u.y });
     if (u.hp > 0) return;
-    if (by !== ANTS) this.player(by).stats.kills++;
+    if (by !== ANTS) this.reward(this.player(by), u);
     if (u.owner !== ANTS) this.player(u.owner).stats.lost++;
   }
 
@@ -649,7 +806,7 @@ export class Game {
     if (dist(u.x, u.y, b.x, b.y) > 1.7) return this.walk(u, b.x, b.y);
     if (u.cooldown > 0) return;
     u.cooldown = RULES.units[u.kind].cooldown;
-    b.hp -= RULES.units[u.kind].damage;
+    b.hp -= this.damageOf(u);
     this.events.push({ t: "hit", x: b.x, y: b.y });
   }
 
@@ -673,6 +830,7 @@ export class Game {
   }
 
   private bury(): void {
+    if (this.loot.some((l) => l.until <= this.tick)) this.loot = this.loot.filter((l) => l.until > this.tick);
     for (const u of this.units) {
       if (u.hp > 0 || u.kind !== "hero") continue;
       this.player(u.owner).respawn = RULES.respawnTicks;
@@ -740,7 +898,9 @@ export class Game {
 
   private spawn(owner: number, kind: UnitKind, x: number, y: number): Unit {
     const id = this.nextId++;
-    const hp = RULES.units[kind].hp;
+    const hp = owner !== ANTS
+      ? peopleMaxHp(this.player(owner), kind)
+      : RULES.units[kind].hp * (kind === "antSoldier" ? this.nestStrength() : 1);
     const h = HEADINGS[id % 8]!;
     const r = kind === "queen" || kind === "hero" ? 0 : 1.2;
     const u: Unit = {
@@ -763,7 +923,7 @@ export class Game {
   hash(): string {
     const text = JSON.stringify([
       this.tick, this.rng.state, this.units, this.buildings, this.players, this.antFood, this.threat,
-      this.mood, this.raidTarget, this.lastRaid, this.hatching, this.map.nodes.map((n) => n.amount),
+      this.loot, this.nestLevel, this.mood, this.raidTarget, this.lastRaid, this.hatching, this.map.nodes.map((n) => n.amount),
       this.alarm.reduce((s, v) => s + v, 0), this.trail.reduce((s, v) => s + v, 0),
     ]);
     let h = 0x811c9dc5;

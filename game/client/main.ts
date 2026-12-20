@@ -1,17 +1,26 @@
 /** The browser side: shows snapshots and sends commands. It decides nothing about the match. */
 import type { Command } from "../sim/command.ts";
-import { POLICIES, RULES, TICKS_PER_SECOND, type Policy } from "../sim/config.ts";
-import type { GameEvent } from "../sim/types.ts";
+import { RULES, TICKS_PER_SECOND } from "../sim/config.ts";
+import { UPGRADES, upgradeCost } from "../sim/progress.ts";
+import { BUILDABLE, type Focus, type GameEvent, type Player, type Slot, type Stance } from "../sim/types.ts";
 import type { Snapshot, Welcome } from "../sim/view.ts";
 import { Renderer } from "./render.ts";
+import {
+  BUILD_INFO, BUILDING, itemEffect, itemName, missionText, PERK, SLOT_NAME, UPGRADE_INFO, WHY_SITE, whyUpgrade,
+} from "./text.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+const all = (selector: string): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>(selector)];
 const renderer = new Renderer($<HTMLCanvasElement>("world"), $<HTMLCanvasElement>("map"));
 
 let socket: WebSocket | null = null;
 let welcome: Welcome | null = null;
+let snap: Snapshot | null = null;
 let paused = true;
 let retries = 0;
+/** The number of soldiers asked for, shown at once and not only when the server answers. */
+let wanted = 0;
+let wantedUntil = 0;
 
 // ---------------------------------------------------------------- connection
 
@@ -27,6 +36,7 @@ function connect(query: string): void {
       renderer.begin(m);
       setPaused(paused);
     } else {
+      snap = m;
       renderer.push(m);
       m.events.forEach(announce);
       updatePanel(m);
@@ -34,9 +44,9 @@ function connect(query: string): void {
   };
   ws.onclose = (e) => {
     if (socket !== ws) return;
-    if (e.code === 4000) return toast("เกมนี้ถูกเปิดในแท็บอื่นแล้ว", true);
-    if (e.code === 4001) return toast("เซิร์ฟเวอร์เต็ม ลองใหม่ภายหลัง", true);
-    if (retries++ === 0) toast("การเชื่อมต่อหลุด กำลังต่อใหม่", true);
+    if (e.code === 4000) return toast("เกมนี้ถูกเปิดในแท็บอื่นแล้ว", "bad");
+    if (e.code === 4001) return toast("เซิร์ฟเวอร์เต็ม ลองใหม่ภายหลัง", "bad");
+    if (retries++ === 0) toast("การเชื่อมต่อหลุด กำลังต่อใหม่", "bad");
     setTimeout(() => connect(resume()), Math.min(5000, 500 * retries));
   };
 }
@@ -65,9 +75,18 @@ const KEYS: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
-const POLICY_KEYS: Record<string, Policy> = {
-  Digit1: "gather", Digit2: "expand", Digit3: "defend", Digit4: "march",
+const ACTIONS: Record<string, () => void> = {
+  Space: () => send({ t: "strike" }),
+  KeyB: toggleBase,
+  KeyP: () => setPaused(!paused),
+  KeyQ: () => send({ t: "stance", s: snap?.stance === "follow" ? "guard" : "follow" }),
+  Minus: () => changeSoldiers(-1),
+  Equal: () => changeSoldiers(1),
+  Digit1: () => send({ t: "perk", i: 0 }),
+  Digit2: () => send({ t: "perk", i: 1 }),
+  Digit3: () => send({ t: "perk", i: 2 }),
 };
+for (const k of BUILDABLE) ACTIONS[`Key${BUILD_INFO[k].key}`] = () => send({ t: "build", k });
 
 /** Send the walking direction, only when it changed. */
 function steer(): void {
@@ -95,13 +114,9 @@ const inDialog = (): boolean => $<HTMLDialogElement>("intro").open || $<HTMLDial
 addEventListener("keydown", (e) => {
   if (inDialog() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (KEYS[e.code]) held.add(e.code);
-  else if (e.repeat) return;
-  else if (POLICY_KEYS[e.code]) send({ t: "policy", p: POLICY_KEYS[e.code]! });
-  else if (e.code === "Space") send({ t: "strike" });
-  else if (e.code === "KeyE") send({ t: "build", k: "outpost" });
-  else if (e.code === "KeyT") send({ t: "build", k: "tower" });
-  else if (e.code === "KeyP") setPaused(!paused);
-  else return;
+  else if (ACTIONS[e.code]) {
+    if (!e.repeat) ACTIONS[e.code]!();
+  } else return;
   e.preventDefault();
   steer();
 });
@@ -136,13 +151,27 @@ function onClick(el: HTMLElement, act: () => void): void {
     el.blur();
   });
 }
-const policyButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-policy]")];
-for (const b of policyButtons) onClick(b, () => send({ t: "policy", p: b.dataset.policy as Policy }));
-for (const k of ["outpost", "tower"] as const) {
-  onClick($(k), () => send({ t: "build", k }));
-}
+for (const b of all("[data-stance]")) onClick(b, () => send({ t: "stance", s: b.dataset.stance as Stance }));
+for (const b of all("[data-focus]")) onClick(b, () => send({ t: "focus", f: b.dataset.focus as Focus }));
+onClick($("less"), () => changeSoldiers(-1));
+onClick($("more"), () => changeSoldiers(1));
 onClick($("strike"), () => send({ t: "strike" }));
+onClick($("base"), toggleBase);
 onClick($("pause"), () => setPaused(!paused));
+onClick($("skip"), () => send({ t: "skip" }));
+
+function changeSoldiers(by: number): void {
+  wanted = Math.max(0, Math.min(RULES.popMax, wanted + by));
+  wantedUntil = performance.now() + 600;
+  send({ t: "soldiers", n: wanted });
+  $("count").textContent = String(wanted);
+}
+
+function toggleBase(): void {
+  const panel = $("basePanel");
+  panel.hidden = !panel.hidden;
+  $("base").setAttribute("aria-expanded", String(!panel.hidden));
+}
 
 function setPaused(on: boolean): void {
   paused = on;
@@ -151,62 +180,161 @@ function setPaused(on: boolean): void {
   renderer.paused = on;
 }
 
+/** One row of the base panel: name, cost, and a line that explains it or says what is missing. */
+function row(list: string, act: () => void): (name: string, cost: string, line: string, ok: boolean) => void {
+  const b = document.createElement("button");
+  const [n, c, l] = [document.createElement("span"), document.createElement("em"), document.createElement("small")];
+  b.append(n, c, l);
+  onClick(b, act);
+  $(list).append(b);
+  return (name, cost, line, ok) => {
+    n.textContent = name;
+    c.textContent = cost;
+    l.textContent = line;
+    b.disabled = !ok;
+  };
+}
+const upgradeRows = UPGRADES.map((k) => [k, row("upgradeList", () => send({ t: "upgrade", k }))] as const);
+const buildRows = BUILDABLE.map((k) => [k, row("buildList", () => send({ t: "build", k }))] as const);
+
 // --------------------------------------------------------------------- panel
 
 const clock = (ticks: number): string => {
   const s = Math.ceil(ticks / TICKS_PER_SECOND);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+const set = (id: string, text: string | number): void => {
+  const el = $(id);
+  if (el.textContent !== String(text)) el.textContent = String(text);
+};
 
 function updatePanel(s: Snapshot): void {
-  $("food").textContent = String(Math.floor(s.food));
-  $("wood").textContent = String(Math.floor(s.wood));
-  $("pop").textContent = `${s.pop}/${s.cap}`;
-  $("soldiers").textContent = String(s.soldiers);
-  $("time").textContent = clock(RULES.maxTicks - s.tick);
-  const anger = $("anger");
-  anger.dataset.level = String(s.anger);
-  anger.querySelector("b")!.textContent = ["สงบ", "ระวังตัว", "โกรธ"][s.anger]!;
-  for (const b of policyButtons) b.setAttribute("aria-pressed", String(b.dataset.policy === s.policy));
-  for (const k of ["outpost", "tower"] as const) {
-    // The button says whether the spot under the hero will do, before any wood is spent.
-    const why = s.site[k];
-    $<HTMLButtonElement>(k).disabled = s.respawn > 0 || why !== null || s.wood < RULES.buildings[k].wood;
-    $(k).querySelector("small")!.textContent =
-      why === null ? `${k === "outpost" ? "E" : "T"} · ไม้ ${RULES.buildings[k].wood}` : SHORT[why] ?? why;
-  }
+  set("food", Math.floor(s.food));
+  set("wood", Math.floor(s.wood));
+  set("pop", `${s.pop}/${s.cap}`);
+  set("time", clock(RULES.maxTicks - s.tick));
+  set("nestLevel", s.nestLevel);
+  set("mood", ["สงบ", "ระวังตัว", "โกรธ"][s.anger]!);
+  $("anger").dataset.level = String(s.anger);
+
+  // People: what was asked for, and what is really happening.
+  if (performance.now() > wantedUntil) wanted = s.soldiersWanted;
+  set("count", wanted);
+  const why = s.wood < RULES.equipWood ? "รอไม้" : "กำลังเตรียม";
+  set("soldierText", `ทหารตอนนี้ ${s.soldiers}${s.soldiers < wanted ? ` (${why})` : ""}`);
+  const j = s.jobs;
+  const parts: [string, number][] = [["อาหาร", j.food], ["ไม้", j.wood], ["สร้าง", j.build], ["หลบมด", j.hide], ["ว่าง", j.idle]];
+  set("workerText", `คนงาน: ${parts.filter((p) => p[1]).map((p) => `${p[0]} ${p[1]}`).join(" · ") || "ไม่มี"}`);
+  for (const b of all("[data-stance]")) b.setAttribute("aria-pressed", String(b.dataset.stance === s.stance));
+  for (const b of all("[data-focus]")) b.setAttribute("aria-pressed", String(b.dataset.focus === s.focus));
   $<HTMLButtonElement>("strike").disabled = s.strike > 0 || s.respawn > 0;
   $("strike").querySelector("small")!.textContent = s.strike > 0 ? clock(s.strike) : "Space";
+
+  // Mission
+  const m = missionText(s.mission);
+  set("missionTitle", `${m.title}  (${s.mission.done}/${s.mission.goal})`);
+  set("missionHint", m.hint);
+  $("missionBar").style.width = `${(100 * s.mission.done) / s.mission.goal}%`;
+  set("reward", `รางวัล: ${rewardText(s.mission)}`);
+
+  // Hero
+  set("level", s.hero.level);
+  const life = `ชีวิต ${s.hero.hp}/${s.hero.maxHp}`;
+  const full = s.hero.capped && s.hero.xp >= s.hero.next;
+  set("xpText", full ? life : `XP ${s.hero.xp}/${s.hero.next} · ${life}`);
+  $("xpBar").style.width = `${Math.min(100, (100 * s.hero.xp) / s.hero.next)}%`;
+  set("capText", !full ? "" : s.base.hall < 3 ? "อัปเกรดศูนย์กลางก่อน จึงจะขึ้นเลเวลต่อได้" : "เลเวลสูงสุดแล้ว");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-slot]")) {
+    const slot = el.dataset.slot as Slot;
+    const item = s.gear[slot];
+    const text = item ? `${itemName(item)} ${itemEffect(item)}` : SLOT_NAME[slot];
+    if (el.textContent !== text) el.textContent = text;
+    if (item) el.dataset.tier = String(item.tier);
+    else delete el.dataset.tier;
+  }
+  showPerks(s);
+  updateBase(s);
   if (s.result && !$<HTMLDialogElement>("end").open) showEnd(s);
 }
 
-const WHY: Record<string, string> = {
-  wood: "ไม้ไม่พอ",
-  blocked: "ตรงนี้มีสิ่งกีดขวาง",
-  nest: "ใกล้รังมดเกินไป",
-  close: "ใกล้ค่ายอื่นเกินไป",
-  far: "ไกลจากเขตของคุณเกินไป",
-};
-const SHORT: Record<string, string> = {
-  blocked: "มีสิ่งกีดขวาง", nest: "ใกล้รังไป", close: "ใกล้ค่ายไป", far: "ไกลเขตไป",
-};
-const NAME = { hall: "ศูนย์บัญชาการ", outpost: "ค่าย", tower: "หอ" };
+const rewardText = (m: { food: number; wood: number; xp: number; item: boolean }): string =>
+  [m.food && `อาหาร ${m.food}`, m.wood && `ไม้ ${m.wood}`, `XP ${m.xp}`, m.item && "ของสวมใส่"].filter(Boolean).join(" · ");
+
+function updateBase(s: Snapshot): void {
+  let ready = false;
+  for (const [k, show] of upgradeRows) {
+    const why = s.upgrades[k];
+    if (why === null) ready = true;
+    const cost = upgradeCost({ base: s.base } as Player, k);
+    show(
+      `${UPGRADE_INFO[k].name} ระดับ ${s.base[k]}`,
+      cost ? `อาหาร ${cost.food} · ไม้ ${cost.wood}` : "",
+      why === null || why === "cost" ? UPGRADE_INFO[k].what : whyUpgrade(why, s.base.hall),
+      why === null,
+    );
+  }
+  for (const [k, show] of buildRows) {
+    const cost = RULES.buildings[k].wood;
+    const why = s.respawn > 0 ? "blocked" : s.site[k];
+    show(
+      `${BUILDING[k]} (${BUILD_INFO[k].key})`, `ไม้ ${cost}`,
+      why ? WHY_SITE[why] ?? why : BUILD_INFO[k].what, !why && s.wood >= cost,
+    );
+  }
+  $("base").classList.toggle("ready", ready);
+}
+
+let shownOffer = "";
+function showPerks(s: Snapshot): void {
+  const key = JSON.stringify([s.offer, s.perks]);
+  if (key === shownOffer) return;
+  shownOffer = key;
+  $("perks").hidden = s.offer.length === 0;
+  $("perks").querySelector("div")!.replaceChildren(...s.offer.map((k, i) => {
+    const b = document.createElement("button");
+    const what = document.createElement("small");
+    what.textContent = `${PERK[k].what} · ปุ่ม ${i + 1}`;
+    b.append(PERK[k].name, what);
+    onClick(b, () => send({ t: "perk", i }));
+    return b;
+  }));
+}
 
 function announce(e: GameEvent): void {
   renderer.effect(e);
-  if (e.t === "raid") toast("ทัพมดกำลังมุ่งหน้ามาที่เขตของคุณ", true);
-  else if (e.t === "heroDown") toast(`ฮีโร่ล้ม จะกลับมาใน ${RULES.respawnTicks / TICKS_PER_SECOND} วินาที`, true);
-  else if (e.t === "heroBack") toast("ฮีโร่กลับมาแล้ว");
-  else if (e.t === "built") toast(`สร้าง${NAME[e.kind]}เสร็จแล้ว`);
-  else if (e.t === "destroyed") toast(`เสีย${NAME[e.kind]}ไปหนึ่งแห่ง`, true);
-  else if (e.t === "denied") toast(`สร้างไม่ได้: ${WHY[e.why] ?? e.why}`, true);
+  switch (e.t) {
+    case "raid":
+      return toast("ทัพมดกำลังมุ่งหน้ามาที่เขตของคุณ", "bad");
+    case "nest":
+      return toast(`รังมดโตเป็นระดับ ${e.level} ทหารมดแข็งแรงขึ้น`, "bad");
+    case "heroDown":
+      return toast(`ฮีโร่ล้ม จะกลับมาใน ${RULES.respawnTicks / TICKS_PER_SECOND} วินาที`, "bad");
+    case "heroBack":
+      return toast("ฮีโร่กลับมาแล้ว");
+    case "built":
+      return toast(`สร้าง${BUILDING[e.kind]}เสร็จแล้ว`);
+    case "destroyed":
+      return toast(`เสีย${BUILDING[e.kind]}ไปหนึ่งแห่ง`, "bad");
+    case "denied":
+      return toast(`สร้างไม่ได้: ${WHY_SITE[e.why] ?? e.why}`, "bad");
+    case "mission":
+      return toast(`ภารกิจสำเร็จ ได้ ${rewardText(e.mission)}`, "good");
+    case "level":
+      return toast(`ฮีโร่ขึ้นเป็นเลเวล ${e.level}`, "good");
+    case "upgraded":
+      return toast(`${UPGRADE_INFO[e.kind].name}เป็นระดับ ${e.level} แล้ว`, "good");
+    case "item":
+      return e.kept
+        ? toast(`สวม${itemName(e.item)} (${itemEffect(e.item)})`, "good")
+        : toast(`มี${SLOT_NAME[e.item.slot]}ที่ดีเท่ากันหรือดีกว่าแล้ว แลกเป็นไม้ ${RULES.loot.salvage * e.item.tier}`);
+  }
 }
 
-function toast(text: string, bad = false): void {
+function toast(text: string, kind: "" | "bad" | "good" = ""): void {
   const box = $("toasts");
   if ((box.lastElementChild as HTMLElement | null)?.textContent === text) return;
   const el = document.createElement("div");
-  el.className = `panel${bad ? " bad" : ""}`;
+  el.className = `panel ${kind}`;
   el.textContent = text;
   box.append(el);
   while (box.children.length > 4) box.firstElementChild!.remove();
@@ -216,14 +344,14 @@ function toast(text: string, bad = false): void {
 function showEnd(s: Snapshot): void {
   const [title, text] = {
     win: ["นางพญาล้มแล้ว คุณชนะ", `ใช้เวลา ${clock(s.tick)} นาที`],
-    lose: ["ค่ายของคุณถูกทำลาย", "ลองวางหอไว้ใกล้ศูนย์บัญชาการ หรือฆ่ามดงานก่อนที่มันจะกลับไปรายงาน"],
-    time: ["หมดเวลา นางพญายังอยู่", "ลองขยายเขตให้เร็วขึ้น เพื่อให้มีกองทัพใหญ่พอก่อนที่รังจะโต"],
+    lose: ["ฐานของคุณถูกทำลาย", "ลองวางหอไว้ใกล้ศูนย์กลาง และเหลือทหารเฝ้าฐานไว้บ้าง"],
+    time: ["หมดเวลา นางพญายังอยู่", "ลองทำภารกิจและอัปเกรดให้เร็วขึ้น เพราะรังมดก็โตขึ้นเรื่อยๆ"],
   }[s.result!]!;
-  $("endTitle").textContent = title!;
-  $("endText").textContent = text!;
+  set("endTitle", title!);
+  set("endText", text!);
   const rows: [string, number][] = [
-    ["ของที่เก็บได้", s.stats.gathered], ["มดที่ล้ม", s.stats.kills],
-    ["คนที่เสียไป", s.stats.lost], ["สิ่งที่สร้าง", s.stats.built],
+    ["เลเวลฮีโร่", s.hero.level], ["ภารกิจที่สำเร็จ", s.stats.missions], ["ของที่เก็บได้", s.stats.gathered],
+    ["มดที่ล้ม", s.stats.kills], ["คนที่เสียไป", s.stats.lost], ["สิ่งที่สร้าง", s.stats.built],
   ];
   $("endStats").replaceChildren(...rows.map(([k, v]) => {
     const tr = document.createElement("tr");
@@ -238,16 +366,13 @@ function showEnd(s: Snapshot): void {
 const intro = $<HTMLDialogElement>("intro");
 onClick($("play"), () => intro.close());
 intro.addEventListener("close", () => setPaused(false));
-for (const [id, seed] of [["again", false], ["same", true]] as const) {
+for (const [id, same] of [["again", false], ["same", true]] as const) {
   onClick($(id), () => {
     $<HTMLDialogElement>("end").close();
-    newMatch(seed ? welcome?.seed : undefined);
+    newMatch(same ? welcome?.seed : undefined);
   });
 }
 $("end").addEventListener("cancel", (e) => e.preventDefault());
-for (const b of policyButtons) {
-  b.title = `ทหารราว ${Math.round(POLICIES[b.dataset.policy as Policy].soldiers * 100)}% ของประชากร`;
-}
 
 const seed = new URLSearchParams(location.search).get("seed");
 if (sessionStorage.getItem("token")) {

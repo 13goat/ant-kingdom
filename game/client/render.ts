@@ -5,6 +5,8 @@ import { buildingSight, reveal, unitSight, type BuildingRow, type Snapshot, type
 
 const N = RULES.size;
 const WORKER = 0, SOLDIER = 1, HERO = 2, ANT_SOLDIER = 4, QUEEN = 5;
+const TIER = ["#d7d2bd", "#74c0f0", "#ffcf4d"];
+const LASTS = { strike: 350, hit: 180, level: 900, text: 1100 };
 const TILE = 16; // pixels per cell of the painted ground
 
 interface Drawn {
@@ -17,7 +19,8 @@ interface Drawn {
   row: UnitRow;
 }
 interface Effect {
-  kind: "strike" | "hit";
+  kind: "strike" | "hit" | "level" | "text";
+  text?: string;
   x: number;
   y: number;
   at: number;
@@ -105,7 +108,9 @@ export class Renderer {
   }
 
   effect(e: GameEvent): void {
-    if (e.t === "strike" || e.t === "hit") this.effects.push({ kind: e.t, x: e.x, y: e.y, at: performance.now() });
+    const at = performance.now();
+    if (e.t === "strike" || e.t === "hit" || e.t === "level") this.effects.push({ kind: e.t, x: e.x, y: e.y, at });
+    else if (e.t === "xp") this.effects.push({ kind: "text", text: `+${e.n} XP`, x: e.x, y: e.y, at });
   }
 
   toWorld(px: number, py: number): { x: number; y: number } {
@@ -199,7 +204,8 @@ export class Renderer {
       ctx.fill();
     }
     if (snap.nest) this.mound(snap.nest.x, snap.nest.y);
-    for (const b of snap.buildings) this.building(b);
+    for (const b of [...snap.buildings].sort((a, c) => a[4] - c[4])) this.building(b);
+    for (const l of snap.loot) this.lootBag(l[0], l[2], l[3], l[4], now);
     for (const u of [...this.units.values()].sort((a, b) => a.y - b.y)) this.unit(u, t, now);
     this.drawEffects(now);
 
@@ -221,7 +227,7 @@ export class Renderer {
   private border(buildings: BuildingRow[]): void {
     const { ctx } = this;
     const circles = buildings
-      .filter((b) => b[1] === this.you && b[6] === 100 && b[2] !== 2)
+      .filter((b) => b[1] === this.you && b[6] === 100 && b[2] < 2)
       .map((b) => ({ x: b[3], y: b[4], r: RULES.buildings[b[2] === 0 ? "hall" : "outpost"].radius }));
     ctx.strokeStyle = "#f6dd9acc";
     ctx.lineWidth = 0.13;
@@ -285,7 +291,7 @@ export class Renderer {
 
   private building(b: BuildingRow): void {
     const { ctx } = this;
-    const [, , kind, x, y, hp, built] = b;
+    const [, , kind, x, y, hp, built, level] = b;
     ctx.globalAlpha = built < 100 ? 0.55 : 1;
     if (kind === 2) {
       this.blob("#0003", x, y + 0.25, 0.8, 0.5);
@@ -294,8 +300,35 @@ export class Renderer {
       ctx.fillStyle = "#c39a5e";
       ctx.fillRect(x - 0.65, y - 1.75, 1.3, 0.6);
       this.blob("#2c74b3", x, y - 1.95, 0.32);
+    } else if (kind === 3) {
+      this.blob("#0003", x, y + 0.5, 1.1, 0.5);
+      ctx.fillStyle = "#d9bd88";
+      ctx.fillRect(x - 0.75, y - 0.35, 1.5, 0.95);
+      ctx.fillStyle = "#a04c31";
+      ctx.beginPath();
+      ctx.moveTo(x - 1, y - 0.3);
+      ctx.lineTo(x, y - 1.15);
+      ctx.lineTo(x + 1, y - 0.3);
+      ctx.fill();
+      ctx.fillStyle = "#3a2a18";
+      ctx.fillRect(x - 0.18, y, 0.36, 0.6);
+    } else if (kind === 4) {
+      ctx.fillStyle = "#6b4d2e";
+      ctx.fillRect(x - 1.15, y - 0.8, 2.3, 1.6);
+      for (let i = 0; i < 4; i++) {
+        for (let k = 0; k < 6; k++) this.blob(k % 2 ? "#e0b94a" : "#9bb84e", x - 0.95 + k * 0.38, y - 0.6 + i * 0.4, 0.13, 0.17);
+      }
     } else {
-      const s = kind === 0 ? 1.7 : 1.1;
+      const s = kind === 0 ? 1.5 + level * 0.25 : 1.1;
+      if (kind === 0) {
+        // The hall grows with its level: a ring of stone, then walls with lamps.
+        for (let i = 0; level > 1 && i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          const [px, py] = [x + Math.cos(a) * s * 1.35, y + 0.4 + Math.sin(a) * s * 0.85];
+          this.blob("#77736a", px, py, 0.34, 0.28);
+          this.blob(level > 2 ? "#ffcf4d" : "#a5a094", px, py - 0.14, 0.2, 0.15);
+        }
+      }
       this.blob("#0003", x, y + s * 0.35, s * 1.15, s * 0.7);
       ctx.fillStyle = "#e8d6ab";
       ctx.beginPath();
@@ -322,7 +355,7 @@ export class Renderer {
     }
     ctx.globalAlpha = 1;
     if (built < 100) this.bar(x, y - 1.6, 2, built, "#f0b840");
-    else if (hp < 100) this.bar(x, y - (kind === 0 ? 2.8 : 2.2), 2.2, hp, "#7ecf6a");
+    else if (hp < 100) this.bar(x, y - (kind === 0 ? 3.2 : 2.2), 2.2, hp, "#7ecf6a");
   }
 
   private bar(x: number, y: number, w: number, value: number, color: string): void {
@@ -348,10 +381,23 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  /** Something to pick up: it glows in the colour of its tier. */
+  private lootBag(id: number, tier: number, x: number, y: number, now: number): void {
+    const color = TIER[tier - 1]!;
+    const beat = 0.5 + 0.5 * Math.sin(now / 250 + id);
+    this.ctx.globalAlpha = 0.2 + 0.25 * beat;
+    this.blob(color, x, y, 0.75 + 0.15 * beat);
+    this.ctx.globalAlpha = 1;
+    this.blob("#7a5230", x, y + 0.05, 0.3, 0.27);
+    this.blob(color, x, y - 0.2, 0.16, 0.1);
+  }
+
   private person(x: number, y: number, kind: number, angle: number, step: number): void {
     const { ctx } = this;
     const s = kind === HERO ? 1.45 : 1;
     const side = Math.cos(angle) >= 0 ? 1 : -1;
+    const worn = kind === HERO ? this.snap!.gear : null;
+    const base = this.snap!.base;
     if (kind === HERO) {
       ctx.strokeStyle = "#ffe9a8";
       ctx.lineWidth = 0.09;
@@ -362,17 +408,42 @@ export class Renderer {
     this.blob("#0004", x, y + 0.36 * s, 0.32 * s, 0.15 * s);
     this.blob("#3d3126", x - 0.1 * s, y + (0.26 + step * 0.07) * s, 0.09 * s, 0.14 * s);
     this.blob("#3d3126", x + 0.1 * s, y + (0.26 - step * 0.07) * s, 0.09 * s, 0.14 * s);
+    if (worn?.cloak) {
+      const cloth = [["#7c9a4d", "#8aa65a", "#a3a04a", "#6f8f55"], ["#3f7fc0", "#5a6fc8", "#3f9db0", "#7a62bd"], ["#ffcf4d", "#ff9f5a", "#e7e06a", "#f2a6d0"]][worn.cloak.tier - 1]!;
+      this.blob(cloth[worn.cloak.look]!, x - side * 0.16 * s, y + 0.05 * s, 0.3 * s, 0.38 * s);
+    }
     this.blob(kind === WORKER ? "#e7d9b4" : kind === SOLDIER ? "#2c74b3" : "#f0b840", x, y, 0.24 * s, 0.29 * s);
     this.blob("#e9b88d", x, y - 0.34 * s, 0.17 * s);
-    this.blob(kind === WORKER ? "#8a5a33" : kind === SOLDIER ? "#c9d3da" : "#b3392c", x, y - 0.42 * s, 0.19 * s, 0.12 * s);
+    const helmet = ["#c9d3da", "#8fb7d8", "#74c0f0", "#ffcf4d"][base.armor]!;
+    this.blob(kind === WORKER ? "#8a5a33" : kind === SOLDIER ? helmet : "#b3392c", x, y - 0.42 * s, 0.19 * s, 0.12 * s);
+    if (worn?.head) this.hat(x, y - 0.46 * s, s, worn.head.tier, worn.head.look);
     if (kind === WORKER) return;
-    ctx.strokeStyle = "#e8eef2";
-    ctx.lineWidth = 0.07 * s;
+    const blade = worn?.weapon?.tier ?? 0;
+    ctx.strokeStyle = kind === SOLDIER ? ["#e8eef2", "#cfe4f5", "#74c0f0", "#ffcf4d"][base.weapons]! : ["#e8eef2", ...TIER][blade]!;
+    ctx.lineWidth = (0.07 + (kind === HERO ? blade * 0.02 : 0)) * s;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(x + side * 0.22 * s, y + 0.12 * s);
-    ctx.lineTo(x + side * 0.5 * s, y - 0.5 * s);
+    ctx.lineTo(x + side * (0.5 + blade * 0.06) * s, y - (0.5 + blade * 0.1) * s);
     ctx.stroke();
+  }
+
+  private hat(x: number, y: number, s: number, tier: number, look: number): void {
+    const { ctx } = this;
+    if (tier === 1) {
+      this.blob(["#6da544", "#93b84a", "#4f8a4a", "#b59a45"][look]!, x, y, 0.27 * s, 0.1 * s);
+      this.blob("#3f6d2c", x, y - 0.07 * s, 0.12 * s, 0.09 * s);
+    } else if (tier === 2) {
+      this.blob("#9fb4c4", x, y, 0.22 * s, 0.16 * s);
+      this.blob(["#d9534a", "#4d90d9", "#f0b840", "#8fce74"][look]!, x, y - 0.2 * s, 0.07 * s, 0.14 * s);
+    } else {
+      ctx.fillStyle = ["#ffcf4d", "#ffe08a", "#ffb347", "#f7d774"][look]!;
+      ctx.beginPath();
+      ctx.moveTo(x - 0.22 * s, y + 0.08 * s);
+      for (let i = 0; i <= 4; i++) ctx.lineTo(x + (-0.24 + i * 0.12) * s, y - (i % 2 ? 0.08 : 0.28) * s);
+      ctx.lineTo(x + 0.22 * s, y + 0.08 * s);
+      ctx.fill();
+    }
   }
 
   private ant(x: number, y: number, kind: number, angle: number, step: number): void {
@@ -416,13 +487,35 @@ export class Renderer {
 
   private drawEffects(now: number): void {
     const { ctx } = this;
-    this.effects = this.effects.filter((e) => now - e.at < (e.kind === "strike" ? 350 : 180)).slice(-150);
+    this.effects = this.effects.filter((e) => now - e.at < LASTS[e.kind]).slice(-150);
     for (const e of this.effects) {
-      const k = (now - e.at) / (e.kind === "strike" ? 350 : 180);
+      const k = (now - e.at) / LASTS[e.kind];
+      if (e.kind === "text") {
+        ctx.globalAlpha = 1 - k * k;
+        ctx.font = '600 0.62px "Leelawadee UI", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.lineWidth = 0.14;
+        ctx.strokeStyle = "#1a1408";
+        ctx.strokeText(e.text!, e.x, e.y - 0.6 - k * 1.3);
+        ctx.fillStyle = "#ffdf80";
+        ctx.fillText(e.text!, e.x, e.y - 0.6 - k * 1.3);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      if (e.kind === "level") {
+        ctx.strokeStyle = `rgba(255, 207, 77, ${1 - k})`;
+        ctx.lineWidth = 0.3 * (1 - k) + 0.03;
+        for (const r of [1, 1.7]) {
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y + 0.3 - k * 1.4, r * (0.5 + k), r * (0.25 + k * 0.5), 0, 0, 7);
+          ctx.stroke();
+        }
+        continue;
+      }
       ctx.strokeStyle = e.kind === "strike" ? `rgba(255, 236, 170, ${1 - k})` : `rgba(255, 255, 255, ${0.9 - k * 0.9})`;
       ctx.lineWidth = e.kind === "strike" ? 0.35 * (1 - k) + 0.05 : 0.08;
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.kind === "strike" ? RULES.strike.radius * Math.sqrt(k) : 0.15 + 0.3 * k, 0, 7);
+      ctx.arc(e.x, e.y, e.kind === "strike" ? this.snap!.hero.strikeRadius * Math.sqrt(k) : 0.15 + 0.3 * k, 0, 7);
       ctx.stroke();
     }
   }
@@ -443,8 +536,9 @@ export class Renderer {
     for (const n of s.nodes) if (n[4] > 0) spot(n[1] === 0 ? "#f07a92" : "#d9a871", n[2], n[3], 0.9);
     if (s.nest) spot("#20160c", s.nest.x, s.nest.y, 3);
     for (const u of s.units) if (u[1] !== this.you) spot("#ff5a36", u[3], u[4], u[2] === QUEEN ? 2 : 0.8);
-    for (const b of s.buildings) spot("#4aa3ec", b[3], b[4], b[2] === 0 ? 2.6 : b[2] === 1 ? 1.9 : 1.1);
+    for (const b of s.buildings) spot("#4aa3ec", b[3], b[4], b[2] === 0 ? 2.6 : b[2] === 1 ? 1.9 : 1);
     for (const u of s.units) if (u[1] === this.you && u[2] === SOLDIER) spot("#bfe0ff", u[3], u[4], 0.7);
+    for (const l of s.loot) spot(TIER[l[2] - 1]!, l[3], l[4], 1.3);
     if (this.hero) spot("#ffe35c", this.hero.x, this.hero.y, 1.7);
   }
 }

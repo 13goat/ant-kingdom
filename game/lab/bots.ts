@@ -2,9 +2,11 @@
  * Simple stand-ins for a player. They exist to catch a broken balance, not to prove a good one.
  * They send the same commands a person can send, but unlike a person they know the whole map.
  */
-import { RULES, type Policy } from "../sim/config.ts";
+import { RULES } from "../sim/config.ts";
 import type { Game } from "../sim/game.ts";
 import { dist, type Point } from "../sim/map.ts";
+import { cannotUpgrade } from "../sim/progress.ts";
+import type { Stance, UpgradeKind } from "../sim/types.ts";
 
 export type Bot = (g: Game, id: number) => void;
 
@@ -21,8 +23,39 @@ function go(g: Game, id: number, x: number, y: number, stop: number): boolean {
   return false;
 }
 
-function setPolicy(g: Game, id: number, p: Policy): void {
-  if (g.player(id).policy !== p) g.command(id, { t: "policy", p });
+function order(g: Game, id: number, soldiers: number, stance: Stance): void {
+  const p = g.player(id);
+  if (p.soldiersWanted !== soldiers) g.command(id, { t: "soldiers", n: soldiers });
+  if (p.stance !== stance) g.command(id, { t: "stance", s: stance });
+}
+
+/** Buy the next upgrade in a fixed order. Returns the one being saved for. */
+function develop(g: Game, id: number): UpgradeKind | null {
+  const p = g.player(id);
+  const plan: UpgradeKind[] = p.base.tools < p.base.hall
+    ? ["tools"]
+    : p.base.hall < 3 && g.count(id, "outpost") >= RULES.upgrades.hall.outposts[p.base.hall - 1]!
+      ? ["hall"]
+      : ["weapons", "armor"];
+  for (const k of plan) {
+    const why = cannotUpgrade(p, k, g.count(id, "outpost"));
+    if (why === null) g.command(id, { t: "upgrade", k });
+    else if (why === "cost") return k;
+  }
+  return null;
+}
+
+/** An open spot near the hall for a house or a farm. */
+function nearHall(g: Game, id: number, k: "house" | "farm", at: Point): Point | null {
+  for (let r = 3; r < 10; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (!g.badSite(id, k, at.x + dx, at.y + dy)) return { x: at.x + dx, y: at.y + dy };
+      }
+    }
+  }
+  return null;
 }
 
 /** Strike when it would hit a few ants, or the queen. */
@@ -55,12 +88,14 @@ function bestSite(g: Game, id: number): Point | null {
 /** Expand, defend when raided, then march on the nest once `army` soldiers stand ready. */
 export function conqueror(army: number): Bot {
   let site: Point | null = null;
+  let what: "outpost" | "house" | "farm" = "outpost";
   let attacking = false;
   let alertUntil = 0;
   /** Where the hero is heading. Steered every tick: less often, it overshoots and circles the spot. */
   let goal: { x: number; y: number; stop: number } | null = null;
   return (g, id) => {
     strike(g, id);
+    if (g.player(id).offer.length) g.command(id, { t: "perk", i: 0 });
     const there = goal ? go(g, id, goal.x, goal.y, goal.stop) : false;
     if (g.events.some((e) => e.t === "raid")) alertUntil = g.tick + 600;
     if (g.tick % 5 !== 0 && !(there && site)) return;
@@ -68,6 +103,7 @@ export function conqueror(army: number): Bot {
     const hero = g.hero(p);
     const hall = g.buildings.find((b) => b.owner === id && b.kind === "hall");
     if (!hero || !hall) return;
+    const saving = g.tick % 50 === 0 ? develop(g, id) : null;
     const soldiers = g.units.filter((u) => u.owner === id && u.kind === "soldier");
     if (attacking && soldiers.length < army * 0.3) attacking = false;
     if (attacking) {
@@ -79,7 +115,7 @@ export function conqueror(army: number): Bot {
       return;
     }
     if (g.population(id) * 0.65 >= army) {
-      setPolicy(g, id, "march");
+      order(g, id, army + 3, "follow");
       site = null;
       goal = { x: hall.x, y: hall.y, stop: 2 };
       attacking = soldiers.length >= army;
@@ -87,17 +123,23 @@ export function conqueror(army: number): Bot {
     }
     const scared = g.units.find((u) => u.owner === id && u.kind === "worker" && u.fear > 0);
     if (scared) {
-      setPolicy(g, id, "defend");
+      order(g, id, Math.ceil(g.population(id) * 0.45), "guard");
       goal = { x: scared.x, y: scared.y, stop: 1 };
       return;
     }
     const unfinished = g.buildings.some((b) => b.owner === id && b.work > 0);
     const alert = g.tick < alertUntil;
-    setPolicy(g, id, alert ? "defend" : unfinished ? "expand" : "gather");
-    if (!alert && !unfinished && p.wood >= RULES.buildings.outpost.wood) {
-      if (!site || g.badSite(id, "outpost", site.x, site.y)) site = bestSite(g, id);
+    order(g, id, Math.ceil(g.population(id) * (alert ? 0.45 : 0.15)), "guard");
+    if (!alert && !unfinished && !saving && p.wood >= RULES.buildings.outpost.wood) {
+      if (!site || g.badSite(id, what, site.x, site.y)) {
+        const outposts = g.count(id, "outpost");
+        const others = g.count(id, "house") + g.count(id, "farm");
+        what = others < outposts * 2 ? (others % 2 ? "farm" : "house") : "outpost";
+        site = what === "outpost" ? bestSite(g, id) : nearHall(g, id, what, hall);
+        if (!site && what !== "outpost") [what, site] = ["outpost", bestSite(g, id)];
+      }
       if (site && dist(hero.x, hero.y, site.x, site.y) <= 0.6) {
-        g.command(id, { t: "build", k: "outpost" });
+        g.command(id, { t: "build", k: what });
         site = null;
       }
       goal = site ? { ...site, stop: 0.6 } : null;
