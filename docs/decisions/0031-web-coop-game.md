@@ -2,6 +2,7 @@
 
 - **Status:** decided by the owner on 2026-12-20. (An earlier draft of the same day described a raid on a dungeon-like
   nest; the owner replaced it with a kingdom game before any code was written.)
+- **Changed by:** ADR 0032 (the game is now a walking fortress that runs in the browser; the Python lab stays offline).
 - **Size:** big (direction of the project, second language).
 - **Supersedes:** ADR 0030 (Phase 5) as the next phase. Phase 5 is **parked**: its ideas (rival kingdoms, castes, an RL
   queen) return inside the game, in milestone G4.

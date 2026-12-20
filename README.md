@@ -14,7 +14,7 @@ reported as they came out ([REPORT.md](docs/Project/REPORT.md), Parts I–VI).
 
 ![viewer](docs/Project/img/viewer-society.png)
 
-**New: a game.** The project is becoming a web game in which you build a kingdom next to a living ant colony.
+**New: a game.** The project is becoming a web game: you are a walking robot fortress, and the ant queen learns how to beat you.
 The first playable version is in [game/](game/README.md): `cd game`, `npm install`, `npm start`.
 
 ## Quick start

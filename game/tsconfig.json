@@ -5,5 +5,5 @@
     "strict": true, "noUnusedLocals": true, "noImplicitReturns": true,
     "noEmit": true, "allowImportingTsExtensions": true, "resolveJsonModule": true, "skipLibCheck": true
   },
-  "include": ["sim", "server", "client/*.ts", "lab", "test"]
+  "include": ["sim", "server", "client/*.ts", "lab", "test", "fort"]
 }

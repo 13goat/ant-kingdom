@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ant Kingdom: Last Fortress</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2a1a; color: #fff;
+    font: 16px/1.45 "Leelawadee UI", "Noto Sans Thai", "Thonburi", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #0009; }
+  #hud button { pointer-events: auto; }
+  #top { position: absolute; top: 14px; left: 0; right: 0; text-align: center; }
+  #time { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #tools { position: absolute; top: 16px; right: 12px; display: flex; gap: 8px; }
+  #tools button { width: 44px; height: 44px; border-radius: 12px; background: #0006; font-size: 18px; }
+  #scrap { position: absolute; left: 0; right: 0; top: 0; height: 9px; background: #0006; }
+  #scrapBar { height: 100%; background: #ffd94a; }
+  #bottom { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #call { min-width: 230px; padding: 10px 26px 12px; border-radius: 20px; background: #d63f28; box-shadow: 0 6px 0 #8d220d, 0 10px 22px #0006; font-size: 22px; font-weight: 800; line-height: 1.25; }
+  #call small { display: block; font-size: 14px; font-weight: 600; }
+  #call:active { transform: translateY(5px); box-shadow: 0 1px 0 #8d220d; }
+  #call:disabled { background: #6d655f; box-shadow: 0 6px 0 #46403b; cursor: default; transform: none; }
+  #call.calm { animation: beat .9s ease-in-out infinite; }
+  #hp { position: relative; width: min(320px, 76vw); height: 22px; border-radius: 11px; background: #0008; overflow: hidden; }
+  #hpBar { height: 100%; background: #2f9e50; transition: width .12s; }
+  #hpText { position: absolute; inset: 0; text-align: center; font-size: 13px; font-weight: 700; line-height: 22px; }
+  #fitted { min-height: 22px; font-size: 15px; padding: 0 12px; text-align: center; }
+  #banner { position: absolute; top: 100px; left: 50%; transform: translate(-50%, -14px); width: max-content; max-width: 92vw; padding: 9px 22px; border-radius: 16px; background: #14202be0; text-align: center; opacity: 0; transition: .25s; }
+  #banner.show { opacity: 1; transform: translate(-50%, 0); }
+  #banner.danger { background: #a32413e8; }
+  #bannerTitle { font-size: 20px; font-weight: 800; }
+  #bannerMore { font-size: 15px; }
+  #scene { position: absolute; top: 27%; left: 0; right: 0; text-align: center; font-size: 54px; font-weight: 800; opacity: 0; }
+  #scene.show { animation: pass 2.6s ease-out; }
+  .cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: #0b141cc4; }
+  h1 { margin: 0; font-size: clamp(34px, 8vw, 62px); line-height: 1.2; }
+  #cards h1 { font-size: 32px; }
+  .cover p { margin: 0; max-width: 34em; font-size: 18px; }
+  .big { padding: 14px 46px; border-radius: 20px; background: #23813f; box-shadow: 0 6px 0 #135226; font-size: 24px; font-weight: 800; }
+  .big:active { transform: translateY(5px); box-shadow: 0 1px 0 #135226; }
+  #endTime { font-size: 92px; font-weight: 800; line-height: 1; }
+  #record { font-size: 22px; font-weight: 700; color: #ffd94a; }
+  #choices { display: flex; gap: 16px; }
+  #choices button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 190px; padding: 20px 12px 16px; border-radius: 20px; background: #fdf7e6; color: #24313b; box-shadow: 0 7px 0 #c9b98d, 0 14px 30px #0007; animation: rise .22s ease-out backwards; }
+  #choices button:nth-child(2) { animation-delay: .05s; }
+  #choices button:nth-child(3) { animation-delay: .1s; }
+  #choices button:hover { background: #fff; transform: translateY(-5px); }
+  .icon { font-size: 52px; line-height: 1.2; }
+  .name { font-size: 21px; font-weight: 800; }
+  .what { font-size: 15px; min-height: 2.9em; }
+  .pips { color: #a53f0b; font-weight: 700; }
+  .key { position: absolute; top: 10px; left: 12px; width: 26px; height: 26px; border-radius: 8px; background: #e6dcbf; font-weight: 700; }
+  @keyframes beat { 50% { transform: scale(1.05); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
+  @keyframes pass { 0% { opacity: 0; } 25%, 65% { opacity: 1; } 100% { opacity: 0; } }
+  @media (max-width: 640px) {
+    #choices { flex-direction: column; gap: 14px; }
+    #choices button { display: grid; grid-template-columns: 62px 1fr; width: min(340px, 88vw); padding: 12px; text-align: left; column-gap: 12px; row-gap: 0; justify-items: start; }
+    .icon { grid-row: 1 / 4; font-size: 42px; align-self: center; }
+    .what { min-height: 0; }
+    .key { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #call.calm, #choices button { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="field"></canvas>
+<div id="hud" hidden>
+  <div id="scrap"><div id="scrapBar"></div></div>
+  <div id="top"><div id="time">0:00</div><div id="kills"></div></div>
+  <div id="tools"><button id="sound" aria-label="เปิดปิดเสียง">🔊</button><button id="pause" aria-label="พัก">⏸</button></div>
+  <div id="scene"></div>
+  <div id="banner" role="status"><div id="bannerTitle"></div><div id="bannerMore"></div></div>
+  <div id="bottom">
+    <div id="fitted"></div>
+    <button id="call">เรียกมด<small id="callMore"></small></button>
+    <div id="hp"><div id="hpBar"></div><div id="hpText"></div></div>
+  </div>
+</div>
+<div id="cards" class="cover" hidden><h1>เลือก 1 อย่าง</h1><div id="choices"></div></div>
+<div id="paused" class="cover" hidden><h1>พัก</h1><button id="resume" class="big">เล่นต่อ</button></div>
+<div id="start" class="cover">
+  <h1>ป้อมสุดท้าย</h1>
+  <p>คุณคือหุ่นยนต์ป้อมปราการกลางดงมด อยู่ให้นานที่สุด</p>
+  <p id="best"></p>
+  <button id="play" class="big">เริ่ม</button>
+</div>
+<div id="end" class="cover" hidden>
+  <p>คุณอยู่รอดได้</p><div id="endTime"></div><div id="record"></div>
+  <p id="endStats"></p><p id="lesson"></p>
+  <button id="again" class="big">เล่นอีกรอบ</button>
+</div>
+<script type="module" src="/fort.js"></script>
+</body>
+</html>
