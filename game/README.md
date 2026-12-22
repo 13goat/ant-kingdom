@@ -18,6 +18,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | W A S D ลูกศร หรือกดค้างบนจอ | เดิน (โจมตีเอง เก็บของเอง) |
 | Space | สกิล |
 | E | เรียกมดก่อนเวลา ได้ของ ×1.5 |
+| T หรือปุ่ม AUTO | เล่นสนามอัตโนมัติ (เฉพาะระดับที่เคยชนะเอง) |
 | A / G / S ใน battle | ATTACK / GUARD / SKILL |
 | 1 2 3 หรือคลิก | เลือกการ์ด |
 | P / M | พัก / ปิดเสียง |
@@ -34,6 +35,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | `evo/data.ts` `evo/meta.ts` | เผ่า ชิ้นส่วน ร่าง สูตร และ save |
 | `evo/draw.ts` `evo/main.ts` `evo/text.ts` | ภาพ หน้าจอ และข้อความ |
 | `evo/art.py` | สร้าง `evo/art/` จาก `docs/GameConcept` |
+| `evo/auto.ts` | ตัวเล่นอัตโนมัติของสนาม ใช้ทั้งปุ่ม AUTO และ bot |
 | `evo/bots.ts` | bot ที่ใช้ตรวจสมดุล |
 | `fort/sim.ts` | กติกาทั้งหมดและตัวเลขทุกตัว (`RULES`) · นิสัยของราชินี (`QUEEN`) ที่ lab ปรับได้ · ห้ามวาดภาพหรืออ่านนาฬิกา |
 | `fort/view.ts` `fort/sound.ts` `fort/text.ts` `fort/main.ts` | ภาพ เสียง ข้อความ และปุ่ม |

@@ -21,6 +21,12 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
    you (kept in the save); the battle ant learns your habits from counts. Both tell the player what they think.
    No neural network yet: one player gives too little data for it.
 5. **Pictures are made from the concept by `game/evo/art.py`.** The originals are never changed.
+6. **Added 2026-12-21: a map at level L drops only what a tier L+1 form needs.** Hearts for tier 3 come from queens
+   at level 2, tier 4 weapons and armour from soldiers at level 3, tier 5 hearts at level 4; below that they drop seeds.
+   The owner noticed that one map at level 1 could reach tier 3.
+7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
+   Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
+   no new level, and the queen forgets what she learned in it, since it was not the player she fought.
 
 ## Not chosen
 

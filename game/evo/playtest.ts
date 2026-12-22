@@ -278,6 +278,56 @@ async function fieldChecks(b: Browser): Promise<void> {
   await p.context().close();
 }
 
+async function autoChecks(b: Browser): Promise<void> {
+  const G = "AUTO";
+  const p = await open(b);
+  await enterQuiet(p);
+  await check(G, "ผู้เล่นใหม่ยังใช้ AUTO ไม่ได้", "ปุ่มล็อก กดแล้วบอกว่าต้องชนะเองก่อน", false, async () => {
+    await p.keyboard.press("KeyT");
+    const on = await ev<boolean>(p, "evo.save().auto");
+    const text = await p.locator("#autoText").textContent();
+    const more = await p.locator("#bannerMore").textContent();
+    const s = await shot(p, "auto-locked");
+    return [!on && !!text?.includes("🔒") && !!more?.includes("ด้วยตัวเอง"), `เปิดได้: ${yes(on)} · ปุ่ม: ${text} · บอกว่า: ${more}`, [s]];
+  });
+  await ev(p, "evo.save().beat.ember = 1; evo.save().opinions.ember.kinds.brute = 1.9; evo.show(); 0");
+  await p.click("#enter");
+  await until(p, "evo.field()");
+  await ev(p, "evo.field().nextOwn = 99; 0");
+  const queen = await ev<string>(p, "JSON.stringify(evo.field().opinion)");
+  await check(G, "ชนะระดับนั้นแล้ว AUTO เดินและเก็บของเอง", "ไม่กดอะไร หุ่นเดินไปเก็บชิ้นส่วน", true, async () => {
+    await p.click("#auto");
+    await ev(p, "(() => { const f = evo.field(); f.loot.push({ x: f.hero.x + 380, y: f.hero.y, gem: 0, kit: false, item: 'crimsonSeed', rich: false, pulled: false }); return 0; })()");
+    await until(p, "(evo.field().found.crimsonSeed || 0) >= 1");
+    const s = await shot(p, "auto-on");
+    return [await ev<boolean>(p, "evo.save().auto"), "เดินไปเก็บ Crimson Seed ได้เอง", [s]];
+  });
+  await check(G, "กดปุ่มเดินแล้วคุมเองได้ทันที", "กด A ค้าง หุ่นไปทางซ้าย", false, async () => {
+    const x0 = await ev<number>(p, "evo.field().hero.x");
+    await p.keyboard.down("KeyA");
+    await p.waitForTimeout(400);
+    await p.keyboard.up("KeyA");
+    const x1 = await ev<number>(p, "evo.field().hero.x");
+    return [x1 < x0 - 50, `ไปทางซ้าย ${Math.round(x0 - x1)} หน่วย`];
+  });
+  await check(G, "การต่อสู้ยังต้องเล่นเอง", "AUTO ไม่กดท่าแทน เทิร์นไม่เดินเอง", true, async () => {
+    await startFight(p, "soldier");
+    await p.waitForTimeout(1500);
+    const turn = await ev<number>(p, "evo.battle().turn");
+    await attackUntilOver(p);
+    return [turn === 1, `ผ่านไป 1.5 วินาที ยังอยู่เทิร์น ${turn}`];
+  });
+  await check(G, "ราชินีไม่จำนิสัยของ AUTO", "ออกจากรอบแล้วความจำของราชินีเท่าเดิม", true, async () => {
+    await until(p, "!evo.battle()");
+    await ev(p, "evo.field().opinion.kinds.runner = 1.7; 0");
+    await p.keyboard.press("KeyP");
+    await p.click("#quit");
+    const after = await ev<string>(p, "JSON.stringify(evo.save().opinions.ember)");
+    return [after === queen, after === queen ? "เท่าเดิม" : `เปลี่ยนเป็น ${after}`];
+  });
+  await p.context().close();
+}
+
 async function battleChecks(b: Browser): Promise<void> {
   const G = "Battle";
   const p = await open(b);
@@ -531,7 +581,7 @@ try {
   await Promise.all(Array.from({ length: at }, async () => {
     for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);
   }));
-  await Promise.all([fieldChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
+  await Promise.all([fieldChecks, autoChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
 
   runs.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe) || a.n - b.n);
   const results: Results = { date: new Date().toLocaleDateString("sv"), browser: `Edge ${browser.version()}`, perf, runs, checks, errors };

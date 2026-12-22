@@ -60,6 +60,18 @@ export const DROPS: Record<Tribe, { seed: Item; part2: Item; part3: Item; weapon
   tide: { seed: "oceanSeed", part2: "finRing", part3: "bladeTail", weapon: "razorPincer", part4: "tailRotor", heart3: "marineHeart", heart4: "abyssHeart" },
 };
 
+/**
+ * The lowest map level that drops each kind of part. A map at level L gives what a tier L+1 form needs,
+ * so one easy map cannot carry a form far: the road to tier 5 goes through levels 2, 3 and 4.
+ */
+const SLOT_LEVEL = { seed: 1, part2: 1, part3: 1, heart3: 2, weapon: 3, part4: 3, heart4: 4 } as const;
+export function dropLevel(item: Item): number {
+  if (item === "amberSeed") return 1;
+  let low = 9;
+  for (const t of TRIBES) for (const [slot, i] of Object.entries(DROPS[t])) if (i === item) low = Math.min(low, SLOT_LEVEL[slot as keyof typeof SLOT_LEVEL]);
+  return low;
+}
+
 // -------------------------------------------------------------------- forms
 
 export const FORM_IDS = [

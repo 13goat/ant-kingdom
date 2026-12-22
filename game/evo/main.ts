@@ -2,10 +2,11 @@
 import { mute, play as sound, wake } from "../fort/sound.ts";
 import { Rng } from "../sim/rng.ts";
 import { Battle, type Move, type Round } from "./battle.ts";
-import { DROPS, edge, FORM_IDS, FORMS, itemName, ITEMS, MAX_LEVEL, stats, tierName, TRIBE, TRIBES, type Bag, type FormId, type Item, type Tribe } from "./data.ts";
+import { DROPS, dropLevel, edge, FORM_IDS, FORMS, itemName, ITEMS, MAX_LEVEL, stats, tierName, TRIBE, TRIBES, type Bag, type FormId, type Item, type Tribe } from "./data.ts";
 import { load, Stage, TURN } from "./draw.ts";
 import { CARD_MAX, CARDS, duelSetup, Field, HZ, RULES, type Event } from "./field.ts";
-import { add, evolve, missing, newSave, queenLoot, readSave, soldierLoot } from "./meta.ts";
+import { add, evolve, mayAuto, missing, newSave, queenLoot, readSave, soldierLoot } from "./meta.ts";
+import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -56,6 +57,11 @@ let late = 0; // seconds of play not simulated yet
 let last = 0;
 let offeredAt = 0;
 let hush = 0;
+/** Autoplay was on at some moment of this run: the queen then forgets what she learned in it, as it was not you she fought. */
+let autoUsed = false;
+let queenBefore = "";
+const autoAllowed = (): boolean => !!field && mayAuto(save, tribe, danger);
+const autoOn = (): boolean => save.auto && autoAllowed();
 const keys = new Set<string>();
 let finger: { id: number; x: number; y: number; u: number; v: number } | null = null;
 
@@ -122,9 +128,11 @@ function enter(): void {
   portrait($("face"), save.active);
   $("skillText").textContent = skillName(save.active);
   field = f;
+  [autoUsed, queenBefore] = [false, JSON.stringify(f.opinion)];
   fitted();
   show("hud");
-  say("เตรียมตัว", "เดินด้วย WASD หรือแตะค้าง ตัวคุณโจมตีเอง · กด E เรียกมดก่อนเวลาได้ของ ×1.5", 6000);
+  if (autoOn()) say("AUTO", "หุ่นเดินและเก็บของเอง · แตะหรือกดปุ่มเดินเมื่อไรก็คุมเองได้ทันที · การต่อสู้ยังเป็นของคุณ", 6000);
+  else say("เตรียมตัว", "เดินด้วย WASD หรือแตะค้าง ตัวคุณโจมตีเอง · กด E เรียกมดก่อนเวลาได้ของ ×1.5", 6000);
 }
 function portrait(e: HTMLElement, id: FormId): void {
   e.style.backgroundImage = `url(/evo/bot-${id}.webp)`;
@@ -155,7 +163,30 @@ function steer(): void {
     if (Math.hypot(x, y) < 0.2) x = y = 0;
     else if (Math.hypot(x, y) < 1) [x, y] = [x / Math.hypot(x, y), y / Math.hypot(x, y)];
   }
-  field!.walk(x, y);
+  const f = field!;
+  if (x || y || !autoOn()) return f.walk(x, y); // a finger or a key always wins over the autopilot
+  autoUsed = true;
+  if (f.tick % 5 === 0) autopilot(f);
+  if (f.tick % HZ === 0 && CALLERS.ready!(f)) call();
+  if (wantsSkill(f)) skill();
+  if (f.offer.length && performance.now() - offeredAt > 1200) choose(0); // time enough to pick yourself
+}
+
+function autoButton(): void {
+  const b = $("auto");
+  const ok = autoAllowed();
+  b.classList.toggle("on", autoOn());
+  b.classList.toggle("shut", !ok);
+  $("autoText").textContent = ok ? (save.auto ? "AUTO ON" : "AUTO") : "🔒 AUTO";
+  $("autoMore").textContent = ok ? "[T]" : `ชนะ LV ${danger} เองก่อน`;
+}
+function toggleAuto(): void {
+  if (!field || battle) return;
+  if (!autoAllowed()) return say("AUTO ยังล็อกอยู่", `ชนะ ${TRIBE[tribe].name} ระดับ ${danger} ด้วยตัวเองหนึ่งครั้ง แล้วระดับนี้จะเล่นอัตโนมัติได้`);
+  save.auto = !save.auto;
+  keep();
+  autoButton();
+  say(save.auto ? "AUTO ON" : "AUTO OFF", save.auto ? "หุ่นเดิน เก็บของ เรียกมดเอง · การต่อสู้กับทหารและราชินียังเป็นของคุณ" : "กลับมาคุมเองแล้ว");
 }
 
 function hear(): void {
@@ -244,6 +275,7 @@ function hud(f: Field): void {
   const wait = Math.max(0, (f.nextSkill - f.time) / f.stats.skill);
   $("cool").style.background = wait ? `conic-gradient(#0b1419c0 ${wait * 360}deg, transparent 0)` : "none";
   $<HTMLButtonElement>("skill").disabled = wait > 0;
+  autoButton();
 }
 
 /** A title over the standing game, then something happens. */
@@ -340,7 +372,7 @@ function endBattle(): void {
   const f = field!;
   const won = battle!.result === "win";
   keep(); // the ants remember, win or lose
-  const loot = !won ? [] : queen ? queenLoot(tribe, danger, rng) : [soldierLoot(tribe, rng)];
+  const loot = !won ? [] : queen ? queenLoot(tribe, danger, rng) : [soldierLoot(tribe, danger, rng)];
   f.afterDuel(won, battle!.you.hp);
   const back = (): void => {
     battle = null;
@@ -363,7 +395,9 @@ function finish(): void {
   const won = f.result === "win";
   save.runs++;
   let opened = false;
-  if (won && danger === save.open[tribe] && danger < MAX_LEVEL) {
+  if (autoUsed) Object.assign(f.opinion, JSON.parse(queenBefore)); // she learned nothing about you from the autopilot
+  else if (won) save.beat[tribe] = Math.max(save.beat[tribe], danger);
+  if (won && !autoUsed && danger === save.open[tribe] && danger < MAX_LEVEL) {
     save.open[tribe]++;
     opened = true;
   }
@@ -485,7 +519,8 @@ function about(id: FormId): void {
       const have = save.bag[item] ?? 0;
       const need = make("div", `need${have < n ? " no" : ""}`);
       const where = TRIBES.filter((t) => (Object.values(DROPS[t]) as Item[]).includes(item) || (item === "amberSeed" && (t === "ember" || t === "gale")));
-      need.append(icon(item), make("span", "", `${itemName(item)} · ${where.map((t) => TRIBE[t].name).join("/")}`), make("b", "", `${have}/${n}`));
+      const lv = dropLevel(item);
+      need.append(icon(item), make("span", "", `${itemName(item)} · ${where.map((t) => TRIBE[t].name).join("/")}${lv > 1 ? ` LV ${lv}+` : ""}`), make("b", "", `${have}/${n}`));
       card.append(need);
     }
     if (!why) {
@@ -555,6 +590,7 @@ addEventListener("keydown", (e) => {
   } else if (field) {
     if (e.code === "Space") skill();
     else if (e.code === "KeyE") call();
+    else if (e.code === "KeyT") toggleAuto();
     else if (/^(Digit|Numpad)[123]$/.test(e.code)) choose(Number(e.code.slice(-1)) - 1);
   }
 });
@@ -610,11 +646,13 @@ function toggleSound(): void {
   mute(quiet);
 }
 $("call").onclick = call;
+$("auto").onclick = toggleAuto;
 $("skill").onclick = skill;
 $("pause").onclick = () => pause(true);
 $("resume").onclick = () => pause(false);
 $("quit").onclick = () => {
   pause(false);
+  if (field && autoUsed) Object.assign(field.opinion, JSON.parse(queenBefore));
   keep();
   [held, round, told] = [0, null, false];
   $("vs").hidden = $("cards").hidden = true;

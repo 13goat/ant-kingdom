@@ -1,6 +1,6 @@
 /** What stays between runs: parts, forms, how far each map is, and what the ants remember about the player. */
 import { emptyMemory, type Memory } from "./battle.ts";
-import { DROPS, FORM_IDS, FORMS, ITEMS, MAX_LEVEL, TRIBES, type Bag, type FormId, type Item, type Recipe, type Tribe } from "./data.ts";
+import { DROPS, dropLevel, FORM_IDS, FORMS, ITEMS, MAX_LEVEL, TRIBES, type Bag, type FormId, type Item, type Recipe, type Tribe } from "./data.ts";
 import { newOpinion, type Opinion } from "./field.ts";
 import type { Rng } from "../sim/rng.ts";
 
@@ -10,6 +10,8 @@ export interface Save {
   forms: FormId[];
   active: FormId;
   open: Record<Tribe, number>; // highest level that may be chosen
+  beat: Record<Tribe, number>; // highest level the player has won by their own hand: autoplay may farm up to it
+  auto: boolean; // the player left autoplay on
   opinions: Record<Tribe, Opinion>; // each queen remembers for herself
   memory: Memory; // the soldiers share what they learned in battles
   runs: number;
@@ -18,7 +20,7 @@ export interface Save {
 const perTribe = <T>(make: () => T): Record<Tribe, T> => Object.fromEntries(TRIBES.map((t) => [t, make()])) as Record<Tribe, T>;
 
 export const newSave = (): Save => ({
-  version: 1, bag: {}, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0,
+  version: 1, bag: {}, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), beat: perTribe(() => 0), auto: false, opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0,
 });
 
 /** A save read back from the browser. Anything that does not look right is dropped, not trusted. */
@@ -40,6 +42,7 @@ export function readSave(text: string | null): Save {
   if (Array.isArray(raw.forms)) s.forms = FORM_IDS.filter((f) => f === "sprout" || raw.forms!.includes(f));
   if (raw.active && s.forms.includes(raw.active)) s.active = raw.active;
   s.runs = whole(raw.runs, 0, 1e9, 0);
+  s.auto = raw.auto === true;
   const copyNumbers = (to: Record<string, unknown>, from: unknown): void => {
     if (typeof from !== "object" || from === null) return;
     for (const [k, v] of Object.entries(to)) {
@@ -50,6 +53,7 @@ export function readSave(text: string | null): Save {
   };
   for (const t of TRIBES) {
     s.open[t] = whole(raw.open?.[t], 1, MAX_LEVEL, 1);
+    s.beat[t] = whole(raw.beat?.[t], 0, MAX_LEVEL, s.open[t] - 1); // older saves: every opened level was beaten
     copyNumbers(s.opinions[t] as unknown as Record<string, unknown>, raw.opinions?.[t]);
   }
   copyNumbers(s.memory as unknown as Record<string, unknown>, raw.memory);
@@ -76,13 +80,18 @@ export function evolve(s: Save, to: FormId, recipe: number): boolean {
   return true;
 }
 
-/** The soldier guards its tribe's weapon and armour. */
-export function soldierLoot(t: Tribe, rng: Rng): Item {
+/** The soldier guards its tribe's weapon and armour, from level 3. Before that it carries seeds. */
+export function soldierLoot(t: Tribe, level: number, rng: Rng): Item {
+  if (level < dropLevel(DROPS[t].weapon)) return DROPS[t].seed;
   return rng.next() < 0.55 ? DROPS[t].weapon : DROPS[t].part4;
 }
-/** The queen always leaves a heart, and sometimes the rare one. */
+/** The queen leaves a heart from level 2, and sometimes the rare one from level 4. At level 1, seeds. */
 export function queenLoot(t: Tribe, level: number, rng: Rng): Item[] {
+  if (level < dropLevel(DROPS[t].heart3)) return [DROPS[t].seed, DROPS[t].seed];
   const loot: Item[] = [DROPS[t].heart3];
-  if (rng.next() < 0.15 + 0.12 * level) loot.push(DROPS[t].heart4);
+  if (level >= dropLevel(DROPS[t].heart4) && rng.next() < 0.15 + 0.12 * level) loot.push(DROPS[t].heart4);
   return loot;
 }
+
+/** Autoplay is earned map by map, level by level: only where the player has already won themself. */
+export const mayAuto = (s: Save, t: Tribe, level: number): boolean => level <= s.beat[t];

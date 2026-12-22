@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Battle, emptyMemory, MOVES, PAY, type Memory } from "../evo/battle.ts";
 import { duel, run } from "../evo/bots.ts";
-import { DROPS, edge, FORM_IDS, FORMS, ITEMS, stats, TRIBES, type Item } from "../evo/data.ts";
+import { DROPS, dropLevel, edge, FORM_IDS, FORMS, ITEMS, stats, TRIBES, type Item } from "../evo/data.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
-import { evolve, missing, newSave, readSave } from "../evo/meta.ts";
+import { evolve, mayAuto, missing, newSave, queenLoot, readSave, soldierLoot } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
 
 const seconds = (f: Field, s: number): void => {
@@ -260,4 +260,44 @@ test("a save survives a round trip, and a broken one does no harm", () => {
   for (const bad of [null, "", "{", "[]", "5", '{"version":2}']) assert.deepEqual(readSave(bad), newSave());
   const odd = readSave(JSON.stringify({ version: 1, bag: { oceanSeed: -4, gold: 9 }, forms: ["dragon"], active: "bastion", open: { tide: 99 }, memory: { attack: 3 }, opinions: { tide: { kinds: { brute: "x" } } } }));
   assert.deepEqual(odd, newSave());
+});
+
+test("a map at level L drops only what a tier L+1 form needs: one easy map does not reach tier 3", () => {
+  const rng = new Rng(3);
+  for (const t of TRIBES) {
+    const d = DROPS[t];
+    for (let i = 0; i < 50; i++) {
+      assert.deepEqual(queenLoot(t, 1, rng), [d.seed, d.seed]);
+      assert.equal(soldierLoot(t, 2, rng), d.seed);
+      assert.ok(queenLoot(t, 3, rng).every((x) => x === d.heart3));
+      assert.ok([d.weapon, d.part4].includes(soldierLoot(t, 3, rng)));
+    }
+    assert.ok(Array.from({ length: 50 }, () => queenLoot(t, 4, rng)).some((l) => l.includes(d.heart4)));
+  }
+  for (const f of FORM_IDS) {
+    for (const r of FORMS[f].recipes) {
+      if (r.cross) continue;
+      for (const i of Object.keys(r.needs) as Item[]) assert.ok(dropLevel(i) <= FORMS[f].tier - 1, `${f} needs ${i}`);
+    }
+  }
+  for (const f of ["blazefang", "jetgriff", "mortoad", "mammothrax", "torpent"] as const) {
+    assert.ok(Object.keys(FORMS[f].recipes[0]!.needs).some((i) => dropLevel(i as Item) === 2), `${f} needs a level 2 part`);
+  }
+});
+
+test("autoplay opens only where the player has won by hand, and old saves keep what they earned", () => {
+  const s = newSave();
+  assert.equal(mayAuto(s, "ember", 1), false);
+  s.beat.ember = 2;
+  assert.ok(mayAuto(s, "ember", 1) && mayAuto(s, "ember", 2));
+  assert.equal(mayAuto(s, "ember", 3), false);
+  assert.equal(mayAuto(s, "gale", 1), false);
+  const old = JSON.parse(JSON.stringify(newSave()));
+  delete old.beat;
+  delete old.auto;
+  old.open.venom = 3;
+  const back = readSave(JSON.stringify(old));
+  assert.equal(back.beat.venom, 2);
+  assert.equal(back.beat.ember, 0);
+  assert.equal(back.auto, false);
 });
