@@ -1,0 +1,46 @@
+{
+  "frameSize": [
+    256,
+    256
+  ],
+  "pivot": "bottom center",
+  "indices": "zero-based left to right",
+  "frameDurationMs": 200,
+  "attack": [
+    0,
+    1,
+    0
+  ],
+  "damaged": [
+    2,
+    3,
+    0
+  ],
+  "die": [
+    4,
+    5
+  ],
+  "holdLastOnDeath": true,
+  "sheets": [
+    "Abysscoil.png",
+    "Bastion.png",
+    "Blazefang.png",
+    "Caldera.png",
+    "Clawkit.png",
+    "Finbit.png",
+    "Ironhump.png",
+    "Jawfort.png",
+    "Jetgriff.png",
+    "Mammothrax.png",
+    "Mortoad.png",
+    "Pebblepop.png",
+    "Ramclaw.png",
+    "Razortide.png",
+    "Siegemane.png",
+    "Skyrake.png",
+    "Sprout.png",
+    "Stratorex.png",
+    "Torpent.png",
+    "Tuskbud.png"
+  ]
+}

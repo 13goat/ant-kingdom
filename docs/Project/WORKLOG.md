@@ -699,3 +699,10 @@ bot ต้องเล่นถึง tier 3 ราว 4–5 รอบ (เด�
 ถ้าเครื่องตั้งให้ลดการเคลื่อนไหว จะข้ามไปตอนจบทันที
 
 **ผล:** unit test 61/61 · browser 48/48 ไม่มี error · รูปใหม่ `evo-fusing` (ชิ้นส่วนกำลังบิน) และ `evo-now` (ร่างใหม่กลางจอ)
+
+---
+
+## 2026-12-23 — ขึ้น GitHub
+
+**สิ่งที่ทำ:** push ทั้ง repo ไปที่ `github.com/13goat/ant-kingdom` รวม `docs/GameConcept` และรายงาน Playwright ตามที่เจ้าของขอ ·
+เพิ่ม `docs/index.html` กับ `docs/.nojekyll` เพื่อเปิดรายงานผ่าน GitHub Pages (Source: branch `master`, folder `/docs`)
