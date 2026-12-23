@@ -52,6 +52,12 @@ async function shot(p: Page, name: string): Promise<string> {
   return `shots/${name}.jpg`;
 }
 const settle = (p: Page): Promise<void> => p.waitForTimeout(350); // let a short animation end before a picture
+/** The fusion show: a tap skips to the new form, the next closes it. */
+async function closeFuse(p: Page): Promise<void> {
+  await p.waitForSelector("#fuse", { state: "visible" });
+  for (let i = 0; i < 3 && await p.locator("#fuse").isVisible(); i++) await p.click("#fuse");
+  await p.waitForSelector("#fuse", { state: "hidden" });
+}
 
 // -------------------------------------------------------------------- playing with keys only
 
@@ -145,7 +151,7 @@ async function playMap(browser: Browser, tribe: Tribe): Promise<void> {
       await evolve.click();
       await p.locator("#about button", { hasText: "EVOLVE" }).first().click();
       run.evolved = await ev<string>(p, "evo.save().active");
-      await p.waitForSelector("#vs", { state: "hidden" });
+      await closeFuse(p);
       await settle(p);
       run.shots.push(await shot(p, `play-${tribe}-${n}-evolved`));
       await p.click("#evoBack");
@@ -407,10 +413,12 @@ async function evolutionChecks(b: Browser): Promise<void> {
       await p.click(`[aria-label=${FORMS[f].name}]`, { force: true }); // forms that are ready pulse
       await p.locator("#about button", { hasText: "EVOLVE" }).first().click();
       if (f === "siegemane") {
-        await settle(p);
+        await p.waitForTimeout(900); // the parts are in the air
+        shots.push(await shot(p, "evo-fusing"));
+        await p.waitForTimeout(2600); // the show has ended by itself
         shots.push(await shot(p, "evo-now"));
       }
-      await p.waitForSelector("#vs", { state: "hidden" });
+      await closeFuse(p);
     }
     const n = await ev<number>(p, "evo.save().forms.length");
     return [n === 20, `ได้ ${n} จาก 20 ร่าง`, [...shots, await shot(p, "evo-all")]];

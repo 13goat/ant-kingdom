@@ -527,16 +527,128 @@ function about(id: FormId): void {
       const b = make("button", "big", "EVOLVE");
       b.style.cssText = "display:block;margin:6px auto;height:80px";
       b.onclick = () => {
+        const icons = [...card.querySelectorAll<HTMLElement>(".need .item")];
+        const parts = (Object.entries(r.needs) as [Item, number][]).flatMap(([item, n], k) =>
+          Array.from({ length: n }, (_, j): [Item, number, number] => [item, ...onBoard(icons[k], j)]));
         if (!evolve(save, id, i)) return;
         keep();
-        sound("card");
         showEvo(id);
-        hold(f.name, `${tierName(f.tier)} · ${skillName(id)}`, 1.5, () => undefined);
+        fuse(r.from, id, parts);
       };
       card.append(b);
     }
     box.append(card);
   });
+}
+
+// -------------------------------------------------------------------- the fusion
+
+/** Where an element's middle is on the board; the j-th copy of a part leaves a little to the side of the first. */
+function onBoard(e: HTMLElement | undefined, j: number): [number, number] {
+  const b = $("board").getBoundingClientRect();
+  const r = e?.getBoundingClientRect();
+  if (!r || !r.width) return [1360 + j * 14, 600];
+  return [(r.left + r.width / 2 - b.left) / scale + j * 14, (r.top + r.height / 2 - b.top) / scale - j * 10];
+}
+
+const MIDDLE = [836, 410] as const; // the middle of the body in #fuse
+let fuseTap: (() => void) | null = null;
+
+/**
+ * The parts fly one by one into the old form, it shines white and swells, a flash, and the new form stands
+ * where it was with its name. A tap skips to the end; the next tap closes it.
+ */
+function fuse(from: FormId, to: FormId, parts: [Item, number, number][]): void {
+  const box = $("fuse");
+  const body = (id: FormId): HTMLElement => {
+    const e = make("div", "body");
+    const pic = make("div", "bot");
+    bot(pic, id);
+    e.append(pic);
+    return e;
+  };
+  const [rays, old, now, flash] = [make("div", "rays"), body(from), body(to), make("div", "flash")];
+  const words = make("div", "words art glow");
+  words.append(make("small", "", "วิวัฒนาการสำเร็จ!"), make("b", "", FORMS[to].name), make("span", "", `${tierName(FORMS[to].tier)} · ${skillName(to)}`));
+  const hint = make("div", "hint art glow", "แตะเพื่อไปต่อ");
+  const flying = parts.map(([item, x, y]) => {
+    const e = icon(item);
+    e.style.left = `${x}px`;
+    e.style.top = `${y}px`;
+    return { e, dx: MIDDLE[0] - x, dy: MIDDLE[1] - y };
+  });
+  now.style.opacity = "0";
+  box.replaceChildren(rays, old, now, ...flying.map((p) => p.e), flash, words, hint);
+  box.hidden = false;
+
+  const timers: number[] = [];
+  const runs: Animation[] = [];
+  const at = (ms: number, then: () => void): void => { timers.push(window.setTimeout(then, ms)); };
+  const go = (e: HTMLElement, frames: Keyframe[], ms: number, more: KeyframeAnimationOptions = {}): void => {
+    runs.push(e.animate(frames, { duration: ms, easing: "ease-out", fill: "forwards", ...more }));
+  };
+  let done = false;
+  const end = (): void => { // the last picture, whether the show got there or was skipped
+    if (done) return;
+    done = true;
+    for (const t of timers) clearTimeout(t);
+    for (const a of runs) a.cancel();
+    for (const p of flying) p.e.remove();
+    for (const e of [rays, now, words, hint]) e.style.opacity = "1";
+    old.style.opacity = "0";
+    flash.style.opacity = "0";
+  };
+  const close = (): void => {
+    end();
+    box.hidden = true;
+    box.replaceChildren();
+    fuseTap = null;
+  };
+  fuseTap = () => (done ? close() : (end(), sound("card")));
+  box.onclick = fuseTap;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    end();
+    sound("card");
+    return;
+  }
+
+  go(old, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "scale(1)" }], 300);
+  const FLY = 650;
+  const GAP = Math.min(160, 900 / Math.max(1, flying.length));
+  flying.forEach(({ e, dx, dy }, k) => {
+    const start = 350 + k * GAP;
+    const lift = dy - 200; // the arc goes up before it falls into the body
+    go(e, [
+      { opacity: 0, transform: "translate(0,0) scale(1)" },
+      { opacity: 1, transform: "translate(0,-20px) scale(1.4)", offset: 0.15 },
+      { opacity: 1, transform: `translate(${dx * 0.5}px,${lift * 0.6}px) scale(1.2) rotate(200deg)`, offset: 0.55 },
+      { opacity: 0.3, transform: `translate(${dx}px,${dy}px) scale(.35) rotate(360deg)` },
+    ], FLY, { delay: start, easing: "ease-in" });
+    at(start + FLY, () => {
+      sound("pick");
+      runs.push(old.animate([{ filter: "brightness(1)" }, { filter: "brightness(2.6) drop-shadow(0 0 30px #fff)", transform: "scale(1.06)" }, { filter: "brightness(1)" }], 240));
+    });
+  });
+  const charge = 350 + (flying.length - 1) * GAP + FLY + 120;
+  at(charge, () => {
+    sound("kit");
+    go(old, Array.from({ length: 9 }, (_, k) => ({
+      transform: `translateX(${k % 2 ? 7 : -7}px) scale(${1 + 0.15 * (k / 8)})`,
+      filter: `brightness(${1 - k / 9}) invert(${k / 8}) drop-shadow(0 0 ${k * 6}px #fff)`,
+    })), 650, { easing: "ease-in" });
+  });
+  at(charge + 650, () => {
+    sound("boom");
+    go(flash, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], 750);
+  });
+  at(charge + 830, () => {
+    sound("card");
+    go(old, [{ opacity: 0 }, { opacity: 0 }], 1);
+    go(now, [{ opacity: 1, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.18)", offset: 0.6 }, { opacity: 1, transform: "scale(1)" }], 520);
+    go(rays, [{ opacity: 0 }, { opacity: 1 }], 500);
+  });
+  at(charge + 1250, () => go(words, [{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], 400));
+  at(charge + 1800, end);
 }
 
 // -------------------------------------------------------------------- the clock
@@ -581,6 +693,7 @@ function pause(on: boolean): void {
 addEventListener("keydown", (e) => {
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   if (e.repeat) return;
+  if (fuseTap && ["Space", "Enter", "Escape"].includes(e.code)) return fuseTap();
   keys.add(e.code);
   if (e.code === "KeyP" || e.code === "Escape") return pause(!paused);
   if (e.code === "KeyM") return toggleSound();
