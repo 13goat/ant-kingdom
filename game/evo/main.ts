@@ -22,7 +22,7 @@ function icon(item: Item): HTMLElement {
   e.style.backgroundPosition = `${((i % 7) / 6) * 100}% ${(Math.floor(i / 7) / 4) * 100}%`;
   return e;
 }
-const bot = (e: HTMLElement, id: FormId): void => { e.style.backgroundImage = `url(/evo/bot-${id}.webp)`; };
+const bot = (e: HTMLElement, id: FormId): void => { e.style.backgroundImage = `url(evo/bot-${id}.webp)`; };
 const skillName = (id: FormId): string => ULTIMATE[id] ?? LINE[FORMS[id].line].skill;
 
 // -------------------------------------------------------------------- state
@@ -80,7 +80,7 @@ function showSelect(): void {
   $("tribes").replaceChildren(...TRIBES.map((t, i) => {
     const b = make("button", `tribe${t === tribe ? " on" : ""}`);
     b.style.top = `${178 + i * 148}px`;
-    b.style.backgroundImage = `url(/evo/ui-${t}.webp)`;
+    b.style.backgroundImage = `url(evo/ui-${t}.webp)`;
     b.append(make("span", "middle", `0${i + 1} ${TRIBE[t].name}`));
     if (save.open[t] > 1) b.append(make("i", "glow", `LV ${save.open[t]}`));
     b.onclick = () => {
@@ -91,7 +91,7 @@ function showSelect(): void {
     return b;
   }));
   const info = TRIBE[tribe];
-  $("preview").style.backgroundImage = `url(/evo/map-${tribe}.webp)`;
+  $("preview").style.backgroundImage = `url(evo/map-${tribe}.webp)`;
   $("place").textContent = `${info.name} ${info.place.toUpperCase()}`;
   $("carrier").style.backgroundPosition = `${TRIBES.indexOf(tribe) * 25}% 0`;
   $("prize").replaceChildren(icon(DROPS[tribe].part3), make("span", "", itemName(DROPS[tribe].part3)));
@@ -135,7 +135,7 @@ function enter(): void {
   else say("เตรียมตัว", "เดินด้วย WASD หรือแตะค้าง ตัวคุณโจมตีเอง · กด E เรียกมดก่อนเวลาได้ของ ×1.5", 6000);
 }
 function portrait(e: HTMLElement, id: FormId): void {
-  e.style.backgroundImage = `url(/evo/bot-${id}.webp)`;
+  e.style.backgroundImage = `url(evo/bot-${id}.webp)`;
   e.style.backgroundSize = "660% 110%";
   e.style.backgroundPosition = "0 60%";
   e.style.transform = "scaleX(-1)";
@@ -299,7 +299,7 @@ function startBattle(): void {
   $("antName").textContent = `${TRIBE[tribe].name} ${queen ? "QUEEN" : "SOLDIER"}`;
   portrait($("youFace"), f.form);
   const face = $("antFace").style;
-  face.backgroundImage = `url(/evo/${queen ? "queen" : "soldier"}-${tribe}.webp)`;
+  face.backgroundImage = `url(evo/${queen ? "queen" : "soldier"}-${tribe}.webp)`;
   face.backgroundSize = queen ? "420% auto" : "330% auto";
   face.backgroundPosition = queen ? "14% 22%" : "24% 24%";
   $("skillMove").textContent = skillName(f.form);

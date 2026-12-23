@@ -11,7 +11,8 @@
     "bots": "tsx lab/headless.ts",
     "fort-bots": "tsx fort/bots.ts",
     "evo-bots": "tsx evo/bots.ts",
-    "evo-play": "npm run build && tsx evo/playtest.ts"
+    "evo-play": "npm run build && tsx evo/playtest.ts",
+    "evo-site": "tsx evo/site.ts"
   },
   "dependencies": {
     "ws": "^8.23.4"

@@ -23,6 +23,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | 1 2 3 หรือคลิก | เลือกการ์ด |
 | P / M | พัก / ปิดเสียง |
 
+เล่นออนไลน์ได้ที่ https://13goat.github.io/ant-kingdom/play/ (ไม่ต้องลงอะไร) ·
 เปิดแผนที่เดิมซ้ำได้ด้วย `http://localhost:8080/?seed=1004` · เปลี่ยน port ด้วย `$env:PORT = 9000`
 ถ้าจะเล่นจากมือถือใน Wi-Fi เดียวกันให้ตั้ง `$env:HOST = "0.0.0.0"` ก่อน `npm start`
 เกมก่อนหน้ายังเล่นได้: ป้อมเดินได้ที่ `http://localhost:8080/fort` และเกมสร้างอาณาจักร (G1) ที่ `http://localhost:8080/kingdom`
@@ -50,6 +51,7 @@ npm test             # ทั้งสามเกม
 npm run check        # ตรวจ type
 npm run evo-bots     # สมดุลของ Metal EVO
 npm run evo-play     # เล่นใน Edge จริงด้วย Playwright แล้วเขียนรายงานพร้อมภาพ (ราว 6 นาที)
+npm run evo-site     # สร้าง docs/play/ ใหม่ สำหรับ GitHub Pages (รันทุกครั้งที่แก้เกม แล้ว commit)
 npm run fort-bots    # เทียบวิธีเรียกมดบน 40 รอบ
 npm run bots         # bot ของเกมรุ่นก่อน
 ```

@@ -706,3 +706,7 @@ bot ต้องเล่นถึง tier 3 ราว 4–5 รอบ (เด�
 
 **สิ่งที่ทำ:** push ทั้ง repo ไปที่ `github.com/13goat/ant-kingdom` รวม `docs/GameConcept` และรายงาน Playwright ตามที่เจ้าของขอ ·
 เพิ่ม `docs/index.html` กับ `docs/.nojekyll` เพื่อเปิดรายงานผ่าน GitHub Pages (Source: branch `master`, folder `/docs`)
+
+**เพิ่มเติม:** เกม Metal EVO เล่นบน GitHub Pages ได้ที่ `https://13goat.github.io/ant-kingdom/play/` ·
+`npm run evo-site` สร้าง `docs/play/` (หน้าเว็บ, `evo.js` และภาพ 78 ไฟล์ รวม 6.6 MB) · เปลี่ยนที่อยู่ภาพและสคริปต์ในหน้าเกมเป็นแบบ relative เพราะ Pages เสิร์ฟใต้ `/ant-kingdom/` ·
+ตรวจด้วย Edge บน server จำลองที่เสิร์ฟใต้ `/ant-kingdom/` และ `npm start` ทั้งสองแบบเข้าสนามได้ ไม่มี error หรือไฟล์หาย

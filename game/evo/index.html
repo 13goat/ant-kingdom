@@ -34,9 +34,9 @@
   .tribe { position: absolute; left: 34px; width: 640px; height: 138px; }
   .tribe span { position: absolute; left: 34%; top: 33%; width: 35%; height: 42%; color: #2b211b; font-size: 27px; }
   .tribe i { position: absolute; right: 20px; bottom: 14px; font-style: normal; font-size: 20px; }
-  .tribe.on::after { content: ""; position: absolute; inset: -6px; background: url(/evo/ui-selected.webp) center / 100% 100%; mix-blend-mode: screen; opacity: .85; pointer-events: none; }
+  .tribe.on::after { content: ""; position: absolute; inset: -6px; background: url(evo/ui-selected.webp) center / 100% 100%; mix-blend-mode: screen; opacity: .85; pointer-events: none; }
   #preview { left: 712px; top: 178px; width: 926px; height: 470px; border: 8px solid #d9c096; border-radius: 22px; box-shadow: 0 0 0 5px #15242b; }
-  #enter { position: absolute; left: 1290px; top: 706px; width: 350px; height: 170px; background-image: url(/evo/ui-enter.webp); color: #2b211b; font-size: 54px; }
+  #enter { position: absolute; left: 1290px; top: 706px; width: 350px; height: 170px; background-image: url(evo/ui-enter.webp); color: #2b211b; font-size: 54px; }
   .level { width: 58px; height: 52px; border-radius: 12px; background: #24404a; color: #fff0cf; font-size: 24px; }
   .level.on { background: #e1862f; color: #20150d; }
 
@@ -65,7 +65,7 @@
   #knob { width: 96px; height: 124px; left: 47px; top: 14px; }
   #gains { left: 26px; top: 190px; display: flex; flex-direction: column; gap: 6px; }
   .gain { display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 6px; border-radius: 14px; background: #15242bd8; font-size: 20px; animation: slide .25s ease-out; }
-  .item { display: inline-block; width: 64px; height: 64px; background: url(/evo/items.webp); background-size: 700% 500%; }
+  .item { display: inline-block; width: 64px; height: 64px; background: url(evo/items.webp); background-size: 700% 500%; }
 
   /* Cards, results, pause */
   .cover { position: absolute; inset: 0; background: #0b1419c8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
@@ -77,7 +77,7 @@
   .card .what { font-size: 23px; font-weight: 600; padding: 0 14px; }
   .card .pips { color: #a53f0b; }
   .card kbd { position: absolute; left: 14px; top: 10px; font: inherit; }
-  .big { min-width: 330px; height: 106px; padding: 0 40px; background-image: url(/evo/ui-enter.webp); color: #2b211b; font-size: 36px; }
+  .big { min-width: 330px; height: 106px; padding: 0 40px; background-image: url(evo/ui-enter.webp); color: #2b211b; font-size: 36px; }
   .flat { min-width: 260px; height: 84px; padding: 0 34px; border-radius: 18px; background: #24404a; border: 5px solid #d9c096; font-size: 28px; }
   .row { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .prize { width: 170px; padding: 12px 6px; font-size: 20px; line-height: 1.2; animation: rise .25s ease-out backwards; }
@@ -143,30 +143,30 @@
   <canvas id="stage"></canvas>
 
   <div id="hud" class="screen" hidden>
-    <div class="art" style="left:14px;top:10px;width:560px;height:148px;background-image:url(/evo/ui-player.webp)"></div>
+    <div class="art" style="left:14px;top:10px;width:560px;height:148px;background-image:url(evo/ui-player.webp)"></div>
     <div id="face" class="face" style="left:60px;top:34px;width:98px;height:98px"></div>
     <div id="name" class="art glow" style="left:212px;top:20px;width:330px;font-size:21px;text-align:center"></div>
     <div class="bar" style="left:228px;top:86px;width:304px;height:38px"><b id="hp" style="background:#3f9a3a"></b><span id="hpText" class="middle glow"></span></div>
     <div class="bar" style="left:212px;top:150px;width:330px;height:16px;border:3px solid #d9c096"><b id="xp" style="background:#36c9a8"></b></div>
-    <div class="art middle ink" style="left:618px;top:12px;width:436px;height:90px;background-image:url(/evo/ui-stagename.webp);color:#fff0cf"><span id="wave" style="font-size:30px"></span></div>
-    <div class="art" style="left:1096px;top:12px;width:400px;height:80px;background-image:url(/evo/ui-antcounter.webp)"></div>
+    <div class="art middle ink" style="left:618px;top:12px;width:436px;height:90px;background-image:url(evo/ui-stagename.webp);color:#fff0cf"><span id="wave" style="font-size:30px"></span></div>
+    <div class="art" style="left:1096px;top:12px;width:400px;height:80px;background-image:url(evo/ui-antcounter.webp)"></div>
     <div id="left" class="art middle" style="left:1212px;top:30px;width:212px;height:48px;font-size:26px"></div>
-    <button id="pause" aria-label="พัก" style="position:absolute;left:1542px;top:6px;width:116px;height:112px;background-image:url(/evo/ui-pause.webp)"></button>
+    <button id="pause" aria-label="พัก" style="position:absolute;left:1542px;top:6px;width:116px;height:112px;background-image:url(evo/ui-pause.webp)"></button>
     <div id="gains" class="art"></div>
     <div id="banner" class="art glow" role="status"><div id="bannerTitle"></div><div id="bannerMore"></div></div>
     <div id="fitted" class="art glow" style="left:336px;top:886px;width:900px;text-align:center;font-size:23px"></div>
-    <div id="stick" class="art" style="background-image:url(/evo/ui-stickbase.webp)" hidden><div id="knob" class="art" style="background-image:url(/evo/ui-stickknob.webp)"></div></div>
+    <div id="stick" class="art" style="background-image:url(evo/ui-stickbase.webp)" hidden><div id="knob" class="art" style="background-image:url(evo/ui-stickknob.webp)"></div></div>
     <button id="auto" aria-label="เล่นอัตโนมัติ"><span id="autoText">AUTO</span><small id="autoMore"></small></button>
-    <button id="call" style="background-image:url(/evo/ui-ant.webp)"><small class="glow" id="callText"></small></button>
-    <button id="skill" style="background-image:url(/evo/ui-attack.webp)"><div id="cool" class="cool"></div><small class="glow" id="skillText"></small></button>
+    <button id="call" style="background-image:url(evo/ui-ant.webp)"><small class="glow" id="callText"></small></button>
+    <button id="skill" style="background-image:url(evo/ui-attack.webp)"><div id="cool" class="cool"></div><small class="glow" id="skillText"></small></button>
   </div>
 
   <div id="fight" class="screen" hidden>
-    <div class="fighter" style="left:14px"><div class="art" style="inset:0;background-image:url(/evo/ui-player.webp)"></div>
+    <div class="fighter" style="left:14px"><div class="art" style="inset:0;background-image:url(evo/ui-player.webp)"></div>
       <div id="youFace" class="face" style="left:50px;top:28px;width:108px;height:108px"></div>
       <div id="youName" class="art glow" style="left:220px;top:12px;width:360px;text-align:center"></div>
       <div class="bar" style="left:234px;top:80px;width:334px;height:44px"><b id="youHp" style="background:#3f9a3a"></b><span id="youText" class="middle glow"></span></div></div>
-    <div class="fighter" style="right:14px"><div class="art" style="inset:0;background-image:url(/evo/ui-player.webp);transform:scaleX(-1)"></div>
+    <div class="fighter" style="right:14px"><div class="art" style="inset:0;background-image:url(evo/ui-player.webp);transform:scaleX(-1)"></div>
       <div id="antFace" class="face" style="right:50px;top:28px;width:108px;height:108px"></div>
       <div id="antName" class="art glow" style="right:220px;top:12px;width:360px;text-align:center"></div>
       <div class="bar" style="right:234px;top:80px;width:334px;height:44px"><b id="antHp" style="background:#b8352a"></b><span id="antText" class="middle glow"></span></div></div>
@@ -174,19 +174,19 @@
     <div id="sign" class="art plain"></div>
     <div id="tally" class="art glow"></div>
     <div id="rules" class="art panel">ATTACK ชนะ SKILL<br>SKILL ชนะ GUARD<br>GUARD ชนะ ATTACK</div>
-    <button class="move" data-move="attack" style="left:392px;background-image:url(/evo/ui-card-attack.webp)"><span class="middle">ATTACK</span><kbd>A</kbd></button>
-    <button class="move" data-move="guard" style="left:694px;background-image:url(/evo/ui-card-guard.webp)"><span class="middle">GUARD</span><kbd>G</kbd></button>
-    <button class="move" data-move="skill" style="left:996px;background-image:url(/evo/ui-card-skill.webp)"><span class="middle" id="skillMove">SKILL</span><kbd>S</kbd></button>
+    <button class="move" data-move="attack" style="left:392px;background-image:url(evo/ui-card-attack.webp)"><span class="middle">ATTACK</span><kbd>A</kbd></button>
+    <button class="move" data-move="guard" style="left:694px;background-image:url(evo/ui-card-guard.webp)"><span class="middle">GUARD</span><kbd>G</kbd></button>
+    <button class="move" data-move="skill" style="left:996px;background-image:url(evo/ui-card-skill.webp)"><span class="middle" id="skillMove">SKILL</span><kbd>S</kbd></button>
   </div>
 
   <div id="select" class="screen">
-    <div class="art middle ink" style="left:516px;top:6px;width:640px;height:160px;background-image:url(/evo/ui-header.webp)"><h1 style="margin:14px 0 0;font-size:50px">METAL EVO</h1></div>
+    <div class="art middle ink" style="left:516px;top:6px;width:640px;height:160px;background-image:url(evo/ui-header.webp)"><h1 style="margin:14px 0 0;font-size:50px">METAL EVO</h1></div>
     <button id="toEvo" class="flat" style="position:absolute;left:1330px;top:44px">EVOLUTION</button>
     <div id="tribes"></div>
     <div id="preview" class="art"></div>
-    <div class="art middle" style="left:860px;top:150px;width:630px;height:112px;background-image:url(/evo/ui-stagename.webp)"><span id="place" style="font-size:38px"></span></div>
+    <div class="art middle" style="left:860px;top:150px;width:630px;height:112px;background-image:url(evo/ui-stagename.webp)"><span id="place" style="font-size:38px"></span></div>
     <div class="art plain" style="left:712px;top:684px;width:556px;height:222px">
-      <div id="carrier" class="art" style="left:8px;top:14px;width:206px;height:190px;background:url(/evo/carriers.webp);background-size:500% 100%"></div>
+      <div id="carrier" class="art" style="left:8px;top:14px;width:206px;height:190px;background:url(evo/carriers.webp);background-size:500% 100%"></div>
       <div class="art" style="left:222px;top:12px;width:320px"><div style="font-size:21px">⭐ CARRIER ทำตกแน่นอน</div><div id="prize" class="row" style="justify-content:flex-start;gap:10px;font-size:24px"></div>
         <div style="font-size:19px;margin:2px 0 4px">ระดับความยาก</div><div id="levels" class="row" style="justify-content:flex-start;gap:6px"></div></div>
     </div>
@@ -195,7 +195,7 @@
   </div>
 
   <div id="evo" class="screen" hidden>
-    <button id="evoBack" aria-label="กลับไปเลือกแผนที่" style="position:absolute;left:20px;top:14px;width:104px;height:100px;background-image:url(/evo/ui-back.webp)"></button>
+    <button id="evoBack" aria-label="กลับไปเลือกแผนที่" style="position:absolute;left:20px;top:14px;width:104px;height:100px;background-image:url(evo/ui-back.webp)"></button>
     <canvas id="wires" class="art" width="1080" height="800"></canvas>
     <div id="tree"></div>
     <div id="about" class="art plain" style="left:1084px;top:22px;width:566px;height:900px;padding:18px 26px"></div>
@@ -210,6 +210,6 @@
   <div id="loading" class="cover" style="background:#101d23"><h1>METAL EVO</h1><p id="loadingText">กำลังโหลดภาพ…</p></div>
 </div>
 <div id="turn">หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น</div>
-<script type="module" src="/evo.js"></script>
+<script type="module" src="evo.js"></script>
 </body>
 </html>

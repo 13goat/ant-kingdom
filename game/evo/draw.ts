@@ -13,7 +13,7 @@ export function load(...names: string[]): Promise<unknown> {
     let im = images.get(n);
     if (!im) {
       im = new Image();
-      im.src = `/evo/${n}.webp`;
+      im.src = `evo/${n}.webp`;
       images.set(n, im);
     }
     return im.decode().catch(() => { throw new Error(`cannot load ${n}`); });

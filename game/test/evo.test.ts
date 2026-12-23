@@ -57,7 +57,7 @@ test("every picture the game asks for exists", () => {
     assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
   }
   const page = readFileSync(new URL("../evo/index.html", import.meta.url), "utf8");
-  for (const [, n] of page.matchAll(/\/evo\/([\w-]+)\.webp/g)) assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
+  for (const [, n] of page.matchAll(/evo\/([\w-]+)\.webp/g)) assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
 });
 
 // -------------------------------------------------------------------- the field
