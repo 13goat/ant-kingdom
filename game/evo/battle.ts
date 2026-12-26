@@ -29,9 +29,15 @@ export function emptyMemory(): Memory {
 }
 
 export interface Side { hp: number; max: number; power: number; wait: number }
+/** Utility items a battle knows (P0 of the utility plan). */
+export type BattleItem = "repairKit" | "energyShield";
+/** When the player uses an item, they neither strike nor guard: how much of the ant's strength lands. */
+export const OPEN: Record<Move, number> = { attack: 1, guard: 0, skill: 1.3 };
 export interface Round {
-  you: Move; ant: Move; sign: Move;
+  you: Move | "item"; ant: Move; sign: Move;
+  item?: BattleItem;
   hurtAnt: number; hurtYou: number;
+  blocked: number; // taken by the energy shield
   guess: Move | null; // what the ant expected, once it has seen enough to say so
 }
 export interface BattleSetup {
@@ -48,6 +54,8 @@ export class Battle {
   /** The ant's body language this turn. Usually honest, sometimes a bluff. */
   sign: Move = "attack";
   private plan: Move = "attack";
+  /** Energy shield: what it can still take, and for how many more ant actions. */
+  shield = { hp: 0, actions: 0 };
   private last: Move | "none" = "none";
 
   private readonly sharp: number;
@@ -72,13 +80,42 @@ export class Battle {
       you, ant, sign, guess,
       hurtAnt: Math.round(PAY[you][ant] * this.you.power),
       hurtYou: Math.round(PAY[ant][you] * this.ant.power),
+      blocked: 0,
     };
+    this.remember(sign, you);
+    this.last = you;
+    return this.resolve(round);
+  }
+
+  /**
+   * Use an item instead of a move: it costs the turn and the ant still acts. The ant does not learn from it.
+   * Repair Kit: back 35% of full health, refused when full. Energy Shield: takes 30% of full health over the next two ant actions, refused while one is up.
+   */
+  use(item: BattleItem, params: { healMaxHpPct?: number; shieldMaxHpPct?: number; enemyActions?: number } = {}): Round | null {
+    if (this.result) return null;
+    if (item === "repairKit") {
+      if (this.you.hp >= this.you.max) return null;
+      this.you.hp = Math.min(this.you.max, this.you.hp + Math.ceil((this.you.max * (params.healMaxHpPct ?? 35)) / 100));
+    } else {
+      if (this.shield.actions > 0) return null;
+      this.shield = { hp: Math.round((this.you.max * (params.shieldMaxHpPct ?? 30)) / 100), actions: params.enemyActions ?? 2 };
+    }
+    const { sign, plan: ant } = this;
+    return this.resolve({ you: "item", item, ant, sign, guess: null, hurtAnt: 0, hurtYou: Math.round(OPEN[ant] * this.ant.power), blocked: 0 });
+  }
+
+  private resolve(round: Round): Round {
+    const { ant } = round;
+    if (this.shield.actions > 0) {
+      round.blocked = Math.min(this.shield.hp, round.hurtYou);
+      round.hurtYou -= round.blocked;
+      this.shield.hp -= round.blocked;
+      if (--this.shield.actions === 0 || this.shield.hp <= 0) this.shield = { hp: 0, actions: 0 };
+    }
     this.ant.hp = Math.max(0, this.ant.hp - round.hurtAnt);
     this.you.hp = Math.max(0, this.you.hp - round.hurtYou);
-    this.remember(sign, you);
-    this.you.wait = you === "skill" ? COOLDOWN : Math.max(0, this.you.wait - 1);
+    this.you.wait = round.you === "skill" ? COOLDOWN : Math.max(0, this.you.wait - 1);
     this.ant.wait = ant === "skill" ? COOLDOWN : Math.max(0, this.ant.wait - 1);
-    this.last = you;
     // If both fall in the same turn, the player has beaten the ant.
     if (this.ant.hp <= 0) {
       this.result = "win";

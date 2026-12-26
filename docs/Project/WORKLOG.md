@@ -721,3 +721,11 @@ test ที่เคยเทียบ `Drops.csv` (เจ้าของลบ�
 
 **ผล:** unit test 61/61 · browser 48/48 ไม่มี error · ยังไม่ได้ใช้สูตรวิวัฒน์ใหม่ของ V9 (ชิ้นละ 1 ชิ้น, tier 5 มีชิ้นส่วนใหม่ 20 ชนิด, ไอเทม Utility 16 ชนิด) รอเจ้าของตัดสิน
 
+
+## 2026-12-26 — Metal EVO: ระบบเศษ การประกอบ และ Utility P0
+
+- ทำตามแผนของเจ้าของสองไฟล์ (`Metal-EVO-Crafting-Plan.html`, `Metal-EVO-Utility-Item-Plan.html`) ตามข้อเสนอ 3 ข้อที่เจ้าของรับ: คงวงจรรอบเดิม, ทำ Utility ระยะ P0, เปิดทั้ง 5 แผนที่
+- `npm run evo-plans` คัดลอก config จาก HTML เป็น `game/evo/config/*.json` · ใหม่: `plans.ts`, `utility.ts` · save เป็นรุ่น 2 (`frags`, `pouch`) อ่าน save รุ่น 1 ได้
+- ผล: tsc 0 error · 66/66 unit tests · 53/53 ข้อตรวจใน Edge ไม่มี error บนหน้า · รายงาน: `results/evo-playtest/`
+- บั๊กที่เจอ: ปุ่ม Repair Kit ใน battle ปิดค้างตั้งแต่ตอนเลือดเต็ม → กดได้เสมอ และบอกเหตุผลเมื่อใช้ไม่ได้ · ข้อตรวจ AUTO รอปุ่มออกแบบตายตัว → วนรอและเลือกการ์ดก่อน
+- bot: ถึง tier 5 ใน 45–114 นาที เทียบเป้าในแผน 8–15 ชั่วโมง ([ผล bot](results/game-evo-bots.md)) ยังไม่ปรับ รอเจ้าของ

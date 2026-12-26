@@ -1,0 +1,541 @@
+{
+ "status": "playtest draft",
+ "originalSeedCount": 1,
+ "extraSeedsOnCross": "targetTier",
+ "recipes": {
+  "Clawkit": {
+   "tier": 2,
+   "seed": "AmberSeed",
+   "parts": [
+    {
+     "id": "FeatherClaw",
+     "category": "Signature",
+     "fragments": 1,
+     "fragmentId": "FeatherClawFragment"
+    }
+   ],
+   "maps": [
+    "Ember",
+    "Gale"
+   ],
+   "from": "Sprout",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Pebblepop": {
+   "tier": 2,
+   "seed": "OliveSeed",
+   "parts": [
+    {
+     "id": "BronzeJaw",
+     "category": "Signature",
+     "fragments": 1,
+     "fragmentId": "BronzeJawFragment"
+    }
+   ],
+   "maps": [
+    "Venom"
+   ],
+   "from": "Sprout",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Tuskbud": {
+   "tier": 2,
+   "seed": "VioletSeed",
+   "parts": [
+    {
+     "id": "FurryPlate",
+     "category": "Signature",
+     "fragments": 1,
+     "fragmentId": "FurryPlateFragment"
+    }
+   ],
+   "maps": [
+    "Boulder"
+   ],
+   "from": "Sprout",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Finbit": {
+   "tier": 2,
+   "seed": "OceanSeed",
+   "parts": [
+    {
+     "id": "FinRing",
+     "category": "Signature",
+     "fragments": 1,
+     "fragmentId": "FinRingFragment"
+    }
+   ],
+   "maps": [
+    "Tide"
+   ],
+   "from": "Sprout",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Blazefang": {
+   "tier": 3,
+   "seed": "CrimsonSeed",
+   "parts": [
+    {
+     "id": "BlazeHeart",
+     "category": "Heart",
+     "fragments": 3,
+     "fragmentId": "BlazeHeartFragment"
+    },
+    {
+     "id": "PowerClaw",
+     "category": "Signature",
+     "fragments": 5,
+     "fragmentId": "PowerClawFragment"
+    }
+   ],
+   "maps": [
+    "Ember"
+   ],
+   "from": "Clawkit",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Jetgriff": {
+   "tier": 3,
+   "seed": "AzureSeed",
+   "parts": [
+    {
+     "id": "AeroHeart",
+     "category": "Heart",
+     "fragments": 3,
+     "fragmentId": "AeroHeartFragment"
+    },
+    {
+     "id": "JetTalon",
+     "category": "Signature",
+     "fragments": 5,
+     "fragmentId": "JetTalonFragment"
+    }
+   ],
+   "maps": [
+    "Gale"
+   ],
+   "from": "Clawkit",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Mortoad": {
+   "tier": 3,
+   "seed": "OliveSeed",
+   "parts": [
+    {
+     "id": "MortarHeart",
+     "category": "Heart",
+     "fragments": 3,
+     "fragmentId": "MortarHeartFragment"
+    },
+    {
+     "id": "IronJaw",
+     "category": "Signature",
+     "fragments": 5,
+     "fragmentId": "IronJawFragment"
+    }
+   ],
+   "maps": [
+    "Venom"
+   ],
+   "from": "Pebblepop",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Mammothrax": {
+   "tier": 3,
+   "seed": "VioletSeed",
+   "parts": [
+    {
+     "id": "TitanHeart",
+     "category": "Heart",
+     "fragments": 3,
+     "fragmentId": "TitanHeartFragment"
+    },
+    {
+     "id": "DomeArmor",
+     "category": "Signature",
+     "fragments": 5,
+     "fragmentId": "DomeArmorFragment"
+    }
+   ],
+   "maps": [
+    "Boulder"
+   ],
+   "from": "Tuskbud",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Torpent": {
+   "tier": 3,
+   "seed": "OceanSeed",
+   "parts": [
+    {
+     "id": "MarineHeart",
+     "category": "Heart",
+     "fragments": 3,
+     "fragmentId": "MarineHeartFragment"
+    },
+    {
+     "id": "BladeTail",
+     "category": "Signature",
+     "fragments": 5,
+     "fragmentId": "BladeTailFragment"
+    }
+   ],
+   "maps": [
+    "Tide"
+   ],
+   "from": "Finbit",
+   "cross": [],
+   "seedCount": 1
+  },
+  "Ramclaw": {
+   "tier": 4,
+   "seed": "CrimsonSeed",
+   "parts": [
+    {
+     "id": "PistonHeart",
+     "category": "Heart",
+     "fragments": 5,
+     "fragmentId": "PistonHeartFragment"
+    },
+    {
+     "id": "TwinRocket",
+     "category": "Weapon",
+     "fragments": 5,
+     "fragmentId": "TwinRocketFragment"
+    },
+    {
+     "id": "HydraulicArm",
+     "category": "Signature",
+     "fragments": 8,
+     "fragmentId": "HydraulicArmFragment"
+    }
+   ],
+   "maps": [
+    "Ember"
+   ],
+   "from": "Blazefang",
+   "cross": [
+    "Jetgriff"
+   ],
+   "seedCount": 2
+  },
+  "Skyrake": {
+   "tier": 4,
+   "seed": "AzureSeed",
+   "parts": [
+    {
+     "id": "TurbineHeart",
+     "category": "Heart",
+     "fragments": 5,
+     "fragmentId": "TurbineHeartFragment"
+    },
+    {
+     "id": "GoldenTalon",
+     "category": "Weapon",
+     "fragments": 5,
+     "fragmentId": "GoldenTalonFragment"
+    },
+    {
+     "id": "JetWing",
+     "category": "Signature",
+     "fragments": 8,
+     "fragmentId": "JetWingFragment"
+    }
+   ],
+   "maps": [
+    "Gale"
+   ],
+   "from": "Jetgriff",
+   "cross": [
+    "Blazefang",
+    "Torpent"
+   ],
+   "seedCount": 2
+  },
+  "Jawfort": {
+   "tier": 4,
+   "seed": "OliveSeed",
+   "parts": [
+    {
+     "id": "SiegeHeart",
+     "category": "Heart",
+     "fragments": 5,
+     "fragmentId": "SiegeHeartFragment"
+    },
+    {
+     "id": "TwinMortar",
+     "category": "Weapon",
+     "fragments": 5,
+     "fragmentId": "TwinMortarFragment"
+    },
+    {
+     "id": "FortressJaw",
+     "category": "Signature",
+     "fragments": 8,
+     "fragmentId": "FortressJawFragment"
+    }
+   ],
+   "maps": [
+    "Venom"
+   ],
+   "from": "Mortoad",
+   "cross": [
+    "Mammothrax"
+   ],
+   "seedCount": 2
+  },
+  "Ironhump": {
+   "tier": 4,
+   "seed": "VioletSeed",
+   "parts": [
+    {
+     "id": "BunkerHeart",
+     "category": "Heart",
+     "fragments": 5,
+     "fragmentId": "BunkerHeartFragment"
+    },
+    {
+     "id": "TwinBulldozer",
+     "category": "Weapon",
+     "fragments": 5,
+     "fragmentId": "TwinBulldozerFragment"
+    },
+    {
+     "id": "HeavyArmor",
+     "category": "Signature",
+     "fragments": 8,
+     "fragmentId": "HeavyArmorFragment"
+    }
+   ],
+   "maps": [
+    "Boulder"
+   ],
+   "from": "Mammothrax",
+   "cross": [
+    "Mortoad"
+   ],
+   "seedCount": 2
+  },
+  "Razortide": {
+   "tier": 4,
+   "seed": "OceanSeed",
+   "parts": [
+    {
+     "id": "AbyssHeart",
+     "category": "Heart",
+     "fragments": 5,
+     "fragmentId": "AbyssHeartFragment"
+    },
+    {
+     "id": "RazorPincer",
+     "category": "Weapon",
+     "fragments": 5,
+     "fragmentId": "RazorPincerFragment"
+    },
+    {
+     "id": "TailRotor",
+     "category": "Signature",
+     "fragments": 8,
+     "fragmentId": "TailRotorFragment"
+    }
+   ],
+   "maps": [
+    "Tide"
+   ],
+   "from": "Torpent",
+   "cross": [
+    "Mortoad"
+   ],
+   "seedCount": 2
+  },
+  "Siegemane": {
+   "tier": 5,
+   "seed": "CrimsonSeed",
+   "parts": [
+    {
+     "id": "LionHeart",
+     "category": "Heart",
+     "fragments": 10,
+     "fragmentId": "LionHeartFragment"
+    },
+    {
+     "id": "TripleMissile",
+     "category": "Weapon",
+     "fragments": 10,
+     "fragmentId": "TripleMissileFragment"
+    },
+    {
+     "id": "SteelMane",
+     "category": "Signature",
+     "fragments": 12,
+     "fragmentId": "SteelManeFragment"
+    },
+    {
+     "id": "KingCrown",
+     "category": "Legendary Core",
+     "fragments": 5,
+     "fragmentId": "KingCrownFragment"
+    }
+   ],
+   "maps": [
+    "Ember"
+   ],
+   "from": "Ramclaw",
+   "cross": [],
+   "seedCount": 3
+  },
+  "Stratorex": {
+   "tier": 5,
+   "seed": "AzureSeed",
+   "parts": [
+    {
+     "id": "StratoHeart",
+     "category": "Heart",
+     "fragments": 10,
+     "fragmentId": "StratoHeartFragment"
+    },
+    {
+     "id": "WingMissiles",
+     "category": "Weapon",
+     "fragments": 10,
+     "fragmentId": "WingMissilesFragment"
+    },
+    {
+     "id": "TripleTurbine",
+     "category": "Signature",
+     "fragments": 12,
+     "fragmentId": "TripleTurbineFragment"
+    },
+    {
+     "id": "SkyReactor",
+     "category": "Legendary Core",
+     "fragments": 5,
+     "fragmentId": "SkyReactorFragment"
+    }
+   ],
+   "maps": [
+    "Gale"
+   ],
+   "from": "Skyrake",
+   "cross": [],
+   "seedCount": 3
+  },
+  "Caldera": {
+   "tier": 5,
+   "seed": "OliveSeed",
+   "parts": [
+    {
+     "id": "MagmaHeart",
+     "category": "Heart",
+     "fragments": 10,
+     "fragmentId": "MagmaHeartFragment"
+    },
+    {
+     "id": "SiegeCannon",
+     "category": "Weapon",
+     "fragments": 10,
+     "fragmentId": "SiegeCannonFragment"
+    },
+    {
+     "id": "FurnaceJaw",
+     "category": "Signature",
+     "fragments": 12,
+     "fragmentId": "FurnaceJawFragment"
+    },
+    {
+     "id": "VolcanoCore",
+     "category": "Legendary Core",
+     "fragments": 5,
+     "fragmentId": "VolcanoCoreFragment"
+    }
+   ],
+   "maps": [
+    "Venom"
+   ],
+   "from": "Jawfort",
+   "cross": [],
+   "seedCount": 3
+  },
+  "Bastion": {
+   "tier": 5,
+   "seed": "VioletSeed",
+   "parts": [
+    {
+     "id": "CitadelHeart",
+     "category": "Heart",
+     "fragments": 10,
+     "fragmentId": "CitadelHeartFragment"
+    },
+    {
+     "id": "TwinTurret",
+     "category": "Weapon",
+     "fragments": 10,
+     "fragmentId": "TwinTurretFragment"
+    },
+    {
+     "id": "TankTreads",
+     "category": "Signature",
+     "fragments": 12,
+     "fragmentId": "TankTreadsFragment"
+    },
+    {
+     "id": "FortressCore",
+     "category": "Legendary Core",
+     "fragments": 5,
+     "fragmentId": "FortressCoreFragment"
+    }
+   ],
+   "maps": [
+    "Boulder"
+   ],
+   "from": "Ironhump",
+   "cross": [],
+   "seedCount": 3
+  },
+  "Abysscoil": {
+   "tier": 5,
+   "seed": "OceanSeed",
+   "parts": [
+    {
+     "id": "DragonHeart",
+     "category": "Heart",
+     "fragments": 10,
+     "fragmentId": "DragonHeartFragment"
+    },
+    {
+     "id": "AnchorBlades",
+     "category": "Weapon",
+     "fragments": 10,
+     "fragmentId": "AnchorBladesFragment"
+    },
+    {
+     "id": "CoilArmor",
+     "category": "Signature",
+     "fragments": 12,
+     "fragmentId": "CoilArmorFragment"
+    },
+    {
+     "id": "AbyssTrident",
+     "category": "Legendary Core",
+     "fragments": 5,
+     "fragmentId": "AbyssTridentFragment"
+    }
+   ],
+   "maps": [
+    "Tide"
+   ],
+   "from": "Razortide",
+   "cross": [],
+   "seedCount": 3
+  }
+ }
+}

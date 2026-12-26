@@ -1,11 +1,12 @@
 /** The page: screens, keys and buttons. The rules are in field.ts, battle.ts and meta.ts. */
 import { mute, play as sound, wake } from "../fort/sound.ts";
 import { Rng } from "../sim/rng.ts";
-import { Battle, type Move, type Round } from "./battle.ts";
-import { DROPS, dropLevel, edge, FORM_IDS, FORMS, itemName, ITEMS, MAX_LEVEL, stats, tierName, TRIBE, TRIBES, type Bag, type FormId, type Item, type Tribe } from "./data.ts";
+import { Battle, type BattleItem, type Move, type Round } from "./battle.ts";
+import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL, stats, table, tierName, TRIBE, TRIBES, whereFrom, type Bag, type Category, type FormId, type Item, type Tribe } from "./data.ts";
+import { POUCH, pouchProblem, utility, UTILITIES } from "./utility.ts";
 import { load, Stage, TURN } from "./draw.ts";
 import { CARD_MAX, CARDS, duelSetup, Field, HZ, RULES, type Event } from "./field.ts";
-import { add, evolve, mayAuto, missing, newSave, queenLoot, readSave, soldierLoot } from "./meta.ts";
+import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, type Loot } from "./meta.ts";
 import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -16,12 +17,35 @@ function make(tag: string, cls: string, text = ""): HTMLElement {
   e.textContent = text;
   return e;
 }
-function icon(item: Item): HTMLElement {
-  const e = make("span", "item");
+const ROWS = Math.ceil(ITEMS.length / 7);
+/** An item's picture; a fragment wears a puzzle piece. */
+function icon(item: Item, frag = false): HTMLElement {
+  const e = make("span", `item${frag ? " frag" : ""}`);
   const i = ITEMS.indexOf(item);
-  e.style.backgroundPosition = `${((i % 7) / 6) * 100}% ${(Math.floor(i / 7) / 4) * 100}%`;
+  e.style.backgroundPosition = `${((i % 7) / 6) * 100}% ${(Math.floor(i / 7) / (ROWS - 1)) * 100}%`;
+  e.title = `${itemName(item)}${frag ? " (เศษ)" : ""}`;
   return e;
 }
+const MONEY: Item[] = ["gearCoin", "scrap"];
+/** A recipe that could be used now, or after putting fragments together. */
+function nextStep(): { form: FormId; now: boolean } | null {
+  let later: FormId | null = null;
+  for (const f of FORM_IDS) {
+    if (save.forms.includes(f)) continue;
+    for (const r of FORMS[f].recipes) {
+      const why = missing(save, r);
+      if (!why) return { form: f, now: true };
+      if (why === "parts" && r.parts.every((p) => (save.bag[p.item] ?? 0) >= 1 || (save.frags[p.item] ?? 0) >= p.fragments)) later ??= f;
+    }
+  }
+  return later ? { form: later, now: false } : null;
+}
+const plural = (n: number): string => (n > 1 ? ` ×${n}` : "");
+/** "Power Claw ×2, 🧩 Blaze Heart ×3" */
+const lootText = (l: Loot): string => [
+  ...(Object.entries(l.bag) as [Item, number][]).map(([i, n]) => `${itemName(i)}${plural(n)}`),
+  ...(Object.entries(l.frags) as [Item, number][]).map(([i, n]) => `🧩 ${itemName(i)}${plural(n)}`),
+].join(", ");
 const bot = (e: HTMLElement, id: FormId): void => { e.style.backgroundImage = `url(evo/bot-${id}.webp)`; };
 const skillName = (id: FormId): string => ULTIMATE[id] ?? LINE[FORMS[id].line].skill;
 
@@ -65,7 +89,7 @@ const autoOn = (): boolean => save.auto && autoAllowed();
 const keys = new Set<string>();
 let finger: { id: number; x: number; y: number; u: number; v: number } | null = null;
 
-const SCREENS = ["select", "evo", "hud", "fight"] as const;
+const SCREENS = ["select", "evo", "shop", "hud", "fight"] as const;
 function show(screen: (typeof SCREENS)[number]): void {
   for (const s of SCREENS) $(s).hidden = s !== screen;
 }
@@ -94,7 +118,13 @@ function showSelect(): void {
   $("preview").style.backgroundImage = `url(evo/map-${tribe}.webp)`;
   $("place").textContent = `${info.name} ${info.place.toUpperCase()}`;
   $("carrier").style.backgroundImage = `url(evo/ant-${tribe}-bonus.webp)`;
-  $("prize").replaceChildren(icon(DROPS[tribe].part3), make("span", "", itemName(DROPS[tribe].part3)));
+  const prize = table(tribe, Math.min(danger, save.open[tribe])).signature;
+  $("prize").replaceChildren(icon(prize), make("span", "", itemName(prize)));
+  $("packed").replaceChildren(...pouchItems().map((i) => {
+    const e = make("div", "slot");
+    e.append(icon(i), make("b", "", String(save.pouch[i])));
+    return e;
+  }));
   danger = Math.min(danger, save.open[tribe]);
   $("levels").replaceChildren(...Array.from({ length: MAX_LEVEL }, (_, i) => {
     const b = make("button", `level${i + 1 === danger ? " on" : ""}`, i < save.open[tribe] ? String(i + 1) : "🔒") as HTMLButtonElement;
@@ -111,8 +141,7 @@ function showSelect(): void {
   $("pilotName").textContent = me.name;
   const e = edge(me.tribe, tribe);
   $("pilotEdge").textContent = e > 1 ? "▲ ธาตุได้เปรียบ" : e < 1 ? "▼ ธาตุเสียเปรียบ" : "ธาตุไม่มีผล";
-  const can = FORM_IDS.some((f) => !save.forms.includes(f) && FORMS[f].recipes.some((r) => !missing(save, r)));
-  $("toEvo").textContent = can ? "EVOLUTION ✨" : "EVOLUTION";
+  $("toEvo").textContent = nextStep() ? "EVOLUTION ✨" : "EVOLUTION";
 }
 
 function enter(): void {
@@ -128,6 +157,7 @@ function enter(): void {
   portrait($("face"), save.active);
   $("skillText").textContent = skillName(save.active);
   field = f;
+  pouchButtons();
   [autoUsed, queenBefore] = [false, JSON.stringify(f.opinion)];
   fitted();
   show("hud");
@@ -192,6 +222,10 @@ function toggleAuto(): void {
 function hear(): void {
   const f = field!;
   for (const e of f.events) {
+    if (e.t === "item") {
+      add(e.frag ? save.frags : save.bag, e.item, e.n);
+      keep();
+    }
     stage.event(e, f);
     react(e, f);
   }
@@ -204,7 +238,8 @@ function react(e: Event, f: Field): void {
     case "boom": case "zap": case "kill": case "hurt": case "card": return sound(e.t);
     case "skill": return sound("boom");
     case "pick": return sound(e.what === "kit" ? "kit" : "pick");
-    case "item": return gained(e.item);
+    case "item": return MONEY.includes(e.item) ? undefined : gained(e.item, e.n, e.frag);
+    case "use": return sound("kit");
     case "offer": return offer(f);
     case "squad": {
       sound("horn");
@@ -225,12 +260,10 @@ function react(e: Event, f: Field): void {
   }
 }
 
-function gained(item: Item): void {
+function gained(item: Item, n = 1, frag = false): void {
   sound("kit");
-  add(save.bag, item);
-  keep();
   const g = make("div", "gain");
-  g.append(icon(item), make("span", "", itemName(item)));
+  g.append(icon(item, frag), make("span", "", `${itemName(item)}${frag ? " (เศษ)" : ""}${plural(n)}`));
   $("gains").prepend(g);
   setTimeout(() => g.remove(), 4000);
 }
@@ -276,6 +309,65 @@ function hud(f: Field): void {
   $("cool").style.background = wait ? `conic-gradient(#0b1419c0 ${wait * 360}deg, transparent 0)` : "none";
   $<HTMLButtonElement>("skill").disabled = wait > 0;
   autoButton();
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#pouch .use")) {
+    const item = b.dataset.item as Item;
+    const until = item === "rocketBoost" ? f.boostUntil : item === "radar" ? f.radarUntil : -1;
+    const left = Math.max(0, until - f.time) / (utility(item)?.params.durationSec ?? 1);
+    b.querySelector<HTMLElement>(".time")!.style.background = left ? `conic-gradient(#36c9a8a0 ${left * 360}deg, transparent 0)` : "none";
+    b.querySelector("b")!.textContent = String(save.pouch[item] ?? 0);
+    b.disabled = !save.pouch[item];
+  }
+}
+
+// -------------------------------------------------------------------- the pouch
+
+/** What is packed, in the pouch's own order. */
+const pouchItems = (): Item[] => (Object.keys(save.pouch) as Item[]).filter((i) => save.pouch[i]! > 0);
+function usePouch(item: Item, used: () => boolean, why: string): void {
+  if (!save.pouch[item]) return;
+  if (!used()) return say(itemName(item), why, 1800);
+  save.pouch[item]! -= 1;
+  if (!save.pouch[item]) delete save.pouch[item];
+  keep();
+  sound("kit");
+}
+/** Field buttons, one for each packed item; keys 4, 5 and 6. */
+function pouchButtons(): void {
+  $("pouch").replaceChildren(...pouchItems().filter((i) => utility(i)?.mode.includes("field")).map((item, k) => {
+    const b = make("button", "use") as HTMLButtonElement;
+    b.dataset.item = item;
+    b.append(make("div", "time"), icon(item), make("b", ""), make("kbd", "", String(k + 4)));
+    b.onclick = () => useInField(item);
+    return b;
+  }));
+}
+function useInField(item: Item): void {
+  const f = field;
+  if (!f || covered()) return;
+  if (item === "rocketBoost") usePouch(item, () => f.boost(), "ยังทำงานอยู่");
+  else if (item === "radar") usePouch(item, () => f.radar(), f.carrier ? "ยังทำงานอยู่" : "ยังไม่มี Carrier ในด่าน · ไม่เสียของ");
+  else if (item === "repairKit") usePouch(item, () => f.repair(), "เลือดเต็มอยู่แล้ว · ไม่เสียของ");
+  hear();
+}
+/** Battle buttons for what can be used there. */
+function itemButtons(): void {
+  const b = battle;
+  $("items").replaceChildren(...pouchItems().filter((i) => utility(i)?.mode.includes("battle")).map((item) => {
+    const e = make("button", "use") as HTMLButtonElement;
+    e.append(make("div", "time"), icon(item), make("b", "", String(save.pouch[item])));
+    e.disabled = !b || !!round || !!b.result;
+    e.title = itemName(item);
+    e.onclick = () => useInBattle(item as BattleItem);
+    return e;
+  }));
+}
+function useInBattle(item: BattleItem): void {
+  if (!battle || round || covered() || !save.pouch[item]) return;
+  const before = { you: battle.you.hp, ant: battle.ant.hp };
+  const r = battle.use(item, utility(item)?.params);
+  if (!r) return say(itemName(item), item === "repairKit" ? "เลือดเต็มอยู่แล้ว · ไม่เสียของ" : "เกราะยังทำงานอยู่ · ไม่เสียของ", 1800);
+  usePouch(item, () => true, "");
+  startRound(r, before);
 }
 
 /** A title over the standing game, then something happens. */
@@ -329,6 +421,7 @@ function bars(): void {
   for (const m of document.querySelectorAll<HTMLButtonElement>(".move")) {
     m.disabled = !!round || !b.can(m.dataset.move as Move);
   }
+  itemButtons();
   if (b.you.wait && !round) $("skillMove").textContent = `รออีก ${b.you.wait} เทิร์น`;
   else $("skillMove").textContent = skillName(field!.form);
 }
@@ -338,11 +431,17 @@ function move(m: Move): void {
   const before = { you: battle.you.hp, ant: battle.ant.hp };
   const r = battle.play(m);
   if (!r) return;
+  startRound(r, before);
+}
+function startRound(r: Round, before: { you: number; ant: number }): void {
+  if (!battle) return;
+  const m = r.you;
   [round, turnAge] = [r, 0];
   stage.startTurn();
   sound(m === "skill" ? "zap" : "shot");
   $("sign").hidden = true;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".move")) b.disabled = true;
+  itemButtons();
   // The bars move when the blow lands, not before.
   $("youHp").style.transform = `scaleX(${before.you / battle.you.max})`;
   $("antHp").style.transform = `scaleX(${before.ant / battle.ant.max})`;
@@ -357,7 +456,9 @@ function tickBattle(dt: number): void {
     const r = round;
     sound(r.hurtYou > r.hurtAnt ? "hurt" : "boom");
     const read = r.guess === null ? "" : r.guess === r.you ? `มันเดาทางคุณถูก (${MOVE[r.guess]})` : `มันเดาว่าคุณจะ ${MOVE[r.guess]} แต่ผิด`;
-    $("tally").replaceChildren(document.createTextNode(RESULT[r.you][r.ant]), make("small", "", `มัน ${MOVE[r.ant]}${r.sign !== r.ant ? " (หลอก!)" : ""}${read ? ` · ${read}` : ""}`));
+    const head = r.you === "item" ? `ใช้ ${itemName(r.item!)}` : RESULT[r.you][r.ant];
+    const shield = r.blocked ? ` · เกราะรับไว้ ${r.blocked}` : "";
+    $("tally").replaceChildren(document.createTextNode(head), make("small", "", `มัน ${MOVE[r.ant]}${r.sign !== r.ant ? " (หลอก!)" : ""}${read ? ` · ${read}` : ""}${shield}`));
     $("tally").classList.add("on");
     bars();
   }
@@ -372,19 +473,19 @@ function endBattle(): void {
   const f = field!;
   const won = battle!.result === "win";
   keep(); // the ants remember, win or lose
-  const loot = !won ? [] : queen ? queenLoot(tribe, danger, rng) : [soldierLoot(tribe, danger, rng)];
+  const loot: Loot = !won ? { bag: {}, frags: {} } : queen ? queenLoot(tribe, danger, rng) : soldierLoot(tribe, danger, rng);
   f.afterDuel(won, battle!.you.hp);
   const back = (): void => {
     battle = null;
     stage.reset();
     show("hud");
-    for (const i of loot) f.gain(i);
+    f.gainAll(loot);
     hear();
     if (f.result) finish();
   };
   if (won && !queen) {
     sound("card");
-    hold("VICTORY", `ได้ ${loot.map(itemName).join(", ")} · กลับไปสู้ต่อ`, 1.6, back);
+    hold("VICTORY", `ได้ ${lootText(loot)} · กลับไปสู้ต่อ`, 1.6, back);
   } else back();
 }
 
@@ -405,16 +506,18 @@ function finish(): void {
   sound(won ? "card" : "end");
   $("resultTitle").textContent = won ? "FIELD CLEAR" : "DEFEATED";
   $("resultMore").textContent = `${TRIBE[tribe].name} LV ${danger} · ${clock(f.time)} · ล้มมด ${f.kills} ตัว${opened ? ` · เปิดระดับ ${danger + 1} แล้ว` : ""}${won ? "" : " · ของที่เก็บได้ยังเป็นของคุณ"}`;
-  $("prizes").replaceChildren(...(Object.entries(f.found as Bag) as [Item, number][]).map(([i, n], k) => {
+  const got = [...(Object.entries(f.found as Bag) as [Item, number][]).map(([i, n]) => [i, n, false] as const),
+    ...(Object.entries(f.fragsFound as Bag) as [Item, number][]).map(([i, n]) => [i, n, true] as const)];
+  $("prizes").replaceChildren(...got.map(([i, n, frag], k) => {
     const p = make("div", "prize plain");
     p.style.animationDelay = `${k * 0.06}s`;
-    p.append(icon(i), make("div", "", itemName(i)), make("b", "", `×${n}`));
+    p.append(icon(i, frag), make("div", "", `${itemName(i)}${frag ? " (เศษ)" : ""}`), make("b", "", `×${n}`));
     return p;
   }));
   const { kinds, tactics } = f.opinion;
   const top = <K extends string>(o: Record<K, number>): K => (Object.keys(o) as K[]).reduce((a, b) => (o[b] > o[a] ? b : a));
   $("lesson").textContent = `ราชินี ${TRIBE[tribe].name} จำไว้ว่าคุณแพ้ทาง: ${KIND[top(kinds)]} และ${TACTIC[top(tactics)]}`;
-  const can = FORM_IDS.find((x) => !save.forms.includes(x) && FORMS[x].recipes.some((r) => !missing(save, r)));
+  const step = nextStep();
   const button = (cls: string, text: string, go: () => void): HTMLElement => {
     const b = make("button", cls, text);
     b.onclick = () => {
@@ -424,8 +527,8 @@ function finish(): void {
     return b;
   };
   $("resultButtons").replaceChildren(
-    ...(can ? [button("big", `EVOLVE: ${FORMS[can].name}`, () => showEvo(can))] : []),
-    button(can ? "flat" : "big", "เล่นอีกรอบ", enter),
+    ...(step ? [button("big", `${step.now ? "EVOLVE" : "ประกอบชิ้นส่วน"}: ${FORMS[step.form].name}`, () => showEvo(step.form))] : []),
+    button(step ? "flat" : "big", "เล่นอีกรอบ", enter),
     button("flat", "เลือกแผนที่", showSelect),
   );
   $("result").hidden = false;
@@ -473,11 +576,14 @@ function showEvo(picked: FormId = save.active): void {
     return b;
   }));
   about(picked);
-  const have = ITEMS.filter((i) => save.bag[i]);
-  $("bag").replaceChildren(...(have.length ? have.map((i) => {
+  const evo = (i: Item): boolean => FRAGMENTS[i] !== undefined || i.endsWith("Seed");
+  const slots = [
+    ...ITEMS.filter((i) => evo(i) && save.bag[i]).map((i) => [i, save.bag[i]!, false] as const),
+    ...ITEMS.filter((i) => save.frags[i]).map((i) => [i, save.frags[i]!, true] as const),
+  ];
+  $("bag").replaceChildren(...(slots.length ? slots.map(([i, n, frag]) => {
     const s = make("div", "slot");
-    s.title = itemName(i);
-    s.append(icon(i), make("b", "", String(save.bag[i])));
+    s.append(icon(i, frag), make("b", "", String(n)));
     return s;
   }) : [make("span", "", "ยังไม่มีชิ้นส่วน ไปล่ามดในแผนที่ก่อน")]));
 }
@@ -514,22 +620,45 @@ function about(id: FormId): void {
     const why = missing(save, r);
     const card = make("div", "");
     card.style.cssText = "margin-top:12px;padding:8px 14px;border:3px solid #b79a66;border-radius:14px";
-    card.append(line(`${r.cross ? "เส้นทางลับ · " : ""}จาก ${FORMS[r.from].name}${save.forms.includes(r.from) ? " ✓" : " (ยังไม่มี)"}`, 20));
-    for (const [item, n] of Object.entries(r.needs) as [Item, number][]) {
-      const have = save.bag[item] ?? 0;
-      const need = make("div", `need${have < n ? " no" : ""}`);
-      const where = TRIBES.filter((t) => (Object.values(DROPS[t]) as Item[]).includes(item) || (item === "amberSeed" && (t === "ember" || t === "gale")));
-      const lv = dropLevel(item);
-      need.append(icon(item), make("span", "", `${itemName(item)} · ${where.map((t) => TRIBE[t].name).join("/")}${lv > 1 ? ` LV ${lv}+` : ""}`), make("b", "", `${have}/${n}`));
+    card.append(line(`${r.cross ? "เส้นทางข้ามสาย · " : ""}จาก ${FORMS[r.from].name}${save.forms.includes(r.from) ? " ✓" : " (ยังไม่มี)"}`, 20));
+    const row = (item: Item, frag: boolean, where: string, count: string, short: boolean, extra?: HTMLElement): void => {
+      const need = make("div", `need${short ? " no" : ""}`);
+      const text = make("span", "", itemName(item));
+      text.append(make("small", "", where));
+      text.style.cssText = "display:flex;flex-direction:column;line-height:1.15";
+      text.lastElementChild!.setAttribute("style", "font-size:16px;opacity:.8");
+      need.append(icon(item, frag), text, ...(extra ? [extra] : []), make("b", "", count));
       card.append(need);
+    };
+    const seeds = save.bag[r.seed] ?? 0;
+    row(r.seed, false, `${whereFrom(r.seed).map((t) => TRIBE[t].name).join("/")} · มดงาน 5%, ราชินีให้ 1`, `${seeds}/${r.seeds}`, seeds < r.seeds);
+    for (const p of r.parts) {
+      const whole = save.bag[p.item] ?? 0;
+      const bits = save.frags[p.item] ?? 0;
+      const place = `${whereFrom(p.item).map((t) => TRIBE[t].name).join("/")} LV ${dropLevel(p.item)} · ${SOURCE[p.category]}`;
+      if (whole >= 1) row(p.item, false, place, "✓", false);
+      else {
+        let fit: HTMLElement | undefined;
+        if (bits >= p.fragments) {
+          fit = make("button", "flat", "ประกอบ");
+          fit.style.cssText = "min-width:0;height:48px;padding:0 12px;font-size:19px;border-width:3px";
+          fit.onclick = () => {
+            if (!assemble(save, p.item)) return;
+            keep();
+            sound("card");
+            showEvo(id);
+          };
+        }
+        row(p.item, p.fragments > 1, place, p.fragments > 1 ? `${bits}/${p.fragments}` : "0/1", true, fit);
+      }
     }
     if (!why) {
       const b = make("button", "big", "EVOLVE");
       b.style.cssText = "display:block;margin:6px auto;height:80px";
       b.onclick = () => {
         const icons = [...card.querySelectorAll<HTMLElement>(".need .item")];
-        const parts = (Object.entries(r.needs) as [Item, number][]).flatMap(([item, n], k) =>
-          Array.from({ length: n }, (_, j): [Item, number, number] => [item, ...onBoard(icons[k], j)]));
+        const parts = [r.seed, ...r.parts.map((p) => p.item)].flatMap((item, k) =>
+          Array.from({ length: k ? 1 : r.seeds }, (_, j): [Item, number, number] => [item, ...onBoard(icons[k], j)]));
         if (!evolve(save, id, i)) return;
         keep();
         showEvo(id);
@@ -539,6 +668,67 @@ function about(id: FormId): void {
     }
     box.append(card);
   });
+}
+
+/** Where each kind of part comes from, as in the crafting plan. */
+const SOURCE: Record<Category, string> = {
+  Signature: "เศษจากมดงาน 15% · Carrier ให้ทั้งชิ้น",
+  Heart: "เศษจากราชินี 1–3",
+  Weapon: "เศษจากทหาร 1–3 · มดงาน 5%",
+  "Legendary Core": "เศษจากราชินี 30%",
+};
+
+// -------------------------------------------------------------------- the workshop
+
+function showShop(): void {
+  field = null;
+  show("shop");
+  $("money").replaceChildren(...MONEY.map((i) => {
+    const e = make("span", "row");
+    e.style.gap = "6px";
+    e.append(icon(i), make("span", "", String(save.bag[i] ?? 0)));
+    return e;
+  }));
+  $("recipes").replaceChildren(...UTILITIES.map((u) => {
+    const e = make("div", "recipe");
+    const what = make("div", "what", `${itemName(u.id)} · ${u.th}`);
+    what.append(make("small", "", u.effect), make("small", "", `ใช้ใน: ${u.mode.map((m) => ({ field: "สนาม", battle: "battle", lab: "Lab" })[m]).join(", ")} · มีอยู่ ${(save.bag[u.id] ?? 0) + (save.pouch[u.id] ?? 0)}`));
+    const cost = make("div", "cost");
+    for (const [i, n] of Object.entries(u.cost) as [Item, number][]) {
+      cost.append(icon(i), make("span", (save.bag[i] ?? 0) < n ? "no" : "", `${save.bag[i] ?? 0}/${n}`));
+    }
+    const b = make("button", "", "ประกอบ") as HTMLButtonElement;
+    b.disabled = Object.entries(u.cost).some(([i, n]) => (save.bag[i as Item] ?? 0) < n!);
+    b.onclick = () => {
+      if (!craft(save, u.id)) return;
+      keep();
+      sound("card");
+      showShop();
+    };
+    e.append(icon(u.id), what, cost, b);
+    return e;
+  }));
+  $("pouchRule").textContent = `${POUCH.slots} ชนิด รวมไม่เกิน ${POUCH.maxTotal} ชิ้น ชนิดละไม่เกิน ${POUCH.maxPerItem} · ของในกระเป๋าใช้ได้ทั้งในสนามและ battle และยังอยู่ในกระเป๋าเมื่อจบรอบ`;
+  $("packing").replaceChildren(...UTILITIES.map((u) => {
+    const e = make("div", "recipe");
+    const what = make("div", "what", itemName(u.id));
+    what.append(make("small", "", `ในคลัง ${save.bag[u.id] ?? 0}`));
+    const n = make("b", "", String(save.pouch[u.id] ?? 0));
+    n.style.cssText = "font-size:30px;min-width:40px;text-align:center";
+    const step = (text: string, d: 1 | -1): HTMLButtonElement => {
+      const b = make("button", "small", text) as HTMLButtonElement;
+      const next = { ...save.pouch, [u.id]: (save.pouch[u.id] ?? 0) + d };
+      b.disabled = d > 0 ? !save.bag[u.id] || !!pouchProblem(next) : !save.pouch[u.id];
+      b.onclick = () => {
+        if (!pack(save, u.id, d)) return;
+        keep();
+        showShop();
+      };
+      return b;
+    };
+    e.append(icon(u.id), what, step("−", -1), n, step("+", 1));
+    return e;
+  }));
 }
 
 // -------------------------------------------------------------------- the fusion
@@ -704,6 +894,10 @@ addEventListener("keydown", (e) => {
     if (e.code === "Space") skill();
     else if (e.code === "KeyE") call();
     else if (e.code === "KeyT") toggleAuto();
+    else if (/^(Digit|Numpad)[456]$/.test(e.code)) {
+      const item = pouchItems().filter((i) => utility(i)?.mode.includes("field"))[Number(e.code.slice(-1)) - 4];
+      if (item) useInField(item);
+    }
     else if (/^(Digit|Numpad)[123]$/.test(e.code)) choose(Number(e.code.slice(-1)) - 1);
   }
 });
@@ -773,6 +967,8 @@ $("quit").onclick = () => {
 };
 $("enter").onclick = enter;
 $("toEvo").onclick = () => showEvo();
+$("toShop").onclick = showShop;
+$("shopBack").onclick = showSelect;
 $("evoBack").onclick = showSelect;
 for (const b of document.querySelectorAll<HTMLButtonElement>(".move")) b.onclick = () => move(b.dataset.move as Move);
 // Buttons must not keep the focus, or Space would press them again.

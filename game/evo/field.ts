@@ -3,7 +3,8 @@
  * the same seed and input replay exactly. The player walks, calls the next ants early, and has one skill.
  */
 import { Rng } from "../sim/rng.ts";
-import { DROPS, edge, FORMS, levelPower, stats, TRIBE, type Bag, type FormId, type Item, type Stats, type Tribe } from "./data.ts";
+import { edge, FORMS, FRAGMENTS, levelPower, stats, table, TRIBE, type Bag, type FormId, type Item, type Stats, type Table, type Tribe } from "./data.ts";
+import { utility, utilityLoot } from "./utility.ts";
 
 export const HZ = 30;
 const DT = 1 / HZ;
@@ -30,7 +31,8 @@ export const RULES = {
   bonus: 1.5, // what called ants are worth
   card: { first: 7, step: 4 },
   kit: { chance: 0.2, heal: 0.25 }, // from brutes
-  seed: 0.09, amber: 0.07, part2: 0.025, // chance per worker
+  // The crafting plan, per worker: a seed 5%, a signature fragment 15%, a weapon fragment 5% (tier 4 and 5 tables).
+  drop: { seed: 0.05, signature: 0.15, weapon: 0.05 },
   carrier: { chance: 0.03, hits: 3, speed: 300, tired: 0.6, sight: 270, stay: 15 }, // it slows down as it flees
 } as const;
 
@@ -53,7 +55,7 @@ export interface Ant {
   found: number; safe: number; // carriers only: when it noticed the player; when it can be hit again
 }
 export interface Acid { x: number; y: number; px: number; py: number; tx: number; ty: number; damage: number; squad: number }
-export interface Loot { x: number; y: number; gem: number; kit: boolean; item: Item | null; rich: boolean; pulled: boolean }
+export interface Loot { x: number; y: number; gem: number; kit: boolean; item: Item | null; frag?: boolean; rich: boolean; pulled: boolean }
 export interface Shell { x: number; y: number; at: number; r: number; damage: number }
 export interface Pool { x: number; y: number; r: number; until: number; dps: number }
 export interface Squad { n: number; wave: number; called: boolean; left: Kind[]; doors: number[]; next: number; main: Kind; tactic: Tactic; learned: boolean }
@@ -67,7 +69,7 @@ export type Event =
   | { t: "hit"; x: number; y: number; n: number }
   | { t: "kill"; x: number; y: number; kind: Kind }
   | { t: "hurt"; n: number } | { t: "splash"; x: number; y: number }
-  | { t: "pick"; what: "gem" | "kit" } | { t: "item"; item: Item }
+  | { t: "pick"; what: "gem" | "kit" } | { t: "item"; item: Item; n: number; frag: boolean } | { t: "use"; item: Item }
   | { t: "squad"; squad: Squad } | { t: "skill" } | { t: "wave"; wave: number } | { t: "clear"; wave: number }
   | { t: "carrier" | "found" | "escaped" | "caught" | "offer" | "card" | "duel" | "end" };
 
@@ -102,7 +104,13 @@ export class Field {
   gems = 0;
   cards = 0;
   kills = 0;
-  found: Bag = {};
+  found: Bag = {}; // whole items found in this run
+  fragsFound: Bag = {};
+  /** Utility effects that are running: until when. */
+  boostUntil = -1;
+  radarUntil = -1;
+  /** What this map gives at this level (data.ts table()). */
+  readonly prizes: Table;
   events: Event[] = [];
   private dash = { until: 0, x: 0, y: 0, hit: new Set<number>() };
   private tallies = new Map<number, Tally>();
@@ -122,6 +130,7 @@ export class Field {
     readonly queen: QueenParams = QUEEN,
   ) {
     this.rng = new Rng(seed);
+    this.prizes = table(tribe, danger);
     this.stats = stats(form);
     this.hero.hp = this.stats.hp;
     const { left, right, top, bottom } = RULES.edge;
@@ -248,9 +257,41 @@ export class Field {
     else if (was === "queen") this.finish("win");
   }
 
-  gain(item: Item): void {
-    this.found[item] = (this.found[item] ?? 0) + 1;
-    this.events.push({ t: "item", item });
+  gain(item: Item, n = 1, frag = false): void {
+    if ((FRAGMENTS[item] ?? 1) <= 1) frag = false; // a part made of one fragment is simply the part
+    const bag = frag ? this.fragsFound : this.found;
+    bag[item] = (bag[item] ?? 0) + n;
+    this.events.push({ t: "item", item, n, frag });
+  }
+  gainAll(loot: { bag: Bag; frags: Bag }): void {
+    for (const [i, n] of Object.entries(loot.bag)) this.gain(i as Item, n);
+    for (const [i, n] of Object.entries(loot.frags)) this.gain(i as Item, n, true);
+  }
+
+  // ------------------------------------------------------------ utility items (the pouch is the page's; these are the effects)
+
+  /** Rocket Boost: faster for a while. Refused while it runs. */
+  boost(): boolean {
+    if (this.busy || this.time < this.boostUntil) return false;
+    this.boostUntil = this.time + (utility("rocketBoost")?.params.durationSec ?? 6);
+    this.events.push({ t: "use", item: "rocketBoost" });
+    return true;
+  }
+  /** Radar: points at the carrier. Refused if there is none, or while it runs. */
+  radar(): boolean {
+    if (this.busy || !this.carrier || this.time < this.radarUntil) return false;
+    this.radarUntil = this.time + (utility("radar")?.params.durationSec ?? 15);
+    this.events.push({ t: "use", item: "radar" });
+    return true;
+  }
+  get radarOn(): boolean { return this.time < this.radarUntil && !!this.carrier; }
+  /** Repair Kit: back 35% of full health, rounded up. Refused at full health. */
+  repair(): boolean {
+    const h = this.hero;
+    if (this.busy || h.hp <= 0 || h.hp >= this.maxHp) return false;
+    h.hp = Math.min(this.maxHp, h.hp + Math.ceil((this.maxHp * (utility("repairKit")?.params.healMaxHpPct ?? 35)) / 100));
+    this.events.push({ t: "use", item: "repairKit" });
+    return true;
   }
 
   // ------------------------------------------------------------ the queen
@@ -385,7 +426,8 @@ export class Field {
     h.px = h.x;
     h.py = h.y;
     const dashing = this.time < this.dash.until;
-    const v = (dashing ? 1300 : this.stats.speed * (1 + 0.08 * this.level.legs)) * DT;
+    const boost = this.time < this.boostUntil ? 1 + (utility("rocketBoost")?.params.moveSpeedPct ?? 40) / 100 : 1;
+    const v = (dashing ? 1300 : this.stats.speed * (1 + 0.08 * this.level.legs) * boost) * DT;
     const [dx, dy] = dashing ? [this.dash.x, this.dash.y] : [h.dx, h.dy];
     if (Math.abs(dx) > 0.05) h.face = Math.sign(dx);
     // Small steps, so that a dash cannot jump over a wall.
@@ -654,12 +696,13 @@ export class Field {
   }
 
   private bury(): void {
-    const drops = DROPS[this.tribe];
+    const tb = this.prizes;
     this.ants = this.ants.filter((a) => {
       if (a.hp > 0) return true;
       if (a.carrier) {
         if (a.safe < 0) return false;
-        this.gain(drops.part3); // certain, as in the concept
+        this.gain(tb.signature); // the whole part it carries, as in the plan
+        this.gainAll({ bag: utilityLoot("Bonus", () => this.rng.next()), frags: {} });
         this.events.push({ t: "caught" }, { t: "duel" });
         this.duel = "soldier"; // its guard was near
         return false;
@@ -672,10 +715,12 @@ export class Field {
       };
       drop({ gem: RULES.ants[a.kind].cost * bonus });
       const luck = bonus * (a.kind === "brute" ? 2.5 : 1);
-      if (this.rng.next() < RULES.seed * luck) drop({ x: a.x + 24, item: drops.seed });
-      if (drops.part2 === "featherClaw" && this.rng.next() < RULES.amber * luck) drop({ x: a.x - 24, item: "amberSeed" });
-      if (this.rng.next() < RULES.part2 * luck) drop({ y: a.y + 18, item: drops.part2 });
+      if (this.rng.next() < RULES.drop.seed * luck) drop({ x: a.x + 24, item: tb.seed });
+      const bit = (i: Item): boolean => (FRAGMENTS[i] ?? 1) > 1;
+      if (this.rng.next() < RULES.drop.signature * luck) drop({ y: a.y + 18, item: tb.signature, frag: bit(tb.signature) });
+      if (tb.weapon && this.rng.next() < RULES.drop.weapon * luck) drop({ x: a.x - 24, item: tb.weapon, frag: bit(tb.weapon) });
       if (a.kind === "brute" && this.rng.next() < RULES.kit.chance) drop({ y: a.y - 18, kit: true });
+      this.gainAll({ bag: utilityLoot("Worker", () => this.rng.next()), frags: {} }); // coins and scrap go straight to the bag
       const t = this.tallies.get(a.squad);
       if (t) t.alive--;
       return false;
@@ -698,7 +743,7 @@ export class Field {
       i.x += ((h.x - i.x) / (d || 1)) * v;
       i.y += ((h.y - i.y) / (d || 1)) * v;
       if (d > 32) return true;
-      if (i.item) this.gain(i.item);
+      if (i.item) this.gain(i.item, 1, !!i.frag);
       else {
         if (i.kit) h.hp = Math.min(this.maxHp, h.hp + this.maxHp * RULES.kit.heal);
         this.gems += i.gem;
@@ -732,7 +777,7 @@ export class Field {
       this.events.push({ t: "duel" });
       return;
     }
-    if (this.wave === 1) this.loot.push({ x: this.hero.x, y: this.hero.y - 130, gem: 0, kit: false, item: DROPS[this.tribe].part2, rich: true, pulled: false });
+    if (this.wave === 1) this.loot.push({ x: this.hero.x, y: this.hero.y - 130, gem: 0, kit: false, item: this.prizes.signature, frag: (FRAGMENTS[this.prizes.signature] ?? 1) > 1, rich: true, pulled: false });
     for (const i of this.loot) i.pulled = true;
     this.hero.hp = Math.min(this.maxHp, this.hero.hp + this.maxHp * 0.15);
     this.resting = true;

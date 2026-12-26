@@ -5,9 +5,9 @@
 import { fileURLToPath } from "node:url";
 import { Rng } from "../sim/rng.ts";
 import { Battle, emptyMemory, MOVES, PAY, type Memory, type Move } from "./battle.ts";
-import { FORM_IDS, FORMS, TRIBES, type FormId, type Tribe } from "./data.ts";
+import { FAMILY, FORM_IDS, FORMS, TRIBES, type FormId, type Item, type Tribe } from "./data.ts";
 import { duelSetup, Field, HZ, QUEEN, type Opinion, type QueenParams } from "./field.ts";
-import { add, evolve, missing, newSave, queenLoot, soldierLoot, type Save } from "./meta.ts";
+import { add, assemble, evolve, missing, newSave, queenLoot, soldierLoot, type Save } from "./meta.ts";
 import { CALLERS, steer, wantsSkill } from "./auto.ts";
 
 export { CALLERS, steer };
@@ -48,7 +48,7 @@ export function run(seed: number, tribe: Tribe, danger: number, form: FormId, o:
       const what = f.duel;
       const b = duel(duelSetup(f), memory, rng, o.fighter ?? "careful");
       f.duels.push(`${what}:${b.result}:${b.turn}`);
-      if (b.result === "win") for (const i of what === "soldier" ? [soldierLoot(tribe, danger, rng)] : queenLoot(tribe, danger, rng)) f.gain(i);
+      if (b.result === "win") f.gainAll(what === "soldier" ? soldierLoot(tribe, danger, rng) : queenLoot(tribe, danger, rng));
       f.afterDuel(b.result === "win", b.you.hp);
       continue;
     }
@@ -84,25 +84,29 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const t of TRIBES) row(`sprout L1 on ${t}`, seeds.map((s) => run(s, t, 1, "sprout")));
   for (const f of FORM_IDS.slice(1)) row(`${f} L${FORMS[f].tier}`, all(FORMS[f].tier, f));
 
-  // How long is the road to a tier 5 form?
-  const road = (seed: number): string => {
+  // How long is the road to a tier 5 form? Minutes of play: field time, plus about 3 seconds a battle turn.
+  const road = (seed: number, tribe: Tribe): string => {
     const save: Save = newSave();
-    const rng = new Rng(seed);
-    const goals: FormId[] = ["finbit", "torpent", "razortide", "abysscoil"];
-    const when: number[] = [];
-    while (save.runs < 60 && when.length < 4) {
+    const goals = FAMILY[tribe];
+    const when: string[] = [];
+    let seconds = 0;
+    while (save.runs < 400 && when.length < 4) {
       save.runs++;
-      const level = Math.min(save.open.tide, FORMS[save.active].tier);
-      const f = run(seed * 1000 + save.runs, "tide", level, save.active, { opinion: save.opinions.tide, memory: save.memory });
-      for (const [i, n] of Object.entries(f.found)) add(save.bag, i as keyof typeof f.found, n);
-      if (f.result === "win") save.beat.tide = Math.max(save.beat.tide, level);
-      if (f.result === "win" && level === save.open.tide) save.open.tide = Math.min(5, level + 1);
-      for (const g of goals) if (!save.forms.includes(g) && !missing(save, FORMS[g].recipes[0]!) && evolve(save, g, 0)) when.push(save.runs);
-      rng.next();
+      const level = Math.min(save.open[tribe], FORMS[save.active].tier);
+      const f = run(seed * 1000 + save.runs, tribe, level, save.active, { opinion: save.opinions[tribe], memory: save.memory });
+      seconds += f.time + (f.duels ?? []).reduce((a, d) => a + 3 * Number(d.split(":")[2]), 0);
+      for (const [i, n] of Object.entries(f.found)) add(save.bag, i as Item, n);
+      for (const [i, n] of Object.entries(f.fragsFound)) add(save.frags, i as Item, n);
+      for (const i of Object.keys(save.frags) as Item[]) while (assemble(save, i));
+      if (f.result === "win") save.beat[tribe] = Math.max(save.beat[tribe], level);
+      if (f.result === "win" && level === save.open[tribe]) save.open[tribe] = Math.min(5, level + 1);
+      for (const g of goals) if (!save.forms.includes(g) && !missing(save, FORMS[g].recipes[0]!) && evolve(save, g, 0)) when.push(`${Math.round(seconds / 60)}m/${save.runs}r`);
     }
-    return when.join(",");
+    return when.join(",") || "-";
   };
-  console.log("runs until tier 2,3,4,5 (tide):", Array.from({ length: 10 }, (_, i) => road(from + i)).join("  "));
+  for (const t of ["tide", "ember"] as const) {
+    console.log(`minutes/runs until tier 2,3,4,5 (${t}):`, Array.from({ length: 5 }, (_, i) => road(from + i, t)).join("  "));
+  }
 
   // Does the memory of the ants matter in battle?
   for (const fighter of Object.keys(FIGHTERS)) {

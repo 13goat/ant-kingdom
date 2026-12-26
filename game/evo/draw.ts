@@ -156,6 +156,28 @@ export class Stage {
     this.sprite(`bot-${f.form}`, frame, x, y + 8, size, h.face > 0);
     g.globalAlpha = 1;
     if (f.time < h.shield) this.oval(x, y - 52, 98, 92, "#3ffaff30", "#95fffa");
+    if (f.time < f.boostUntil) this.oval(x, y, 74 + Math.sin(now / 60) * 6, 24, "#ffb13b40", "#ffb13b");
+    const c = f.radarOn ? f.carrier : undefined;
+    if (c) {
+      // Radar: an arrow round the robot towards the carrier, and a ring on it.
+      const a = Math.atan2(c.y - y, c.x - x);
+      g.save();
+      g.translate(x + Math.cos(a) * 110, y - 40 + Math.sin(a) * 80);
+      g.rotate(a);
+      g.beginPath();
+      g.moveTo(26, 0);
+      g.lineTo(-14, -18);
+      g.lineTo(-6, 0);
+      g.lineTo(-14, 18);
+      g.closePath();
+      g.fillStyle = "#ffd94a";
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = "#2b211b";
+      g.stroke();
+      g.restore();
+      this.oval(c.x, c.y, 60 + ((now / 8) % 40), 22 + ((now / 20) % 14), "#ffd94a18", "#ffd94a");
+    }
   }
 
   /** The V9 sheets: six 256 px cells looking left (idle, walk A, walk B, attack, damaged, die). The feet stand at x, y. */
@@ -292,6 +314,7 @@ export class Stage {
       if (b.sign === "attack") for (let i = 0; i < 3; i++) this.arrow(sx - 70 - i * 34 - ((now / 12) % 34), 690, Math.PI);
     }
     if (round?.you === "guard" && t < 0.9) this.oval(px, 620, 250, 200, "#3ffaff2c", "#95fffa");
+    if (b.shield.actions > 0 || (round?.blocked && t < TURN.end)) this.oval(px, 600, 230 + Math.sin(now / 200) * 6, 230, "#62e0ff22", "#62e0ff");
     if (round?.ant === "guard" && t < 0.9) this.oval(ax, 620, w * 0.5, 200, "#ffb34722", "#ffd27a");
     if (round && t < TURN.strike) {
       const q = t / TURN.strike;

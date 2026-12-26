@@ -1,0 +1,457 @@
+{
+ "version": "utility-playtest-1",
+ "assetVersion": "V9",
+ "status": "proposal",
+ "items": [
+  {
+   "id": "RepairKit",
+   "name": "Repair Kit",
+   "th": "ซ่อมระบบ",
+   "group": "active",
+   "mode": [
+    "field",
+    "battle"
+   ],
+   "priority": "P0",
+   "effect": "ฟื้น HP 35% ของ Max HP ปัดขึ้น ไม่เกิน HP สูงสุด",
+   "rule": "ใช้ได้เมื่อ HP > 0 และยังไม่เต็ม หากเต็มหรือเครื่องดับให้ปฏิเสธ ใน Battle ถือเป็น 1 เทิร์น",
+   "source": "Tutorial × 2, Craft, Bonus Chest",
+   "cost": {
+    "Scrap": 3,
+    "GearCoin": 6
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "healMaxHpPct": 35
+   },
+   "iconPath": "Utility/RepairKit.png"
+  },
+  {
+   "id": "RocketBoost",
+   "name": "Rocket Boost",
+   "th": "เร่งความเร็ว",
+   "group": "active",
+   "mode": [
+    "field"
+   ],
+   "priority": "P0",
+   "effect": "ความเร็วเคลื่อนที่ +40% นาน 6 วินาที",
+   "rule": "ใช้ไล่ Special Bonus หรือหลบศัตรู ไม่ทะลุกำแพง ไม่เพิ่มความเร็วโจมตี ใช้ซ้ำขณะมีผลไม่ได้",
+   "source": "Craft, Bonus Chest",
+   "cost": {
+    "Scrap": 4,
+    "GearCoin": 8
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "moveSpeedPct": 40,
+    "durationSec": 6
+   },
+   "iconPath": "Utility/RocketBoost.png"
+  },
+  {
+   "id": "Radar",
+   "name": "Radar",
+   "th": "ค้นหามดพิเศษ",
+   "group": "active",
+   "mode": [
+    "field"
+   ],
+   "priority": "P0",
+   "effect": "ชี้ทิศและตำแหน่ง Special Bonus ที่ใกล้ที่สุดในด่านปัจจุบัน 15 วินาที",
+   "rule": "ค้นเฉพาะตัวที่มีอยู่จริง ไม่สร้างมดใหม่ หากไม่มีเป้าหมายหรือ Radar ยังทำงานอยู่ ไม่หักไอเทม เมื่อมดตาย/หนี ให้หยุดชี้",
+   "source": "Tutorial × 1, Craft, Bonus Chest",
+   "cost": {
+    "Scrap": 5,
+    "GearCoin": 10
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "durationSec": 15,
+    "target": "Bonus",
+    "spawn": false
+   },
+   "iconPath": "Utility/Radar.png"
+  },
+  {
+   "id": "EnergyShield",
+   "name": "Energy Shield",
+   "th": "เกราะพลังงาน",
+   "group": "active",
+   "mode": [
+    "battle"
+   ],
+   "priority": "P0",
+   "effect": "สร้างเกราะรับความเสียหาย 30% ของ Max HP อยู่ได้ไม่เกิน 2 การโจมตีของศัตรู",
+   "rule": "หักจากเกราะก่อน HP เกราะที่เหลือหมดอายุหลังศัตรูตอบโต้ครบ 2 ครั้ง ใช้ซ้ำตอนยังมีเกราะไม่ได้",
+   "source": "Craft, Bonus Chest",
+   "cost": {
+    "Scrap": 5,
+    "GearCoin": 10
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "shieldMaxHpPct": 30,
+    "enemyActions": 2
+   },
+   "iconPath": "Utility/EnergyShield.png"
+  },
+  {
+   "id": "Scrap",
+   "name": "Scrap",
+   "th": "เศษโลหะทั่วไป",
+   "group": "material",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P0",
+   "effect": "วัตถุดิบประกอบ Utility ใน Lab",
+   "rule": "รวมกองตาม ID แยกจาก Fragment ของ Evolution ห้ามแปลงเป็น Part โดยตรง",
+   "source": "Worker, Soldier, Queen, กล่องเสบียง Field (P1)",
+   "cap": null,
+   "params": {},
+   "iconPath": "Utility/Scrap.png"
+  },
+  {
+   "id": "GearCoin",
+   "name": "Gear Coin",
+   "th": "เงินช่างกล",
+   "group": "material",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P0",
+   "effect": "ค่าประกอบ Utility และค่าบริการ Lab ที่เพิ่มในอนาคต",
+   "rule": "ไม่ใช้ซื้อ Seed หรือ Part โดยตรงใน Prototype",
+   "source": "Worker, Soldier, Queen, กล่องเสบียง Field (P1)",
+   "cap": null,
+   "params": {},
+   "iconPath": "Utility/GearCoin.png"
+  },
+  {
+   "id": "Magnet",
+   "name": "Magnet",
+   "th": "แม่เหล็กเก็บของ",
+   "group": "active",
+   "mode": [
+    "field"
+   ],
+   "priority": "P1",
+   "effect": "รัศมีเก็บกล่องเสบียงในฉาก × 3 เป็นเวลา 12 วินาที",
+   "rule": "ใช้กับเสบียงที่วางในฉากเท่านั้น ไม่ดึงมดหรือ Part จากศัตรู ไม่เพิ่ม Drop ใช้ซ้ำขณะมีผลไม่ได้",
+   "source": "Craft, Bonus Chest",
+   "cost": {
+    "Scrap": 4,
+    "GearCoin": 8
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "radiusMultiplier": 3,
+    "durationSec": 12
+   },
+   "iconPath": "Utility/Magnet.png"
+  },
+  {
+   "id": "Coolant",
+   "name": "Coolant",
+   "th": "ลดความร้อน",
+   "group": "active",
+   "mode": [
+    "battle"
+   ],
+   "priority": "P1",
+   "effect": "รีเซ็ต Skill Cooldown เป็น 0 เพื่อให้ใช้ Skill ได้ในเทิร์นถัดไป",
+   "rule": "ใช้ได้เมื่อ CD > 0 เท่านั้น ศัตรูยังตอบโต้ตามปกติ ไม่ร่าย Skill เพิ่มในเทิร์นเดียว",
+   "source": "Craft",
+   "cost": {
+    "Scrap": 3,
+    "GearCoin": 8,
+    "EnergyCell": 1
+   },
+   "unlock": 0,
+   "cap": 3,
+   "params": {
+    "setSkillCooldown": 0
+   },
+   "iconPath": "Utility/Coolant.png"
+  },
+  {
+   "id": "ShockBomb",
+   "name": "Shock Bomb",
+   "th": "ระเบิดช็อก",
+   "group": "active",
+   "mode": [
+    "battle"
+   ],
+   "priority": "P1",
+   "effect": "สร้างดาเมจ 70% ของ Basic Attack ต่อเป้าหมาย และหยุดการตอบโต้ของ Soldier 1 ครั้ง",
+   "rule": "Queen ยังตอบโต้ได้ แต่ดาเมจครั้งนั้นลด 30% จำกัด 1 ครั้งต่อ Battle กันล็อกศัตรูต่อเนื่อง",
+   "source": "Craft",
+   "cost": {
+    "Scrap": 6,
+    "GearCoin": 12,
+    "EnergyCell": 1
+   },
+   "unlock": 0,
+   "cap": 1,
+   "params": {
+    "attackDamagePct": 70,
+    "soldierSkipActions": 1,
+    "queenDamageReductionPct": 30,
+    "maxPerBattle": 1
+   },
+   "iconPath": "Utility/ShockBomb.png"
+  },
+  {
+   "id": "Overdrive",
+   "name": "Overdrive",
+   "th": "เพิ่มกำลังโจมตี",
+   "group": "active",
+   "mode": [
+    "battle"
+   ],
+   "priority": "P1",
+   "effect": "Basic Attack 2 ครั้งถัดไป แรงขึ้น 60% ภายใน Battle เดียว",
+   "rule": "ไม่บัฟ Skill, Counter หรือ Shock Bomb ใช้ซ้ำหากบัฟยังไม่หมดไม่ได้ สิ้นสุดเมื่อจบ Battle",
+   "source": "Craft หลังปลดล็อก",
+   "cost": {
+    "Scrap": 7,
+    "GearCoin": 15,
+    "EnergyCell": 1
+   },
+   "unlock": 2,
+   "cap": 3,
+   "params": {
+    "basicAttackBonusPct": 60,
+    "charges": 2
+   },
+   "iconPath": "Utility/Overdrive.png"
+  },
+  {
+   "id": "Teleporter",
+   "name": "Teleporter",
+   "th": "กลับฐานทันที",
+   "group": "active",
+   "mode": [
+    "field"
+   ],
+   "priority": "P1",
+   "effect": "กลับ Evolution Lab ทันทีพร้อมของที่ได้แล้ว",
+   "rule": "ใช้เมื่อยังมีชีวิตและไม่มี Battle กำลังทำงาน ไม่มีรางวัลจากมดที่ยังไม่ถูกกำจัด ทางกลับแบบช่องทางปกติยังฟรี",
+   "source": "Craft หลังปลดล็อก",
+   "cost": {
+    "Scrap": 6,
+    "GearCoin": 12,
+    "EnergyCell": 1
+   },
+   "unlock": 2,
+   "cap": 1,
+   "params": {
+    "returnTo": "lab"
+   },
+   "iconPath": "Utility/Teleporter.png"
+  },
+  {
+   "id": "ReviveChip",
+   "name": "Revive Chip",
+   "th": "กู้ระบบหลังเครื่องดับ",
+   "group": "active",
+   "mode": [
+    "field",
+    "battle"
+   ],
+   "priority": "P1",
+   "effect": "เมื่อ HP ถึง 0 ให้เลือกกู้ระบบ ฟื้น HP 30% ของ Max HP",
+   "rule": "ต้องจองไว้ในกระเป๋าภารกิจ จำกัด 1 ครั้งต่อการออกจาก Lab ยืนยันก่อนเกมตัดสินแพ้ ไม่รีเซ็ต HP ของศัตรู ไม่ได้รางวัลซ้ำ",
+   "source": "Craft หลังปลดล็อก",
+   "cost": {
+    "Scrap": 10,
+    "GearCoin": 25,
+    "EnergyCell": 2
+   },
+   "unlock": 3,
+   "cap": 1,
+   "params": {
+    "reviveHpPct": 30,
+    "maxPerExpedition": 1
+   },
+   "iconPath": "Utility/ReviveChip.png"
+  },
+  {
+   "id": "EnergyCell",
+   "name": "Energy Cell",
+   "th": "เซลล์พลังงาน",
+   "group": "material",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P1",
+   "effect": "ส่วนประกอบของ Utility ขั้นสูง",
+   "rule": "เก็บเป็นวัตถุดิบ Craft ไม่เพิ่มเกจพลังงานใหม่ในการเล่นช่วง Prototype",
+   "source": "Soldier, Queen",
+   "cap": null,
+   "params": {},
+   "iconPath": "Utility/EnergyCell.png"
+  },
+  {
+   "id": "DataChip",
+   "name": "Data Chip",
+   "th": "ข้อมูลเทคโนโลยี",
+   "group": "material",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P1",
+   "effect": "ใช้วิจัยเพื่อปลดล็อกสูตร Overdrive, Teleporter และ Revive Chip แบบถาวร",
+   "rule": "ใช้ครั้งเดียวต่อสูตรตามจำนวนที่กำหนด ปลดล็อกแล้วผลิตซ้ำได้โดยไม่เสีย Chip อีก",
+   "source": "Soldier, Queen",
+   "cap": null,
+   "params": {},
+   "iconPath": "Utility/DataChip.png"
+  },
+  {
+   "id": "XPcrystal",
+   "name": "XP Crystal",
+   "th": "คริสตัลประสบการณ์",
+   "group": "labUse",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P1",
+   "effect": "เพิ่ม EXP 30 หน่วยต่อชิ้น ให้ตัวละครที่กำลังใช้งาน",
+   "rule": "ใช้ใน Lab เท่านั้น จำนวน EXP เป็นค่าเริ่มทดสอบ รองรับ Level Up ตามระบบเดิม ไม่ข้าม Tier และไม่ใช้เมื่อ EXP รับเพิ่มไม่ได้",
+   "source": "Worker, Queen",
+   "cap": null,
+   "params": {
+    "xp": 30
+   },
+   "iconPath": "Utility/XPcrystal.png"
+  },
+  {
+   "id": "BonusChest",
+   "name": "Bonus Chest",
+   "th": "กล่องรางวัล",
+   "group": "labUse",
+   "mode": [
+    "lab"
+   ],
+   "priority": "P1",
+   "effect": "เปิดใน Lab ได้ Gear Coin 15 + Scrap 5 + Utility 1 ชิ้น",
+   "rule": "สุ่ม Utility 5 ชนิด โอกาสอย่างละ 20% (Repair Kit, Rocket Boost, Radar, Energy Shield, Magnet) ไม่มี Evo Part หรือ Seed เปิดซ้ำด้วยธุรกรรมเดิมไม่ได้",
+   "source": "Queen",
+   "cap": null,
+   "params": {
+    "guaranteed": {
+     "GearCoin": 15,
+     "Scrap": 5
+    },
+    "uniformPool": [
+     "RepairKit",
+     "RocketBoost",
+     "Radar",
+     "EnergyShield",
+     "Magnet"
+    ]
+   },
+   "iconPath": "Utility/BonusChest.png"
+  }
+ ],
+ "drops": [
+  {
+   "enemy": "Worker",
+   "base": {
+    "GearCoin": 1
+   },
+   "rolls": [
+    {
+     "id": "Scrap",
+     "chance": 35,
+     "qty": 1
+    },
+    {
+     "id": "XPcrystal",
+     "chance": 5,
+     "qty": 1,
+     "phase": "P1"
+    }
+   ]
+  },
+  {
+   "enemy": "Bonus",
+   "base": {
+    "GearCoin": 5
+   },
+   "rolls": []
+  },
+  {
+   "enemy": "Soldier",
+   "base": {
+    "GearCoin": 8,
+    "Scrap": 3,
+    "EnergyCell": 1
+   },
+   "rolls": [
+    {
+     "id": "DataChip",
+     "chance": 20,
+     "qty": 1,
+     "phase": "P1"
+    }
+   ]
+  },
+  {
+   "enemy": "Queen",
+   "base": {
+    "GearCoin": 15,
+    "Scrap": 5,
+    "EnergyCell": 2,
+    "DataChip": 1,
+    "BonusChest": 1
+   },
+   "rolls": [
+    {
+     "id": "XPcrystal",
+     "chance": 50,
+     "qty": 1,
+     "phase": "P1"
+    }
+   ]
+  }
+ ],
+ "pouch": {
+  "slots": 3,
+  "maxTotal": 6,
+  "maxPerItem": 3,
+  "perExpeditionReviveLimit": 1,
+  "pvpAllowed": false
+ },
+ "tutorial": {
+  "RepairKit": 2,
+  "Radar": 1
+ },
+ "fieldCache": {
+  "phase": "P1",
+  "maxPerExpedition": 3,
+  "spawnAtWorkerKills": [
+   5,
+   10,
+   15
+  ],
+  "guaranteed": {
+   "Scrap": 2,
+   "GearCoin": 3
+  }
+ },
+ "dropRules": {
+  "independentRolls": true,
+  "phaseGating": true,
+  "bonusPartPreserved": true,
+  "workerExpPreserved": true
+ },
+ "currency": "GearCoin"
+}

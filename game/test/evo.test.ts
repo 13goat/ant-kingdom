@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Battle, emptyMemory, MOVES, PAY, type Memory } from "../evo/battle.ts";
+import { Battle, emptyMemory, MOVES, OPEN, PAY, type Memory } from "../evo/battle.ts";
 import { duel, run } from "../evo/bots.ts";
-import { DROPS, dropLevel, edge, FORM_IDS, FORMS, ITEMS, stats, TRIBES, type Item } from "../evo/data.ts";
+import { dropLevel, edge, FAMILY, FORM_IDS, FORMS, FRAGMENTS, ITEMS, stats, table, TRIBES, whereFrom } from "../evo/data.ts";
+import { readPlan } from "../evo/plans.ts";
+import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/utility.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
-import { evolve, mayAuto, missing, newSave, queenLoot, readSave, soldierLoot } from "../evo/meta.ts";
+import { assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
 
 const seconds = (f: Field, s: number): void => {
@@ -18,33 +20,40 @@ const seconds = (f: Field, s: number): void => {
 
 // -------------------------------------------------------------------- the concept, as data
 
-test("20 forms in 5 tiers; each can be reached from Sprout with parts that some ant drops", () => {
+test("20 forms in 5 tiers; every part of every recipe drops on some map, at a level below the form's tier", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map((t) => FORM_IDS.filter((f) => FORMS[f].tier === t).length), [1, 4, 5, 5, 5]);
-  const dropped = new Set<Item>([...TRIBES.flatMap((t) => Object.values(DROPS[t])), "amberSeed"]);
-  assert.equal(dropped.size, ITEMS.length);
   for (const f of FORM_IDS.slice(1)) {
     assert.ok(FORMS[f].recipes.length > 0, f);
     for (const r of FORMS[f].recipes) {
-      assert.equal(FORMS[r.from].tier, FORMS[f].tier - 1, f);
-      for (const i of Object.keys(r.needs)) assert.ok(dropped.has(i as Item), `${f} needs ${i}`);
+      assert.equal(FORMS[r.from].tier, FORMS[f].tier - (r.cross ? 1 : 1), f);
+      for (const i of [r.seed, ...r.parts.map((p) => p.item)]) {
+        assert.ok(whereFrom(i).length > 0, `${f} needs ${i}, which nothing drops`);
+        assert.ok(dropLevel(i) <= Math.max(1, FORMS[f].tier - 1), `${f} needs ${i} from level ${dropLevel(i)}`);
+      }
     }
     assert.ok(stats(f).hp > 0 && stats(f).damage > 0);
   }
   assert.equal(FORM_IDS.flatMap((f) => FORMS[f].recipes).filter((r) => r.cross).length, 6);
+  assert.equal(ITEMS.length, 55 + 16);
 });
 
-test("each tribe drops the parts that the V9 recipes of its line ask for", () => {
-  const v9 = JSON.parse(readFileSync(new URL("../../docs/GameConcept/3Metal-EVO-Battle-Sprites/Metal-EVO-V9-Items/recipes.json", import.meta.url), "utf8")) as
-    { recipes: Record<string, { tier: number; seed: string; parts: string[] }> };
-  const key = (s: string): string => s.replace(/^./, (c) => c.toLowerCase());
-  for (const [name, r] of Object.entries(v9.recipes)) {
+test("recipes, fragments and seeds are those of the owner's crafting plan", () => {
+  const plan = readPlan("crafting") as { recipes: Record<string, { tier: number; seed: string; seedCount: number; from: string; cross: string[]; parts: { id: string; fragments: number }[] }> };
+  const low = (x: string): string => x[0]!.toLowerCase() + x.slice(1);
+  for (const [name, r] of Object.entries(plan.recipes)) {
     const f = FORMS[name.toLowerCase() as "sprout"];
-    if (!f.tribe || r.tier > 4) continue; // tier 5 parts and the shared clawkit are not in the game yet
-    const d = DROPS[f.tribe];
-    assert.equal(key(r.seed), d.seed, name);
-    const want = { 2: [d.part2], 3: [d.heart3, d.part3], 4: [d.heart4, d.weapon, d.part4] }[r.tier as 2 | 3 | 4];
-    assert.deepEqual(r.parts.map(key).sort(), [...want].sort(), name);
+    const [normal, ...cross] = f.recipes;
+    assert.equal(normal!.from, r.from.toLowerCase(), name);
+    assert.deepEqual([normal!.seed, normal!.seeds], [low(r.seed), r.seedCount], name);
+    assert.deepEqual(normal!.parts.map((p) => [p.item, p.fragments]), r.parts.map((p) => [low(p.id), p.fragments]), name);
+    assert.deepEqual(cross.map((c) => [c.from, c.seeds]), r.cross.map((c) => [c.toLowerCase(), r.seedCount + r.tier]), name);
   }
+  // A map's table at level L is its line's recipe one tier up.
+  assert.deepEqual(table("ember", 1), { tier: 2, form: "clawkit", seed: "amberSeed", signature: "featherClaw", heart: null, weapon: null, core: null });
+  assert.deepEqual(table("tide", 3), { tier: 4, form: "razortide", seed: "oceanSeed", signature: "tailRotor", heart: "abyssHeart", weapon: "razorPincer", core: null });
+  assert.equal(table("venom", 5).core, "volcanoCore");
+  assert.deepEqual(table("gale", 4), table("gale", 5));
+  assert.equal(FAMILY.gale[0], "clawkit");
 });
 
 test("each element beats one and loses to one", () => {
@@ -129,7 +138,8 @@ test("a carrier takes three hits, always drops its part, and its guard attacks",
   }
   assert.equal(hits, 3);
   assert.equal(f.duel, "soldier");
-  assert.equal(f.found.jetTalon, 1);
+  assert.equal(f.found.featherClaw, 1, "the whole signature part of the level 1 table");
+  assert.equal(f.found.gearCoin, 5);
   assert.ok(duelSetup(f).you.hp <= f.maxHp);
 });
 
@@ -240,15 +250,40 @@ test("the ant learns habits: one who always attacks is beaten, and the signs are
 
 // -------------------------------------------------------------------- what is kept
 
-test("evolving uses up the parts, keeps the old form, and cannot be done twice", () => {
+test("evolving uses up the seeds and one of each part, keeps the old form, and cannot be done twice", () => {
   const s = newSave();
-  assert.equal(missing(s, FORMS.finbit.recipes[0]!), "parts");
+  assert.equal(missing(s, FORMS.finbit.recipes[0]!), "seeds");
   assert.equal(missing(s, FORMS.torpent.recipes[0]!), "form");
-  s.bag = { oceanSeed: 4, finRing: 1 };
+  s.bag = { oceanSeed: 2 };
+  assert.equal(missing(s, FORMS.finbit.recipes[0]!), "parts");
+  s.bag.finRing = 1;
   assert.ok(evolve(s, "finbit", 0));
   assert.deepEqual([s.bag.oceanSeed, s.bag.finRing, s.active, s.forms], [1, 0, "finbit", ["sprout", "finbit"]]);
   assert.equal(evolve(s, "finbit", 0), false);
   assert.equal(evolve(s, "torpent", 0), false);
+});
+
+test("fragments go together only when there are enough, and the rest stay", () => {
+  const s = newSave();
+  assert.equal(FRAGMENTS.hydraulicArm, 8);
+  s.frags.hydraulicArm = 7;
+  assert.equal(assemble(s, "hydraulicArm"), false);
+  s.frags.hydraulicArm = 9;
+  assert.ok(assemble(s, "hydraulicArm"));
+  assert.deepEqual([s.frags.hydraulicArm, s.bag.hydraulicArm], [1, 1]);
+  assert.equal(assemble(s, "gearCoin"), false, "only parts have fragments");
+});
+
+test("a cross path asks for the target's seeds, six of them, and the target's parts", () => {
+  const s = newSave();
+  s.forms.push("clawkit", "blazefang");
+  const cross = FORMS.skyrake.recipes.findIndex((r) => r.from === "blazefang");
+  s.bag = { azureSeed: 5, turbineHeart: 1, goldenTalon: 1, jetWing: 1 };
+  assert.equal(evolve(s, "skyrake", cross), false);
+  assert.equal(s.bag.azureSeed, 5, "nothing is taken when it fails");
+  s.bag.azureSeed = 6;
+  assert.ok(evolve(s, "skyrake", cross));
+  assert.equal(FORMS.bastion.recipes.some((r) => r.from === "blazefang"), false, "no skipping tiers");
 });
 
 test("a save survives a round trip, and a broken one does no harm", () => {
@@ -265,27 +300,84 @@ test("a save survives a round trip, and a broken one does no harm", () => {
   assert.deepEqual(odd, newSave());
 });
 
-test("a map at level L drops only what a tier L+1 form needs: one easy map does not reach tier 3", () => {
+test("battles give what the plan says: queens a seed and heart fragments, soldiers weapon fragments from tier 4, cores only at tier 5", () => {
   const rng = new Rng(3);
   for (const t of TRIBES) {
-    const d = DROPS[t];
-    for (let i = 0; i < 50; i++) {
-      assert.deepEqual(queenLoot(t, 1, rng), [d.seed, d.seed]);
-      assert.equal(soldierLoot(t, 2, rng), d.seed);
-      assert.ok(queenLoot(t, 3, rng).every((x) => x === d.heart3));
-      assert.ok([d.weapon, d.part4].includes(soldierLoot(t, 3, rng)));
+    for (let i = 0; i < 40; i++) {
+      const q1 = queenLoot(t, 1, rng);
+      assert.equal(q1.bag[table(t, 1).seed], 1);
+      assert.deepEqual(q1.frags, {}, "a tier 2 table has no heart");
+      assert.equal(q1.bag.gearCoin, 15);
+      assert.equal(q1.bag.scrap, 5);
+      const q2 = queenLoot(t, 2, rng).frags[table(t, 2).heart!]!;
+      assert.ok(q2 >= 1 && q2 <= 3);
+      assert.deepEqual(soldierLoot(t, 2, rng).frags, {}, "no weapons before tier 4");
+      const w = soldierLoot(t, 3, rng).frags[table(t, 3).weapon!]!;
+      assert.ok(w >= 1 && w <= 3);
+      assert.equal(queenLoot(t, 3, rng).frags[table(t, 4).core ?? "scrap"], undefined);
     }
-    assert.ok(Array.from({ length: 50 }, () => queenLoot(t, 4, rng)).some((l) => l.includes(d.heart4)));
+    const cores = Array.from({ length: 400 }, () => queenLoot(t, 5, rng).frags[table(t, 5).core!] ?? 0).reduce((a, b) => a + b, 0);
+    assert.ok(cores > 90 && cores < 150, `about 30% of queens leave a core fragment: ${cores}/400`);
   }
-  for (const f of FORM_IDS) {
-    for (const r of FORMS[f].recipes) {
-      if (r.cross) continue;
-      for (const i of Object.keys(r.needs) as Item[]) assert.ok(dropLevel(i) <= FORMS[f].tier - 1, `${f} needs ${i}`);
-    }
-  }
-  for (const f of ["blazefang", "jetgriff", "mortoad", "mammothrax", "torpent"] as const) {
-    assert.ok(Object.keys(FORMS[f].recipes[0]!.needs).some((i) => dropLevel(i as Item) === 2), `${f} needs a level 2 part`);
-  }
+  // Utility drops: P0 gives only coins and scrap.
+  assert.deepEqual(utilityLoot("Soldier", () => 0), { gearCoin: 8, scrap: 3 });
+  assert.deepEqual(utilityLoot("Worker", () => 0.99), { gearCoin: 1 });
+  assert.deepEqual(utilityLoot("Worker", () => 0), { gearCoin: 1, scrap: 1 });
+});
+
+test("workshop and pouch: four P0 recipes, three kinds, six items, the tutorial items packed", () => {
+  assert.deepEqual(UTILITIES.map((u) => u.id), ["repairKit", "rocketBoost", "radar", "energyShield"]);
+  const s = newSave();
+  assert.deepEqual(s.pouch, TUTORIAL);
+  assert.deepEqual(TUTORIAL, { repairKit: 2, radar: 1 });
+  assert.equal(craft(s, "repairKit"), false);
+  s.bag = { scrap: 5, gearCoin: 10 };
+  assert.ok(craft(s, "repairKit"));
+  assert.deepEqual([s.bag.scrap, s.bag.gearCoin, s.bag.repairKit], [2, 4, 1]);
+  assert.equal(craft(s, "magnet"), false, "P1 items are not made yet");
+  assert.ok(pack(s, "repairKit", 1));
+  assert.equal(pack(s, "repairKit", 1), false, "none left in the bag");
+  assert.equal(POUCH.slots, 3);
+  assert.equal(pouchProblem({ repairKit: 3, radar: 2, rocketBoost: 1 }), null);
+  assert.ok(pouchProblem({ repairKit: 3, radar: 3, rocketBoost: 1 }), "seven items");
+  assert.ok(pouchProblem({ repairKit: 1, radar: 1, rocketBoost: 1, energyShield: 1 }), "four kinds");
+  assert.ok(pouchProblem({ repairKit: 4 }), "more than three of one");
+});
+
+test("field items: boost runs six seconds, radar needs a carrier, a repair kit is refused at full health", () => {
+  const f = new Field(5, "tide", 1, "sprout");
+  assert.equal(f.radar(), false, "no carrier: refused");
+  assert.equal(f.repair(), false, "full health: refused");
+  f.hero.hp = 10;
+  assert.ok(f.repair());
+  assert.equal(f.hero.hp, 10 + Math.ceil(f.maxHp * 0.35));
+  assert.ok(f.boost());
+  assert.equal(f.boost(), false, "not again while it runs");
+  const x = f.hero.x;
+  f.walk(1, 0);
+  f.step();
+  const fast = f.hero.x - x;
+  f.tick += 7 * HZ;
+  const x2 = f.hero.x;
+  f.step();
+  assert.ok(Math.abs(fast / (f.hero.x - x2) - 1.4) < 0.05 || f.hero.x === x2, `40% faster: ${fast} against ${f.hero.x - x2}`);
+});
+
+test("battle items: a repair kit costs the turn, the shield takes 30% of full health over two ant actions", () => {
+  const b = new Battle({ you: { hp: 100, max: 100, power: 10 }, ant: { hp: 500, power: 20 }, sharp: 0 }, emptyMemory(), new Rng(2));
+  assert.equal(b.use("repairKit"), null, "full health: refused");
+  assert.ok(b.use("energyShield"));
+  assert.equal(b.use("energyShield"), null, "not while one is up");
+  let blocked = b.shield.hp === 30 ? 0 : 30 - b.shield.hp;
+  for (let i = 0; i < 3 && !b.result; i++) blocked += b.play("guard")!.blocked;
+  assert.ok(blocked <= 30, `the shield never takes more than 30: ${blocked}`);
+  assert.equal(b.shield.actions, 0);
+  b.you.hp = 50;
+  const turn = b.turn;
+  const r = b.use("repairKit")!;
+  assert.equal(b.turn, turn + 1);
+  assert.equal(r.hurtYou, Math.round(OPEN[r.ant] * 20));
+  assert.equal(b.you.hp, Math.min(100, 50 + 35) - r.hurtYou);
 });
 
 test("autoplay opens only where the player has won by hand, and old saves keep what they earned", () => {

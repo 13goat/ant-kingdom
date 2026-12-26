@@ -25,6 +25,13 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
 6. **Added 2026-12-21: a map at level L drops only what a tier L+1 form needs.** Hearts for tier 3 come from queens
    at level 2, tier 4 weapons and armour from soldiers at level 3, tier 5 hearts at level 4; below that they drop seeds.
    The owner noticed that one map at level 1 could reach tier 3.
+8. **Added 2026-12-26: crafting and utility follow the owner's two V9 plans** (`Metal-EVO-Crafting-Plan.html`,
+   `Metal-EVO-Utility-Item-Plan.html`). `npm run evo-plans` copies their configs into `game/evo/config/`; a test keeps
+   the recipes equal to the plan. Parts drop as fragments and are put together; a recipe takes one of each part and
+   1/1/2/3 seeds; six cross paths to tier 4 take six seeds of the target line. Utility phase P0 only: Scrap and Gear
+   Coin, a workshop of four recipes, a pouch of three kinds and six items. Battles still come from the run
+   (carrier → soldier, wave 3 → queen), not from kill counts, because that loop was already tested.
+   The pouch stays packed between runs instead of emptying at the end of each.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

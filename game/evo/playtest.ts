@@ -146,9 +146,11 @@ async function playMap(browser: Browser, tribe: Tribe): Promise<void> {
   for (let n = 1; n <= 3; n++) {
     const run = await playRun(p, tribe, n);
     runs.push(run);
-    const evolve = p.locator("#resultButtons button", { hasText: "EVOLVE:" });
+    const evolve = p.locator("#resultButtons button", { hasText: /^(EVOLVE|ประกอบชิ้นส่วน):/ });
     if (await evolve.count()) {
       await evolve.click();
+      // Put fragments together, as a player would, then evolve.
+      for (let i = 0; i < 8 && (await p.locator("#about button", { hasText: "ประกอบ" }).count()); i++) await p.locator("#about button", { hasText: "ประกอบ" }).first().click();
       await p.locator("#about button", { hasText: "EVOLVE" }).first().click();
       run.evolved = await ev<string>(p, "evo.save().active");
       await closeFuse(p);
@@ -267,7 +269,7 @@ async function fieldChecks(b: Browser): Promise<void> {
     await until(p, `evo.field().tick > ${t}`);
     return [same, `เวลาหยุด: ${yes(same)} · เล่นต่อได้`, [s]];
   });
-  await check(G, "ตี Carrier ครบ 3 ครั้ง", "ได้ Blade Tail แล้วเข้า battle กับทหาร", true, async () => {
+  await check(G, "ตี Carrier ครบ 3 ครั้ง", "ได้ชิ้นส่วนที่มันแบกทั้งชิ้น แล้วเข้า battle กับทหาร", true, async () => {
     await ev(p, "(() => { const f = evo.field(); f.hero.x = 836; f.hero.y = 490; f.cool.hit = 99; f.ants = [f.hatch('runner', 0, false, 600, 490, true)]; return 0; })()");
     await until(p, "evo.field().carrier && evo.field().carrier.found");
     await settle(p);
@@ -277,9 +279,9 @@ async function fieldChecks(b: Browser): Promise<void> {
     await ev(p, "clearInterval(chase)");
     await settle(p);
     const s2 = await shot(p, "field-ambush");
-    const tail = await ev<number>(p, "evo.field().found.bladeTail || 0");
+    const [name, got] = await ev<[string, number]>(p, "[evo.field().prizes.signature, evo.field().found[evo.field().prizes.signature] || 0]");
     await p.waitForSelector("#fight:not([hidden])");
-    return [tail === 1, `ได้ Blade Tail ${tail} ชิ้น แล้วเข้า battle`, [s, s2]];
+    return [got === 1, `ได้ ${name} ${got} ชิ้น แล้วเข้า battle`, [s, s2]];
   });
   await p.context().close();
 }
@@ -326,11 +328,83 @@ async function autoChecks(b: Browser): Promise<void> {
   await check(G, "ราชินีไม่จำนิสัยของ AUTO", "ออกจากรอบแล้วความจำของราชินีเท่าเดิม", true, async () => {
     await until(p, "!evo.battle()");
     await ev(p, "evo.field().opinion.kinds.runner = 1.7; 0");
-    if (await p.locator("#cards:not([hidden])").count()) { await p.waitForTimeout(400); await p.click("#choices button:nth-child(1)"); }
-    await p.keyboard.press("KeyP");
+    for (let i = 0; i < 20 && !(await p.locator("#quit").isVisible()); i++) {
+      if (await p.locator("#cards:not([hidden])").count()) { await p.waitForTimeout(400); await p.click("#choices button:nth-child(1)"); }
+      else if (!(await p.locator("#paused:not([hidden])").count())) await p.keyboard.press("KeyP");
+      await p.waitForTimeout(250);
+    }
+    if (!(await p.locator("#quit").isVisible())) {
+      const why = await ev<string>(p, "JSON.stringify({ result: evo.field() && evo.field().result, battle: !!evo.battle(), shown: [...document.querySelectorAll('section:not([hidden]), [id]:not([hidden]).on')].map((e) => e.id) })");
+      return [false, `ปุ่มออกไม่ขึ้น ${why}`];
+    }
     await p.click("#quit");
     const after = await ev<string>(p, "JSON.stringify(evo.save().opinions.ember)");
     return [after === queen, after === queen ? "เท่าเดิม" : `เปลี่ยนเป็น ${after}`];
+  });
+  await p.context().close();
+}
+
+async function utilityChecks(b: Browser): Promise<void> {
+  const G = "เศษ Workshop และกระเป๋า";
+  const p = await open(b);
+  await check(G, "ประกอบเศษเป็นชิ้นส่วน", "เศษ 9 ใช้ 8 เหลือ 1 และได้ชิ้นส่วน 1 ชิ้น", true, async () => {
+    await ev(p, "Object.assign(evo.save(), { forms: ['sprout', 'clawkit', 'blazefang'], active: 'blazefang' }); evo.save().frags.hydraulicArm = 9; 0");
+    await p.click("#toEvo");
+    await p.click("[aria-label=RAMCLAW]", { force: true });
+    await settle(p);
+    const s1 = await shot(p, "craft-before");
+    const row = p.locator("#about .need", { hasText: "Hydraulic Arm" }).first();
+    await row.locator("button", { hasText: "ประกอบ" }).click();
+    const [frags, whole] = await ev<[number, number]>(p, "[evo.save().frags.hydraulicArm, evo.save().bag.hydraulicArm]");
+    await p.click("#evoBack");
+    return [frags === 1 && whole === 1, `เหลือเศษ ${frags} · ได้ชิ้นส่วน ${whole}`, [s1]];
+  });
+  await check(G, "Workshop ประกอบ Repair Kit", "Scrap 3 และ Gear Coin 6 หายไป ได้ Repair Kit 1", true, async () => {
+    await ev(p, "Object.assign(evo.save().bag, { scrap: 5, gearCoin: 10 }); 0");
+    await p.click("#toShop");
+    await settle(p);
+    const s1 = await shot(p, "shop");
+    await p.locator("#recipes .recipe", { hasText: "Repair Kit" }).locator("button").click();
+    const bag = await ev<Record<string, number>>(p, "evo.save().bag");
+    return [bag.scrap === 2 && bag.gearCoin === 4 && bag.repairKit === 1, `Scrap ${bag.scrap} · Gear Coin ${bag.gearCoin} · Repair Kit ${bag.repairKit}`, [s1]];
+  });
+  await check(G, "จัดกระเป๋า", "ชนิดที่ 4 ใส่ไม่ได้ ใส่ชนิดเดิมเพิ่มได้", false, async () => {
+    await ev(p, "Object.assign(evo.save().bag, { rocketBoost: 2, energyShield: 1 }); 0");
+    await p.click("#shopBack");
+    await p.click("#toShop");
+    const plus = (name: string) => p.locator("#packing .recipe", { hasText: name }).locator("button", { hasText: "+" });
+    await plus("Rocket Boost").click();
+    const fourthOff = await plus("Energy Shield").isDisabled();
+    await plus("Repair Kit").click();
+    const pouch = await ev<Record<string, number>>(p, "evo.save().pouch");
+    const s1 = await shot(p, "shop-pouch");
+    return [fourthOff && pouch.repairKit === 3 && pouch.rocketBoost === 1, `กระเป๋า ${JSON.stringify(pouch)} · ชนิดที่ 4 กดไม่ได้: ${yes(fourthOff)}`, [s1]];
+  });
+  await p.click("#shopBack");
+  await enterQuiet(p);
+  await check(G, "Radar ในสนาม", "ไม่มี Carrier ไม่เสียของ · มี Carrier ชี้ทางและหัก 1", true, async () => {
+    const key = async (item: string): Promise<void> => {
+      const k = await ev<number>(p, `[...document.querySelectorAll('#pouch .use')].findIndex((b) => b.dataset.item === '${item}')`);
+      await p.keyboard.press(`Digit${k + 4}`);
+    };
+    await key("radar");
+    const kept = await ev<number>(p, "evo.save().pouch.radar || 0");
+    await ev(p, "(() => { const f = evo.field(); f.ants = [f.hatch('runner', 0, false, 1300, 300, true)]; return 0; })()");
+    await key("radar");
+    await p.waitForTimeout(300);
+    const [left, on] = await ev<[number, boolean]>(p, "[evo.save().pouch.radar || 0, evo.field().radarOn]");
+    const s1 = await shot(p, "field-radar");
+    return [kept === 1 && left === 0 && on, `ไม่มี Carrier: เหลือ ${kept} · มี Carrier: เหลือ ${left} ลูกศรชี้: ${yes(on)}`, [s1]];
+  });
+  await check(G, "Repair Kit ใน battle", "ใช้แทนท่า 1 เทิร์น เลือดเพิ่ม และหักของ 1", true, async () => {
+    await startFight(p, "soldier");
+    await ev(p, "evo.battle().you.hp = 20; 0");
+    await p.click("#items .use");
+    await until(p, "!document.getElementById('tally').classList.contains('on') && evo.battle() && evo.battle().turn === 2 || !evo.battle()");
+    const [turn, kits] = await ev<[number, number]>(p, "[evo.battle() ? evo.battle().turn : 0, evo.save().pouch.repairKit || 0]");
+    const s1 = await shot(p, "battle-item");
+    await attackUntilOver(p);
+    return [turn === 2 && kits === 2, `ไปเทิร์น ${turn} · Repair Kit เหลือ ${kits} จาก 3`, [s1]];
   });
   await p.context().close();
 }
@@ -590,7 +664,7 @@ try {
   await Promise.all(Array.from({ length: at }, async () => {
     for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);
   }));
-  await Promise.all([fieldChecks, autoChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
+  await Promise.all([fieldChecks, autoChecks, utilityChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
 
   runs.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe) || a.n - b.n);
   const results: Results = { date: new Date().toLocaleDateString("sv"), browser: `Edge ${browser.version()}`, perf, runs, checks, errors };

@@ -65,7 +65,30 @@
   #knob { width: 96px; height: 124px; left: 47px; top: 14px; }
   #gains { left: 26px; top: 190px; display: flex; flex-direction: column; gap: 6px; }
   .gain { display: flex; align-items: center; gap: 8px; padding: 2px 16px 2px 6px; border-radius: 14px; background: #15242bd8; font-size: 20px; animation: slide .25s ease-out; }
-  .item { display: inline-block; width: 64px; height: 64px; background: url(evo/items.webp); background-size: 700% 500%; }
+  .item { display: inline-block; position: relative; flex: none; width: 64px; height: 64px; background: url(evo/items.webp); background-size: 700% 1100%; }
+  .item.frag::after { content: "🧩"; position: absolute; right: -6px; bottom: -6px; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 0 #0008); }
+  /* The pouch in the field and in battle */
+  #pouch, #items { display: flex; gap: 12px; }
+  #pouch { position: absolute; left: 250px; top: 806px; }
+  #items { position: absolute; left: 1300px; top: 796px; }
+  .use { position: relative; width: 104px; height: 104px; border-radius: 22px; border: 4px solid #b79a66; background: #15242be6; }
+  .use .item { width: 76px; height: 76px; margin-top: 6px; }
+  .use b { position: absolute; right: 4px; bottom: 2px; padding: 0 8px; border-radius: 10px; background: #2b211b; color: #fff0cf; font-size: 20px; }
+  .use kbd { position: absolute; left: 6px; top: 2px; font-size: 18px; color: #fff0cf; }
+  .use .time { position: absolute; inset: 0; border-radius: 18px; }
+  .use:disabled { opacity: .5; }
+  /* Workshop */
+  #shop .panel { position: absolute; top: 140px; height: 780px; padding: 18px 26px; overflow-y: auto; }
+  .recipe { display: flex; align-items: center; gap: 16px; padding: 10px 6px; border-bottom: 3px solid #d9c09680; font-size: 21px; }
+  .recipe .item { width: 84px; height: 84px; }
+  .recipe .what { flex: 1; }
+  .recipe .what small { display: block; font-size: 18px; font-weight: 600; opacity: .85; }
+  .recipe .cost { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  .recipe .cost .item { width: 40px; height: 40px; }
+  .recipe .cost .no { color: #b3220d; }
+  .recipe button { min-width: 120px; height: 64px; font-size: 24px; padding: 0 16px; border-radius: 14px; background: #e1862f; color: #20150d; }
+  .recipe button.small { min-width: 64px; }
+  .recipe button:disabled { background: #6c6c6c; color: #ddd; }
 
   /* Cards, results, pause */
   .cover { position: absolute; inset: 0; background: #0b1419c8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
@@ -157,6 +180,7 @@
     <div id="fitted" class="art glow" style="left:336px;top:886px;width:900px;text-align:center;font-size:23px"></div>
     <div id="stick" class="art" style="background-image:url(evo/ui-stickbase.webp)" hidden><div id="knob" class="art" style="background-image:url(evo/ui-stickknob.webp)"></div></div>
     <button id="auto" aria-label="เล่นอัตโนมัติ"><span id="autoText">AUTO</span><small id="autoMore"></small></button>
+    <div id="pouch"></div>
     <button id="call" style="background-image:url(evo/ui-ant.webp)"><small class="glow" id="callText"></small></button>
     <button id="skill" style="background-image:url(evo/ui-attack.webp)"><div id="cool" class="cool"></div><small class="glow" id="skillText"></small></button>
   </div>
@@ -174,6 +198,7 @@
     <div id="sign" class="art plain"></div>
     <div id="tally" class="art glow"></div>
     <div id="rules" class="art panel">ATTACK ชนะ SKILL<br>SKILL ชนะ GUARD<br>GUARD ชนะ ATTACK</div>
+    <div id="items"></div>
     <button class="move" data-move="attack" style="left:392px;background-image:url(evo/ui-card-attack.webp)"><span class="middle">ATTACK</span><kbd>A</kbd></button>
     <button class="move" data-move="guard" style="left:694px;background-image:url(evo/ui-card-guard.webp)"><span class="middle">GUARD</span><kbd>G</kbd></button>
     <button class="move" data-move="skill" style="left:996px;background-image:url(evo/ui-card-skill.webp)"><span class="middle" id="skillMove">SKILL</span><kbd>S</kbd></button>
@@ -182,6 +207,8 @@
   <div id="select" class="screen">
     <div class="art middle ink" style="left:516px;top:6px;width:640px;height:160px;background-image:url(evo/ui-header.webp)"><h1 style="margin:14px 0 0;font-size:50px">METAL EVO</h1></div>
     <button id="toEvo" class="flat" style="position:absolute;left:1330px;top:44px">EVOLUTION</button>
+    <button id="toShop" class="flat" style="position:absolute;left:30px;top:44px;min-width:230px">WORKSHOP</button>
+    <div id="packed" class="row" style="position:absolute;left:280px;top:40px;gap:6px"></div>
     <div id="tribes"></div>
     <div id="preview" class="art"></div>
     <div class="art middle" style="left:860px;top:150px;width:630px;height:112px;background-image:url(evo/ui-stagename.webp)"><span id="place" style="font-size:38px"></span></div>
@@ -200,6 +227,14 @@
     <div id="tree"></div>
     <div id="about" class="art plain" style="left:1084px;top:22px;width:566px;height:900px;padding:18px 26px"></div>
     <div id="bag" class="art plain"></div>
+  </div>
+
+  <div id="shop" class="screen" hidden>
+    <button id="shopBack" aria-label="กลับไปเลือกแผนที่" style="position:absolute;left:20px;top:14px;width:104px;height:100px;background-image:url(evo/ui-back.webp)"></button>
+    <div class="art middle ink" style="left:516px;top:6px;width:640px;height:130px;background-image:url(evo/ui-header.webp)"><h1 style="margin:10px 0 0;font-size:46px">WORKSHOP</h1></div>
+    <div id="money" class="art glow row" style="left:1180px;top:52px;gap:18px;font-size:28px"></div>
+    <div class="art plain panel" style="left:30px;width:930px"><div style="font-size:26px;margin-bottom:6px">ประกอบอุปกรณ์</div><div id="recipes"></div></div>
+    <div class="art plain panel" style="left:990px;width:650px"><div style="font-size:26px">กระเป๋าออกสำรวจ</div><div id="pouchRule" style="font-size:19px;margin-bottom:6px"></div><div id="packing"></div></div>
   </div>
 
   <div id="cards" class="cover" hidden><h1 class="glow">LEVEL UP</h1><div id="choices" class="row"></div></div>

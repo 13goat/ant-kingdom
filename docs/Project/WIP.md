@@ -6,6 +6,7 @@
 
 **Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md) · ผลทดสอบใน browser: [รายงาน](results/evo-playtest/index.html) · เว็บ: https://13goat.github.io/ant-kingdom/ (เมื่อเปิด GitHub Pages) · รันซ้ำ `npm run evo-play`
 59 tests ของเกมผ่าน · เล่นครบวงจรใน Edge ไม่มี error · **รอเจ้าของ:** ลองเล่น และตัดสินว่าจะ commit `docs/GameConcept` (121 MB) หรือไม่
+**2026-12-26:** ภาพ V9 (commit `9cca387`) · ระบบเศษ การประกอบ และ Utility P0 ตามแผนของเจ้าของ (53/53 ข้อตรวจ) · **รอเจ้าของ:** ตัดสินความเร็วการเก็บของ (bot ถึง tier 5 ใน ~1–2 ชั่วโมง แผนตั้ง 8–15 ชั่วโมง)
 **ถ้าสนุก ขั้นถัดไปคือ co-op ใน Wi-Fi เดียวกัน**
 
 ### เกมก่อนหน้า

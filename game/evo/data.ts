@@ -1,3 +1,5 @@
+import crafting from "./config/crafting.json";
+
 /**
  * Metal EVO: what exists. Forms, items, recipes and drops come from the owner's concept (docs/GameConcept);
  * amounts and rates are first guesses, because the concept gives none.
@@ -38,39 +40,34 @@ export const TRIBE: Record<Tribe, TribeInfo> = {
 
 // -------------------------------------------------------------------- items
 
-/** In the order of art/items.webp, seven to a row. */
+/** Everything that can be held, in the order of art/items.webp, seven to a row: Evo parts, then utility. */
 export const ITEMS = [
+  // seeds and tier 2
   "crimsonSeed", "azureSeed", "oliveSeed", "violetSeed", "oceanSeed", "amberSeed", "featherClaw",
-  "bronzeJaw", "furryPlate", "finRing", "blazeHeart", "powerClaw", "aeroHeart", "jetTalon",
-  "mortarHeart", "ironJaw", "titanHeart", "domeArmor", "marineHeart", "bladeTail", "pistonHeart",
-  "twinRocket", "hydraulicArm", "turbineHeart", "goldenTalon", "jetWing", "siegeHeart", "twinMortar",
+  "bronzeJaw", "furryPlate", "finRing",
+  // tier 3
+  "blazeHeart", "powerClaw", "aeroHeart", "jetTalon", "mortarHeart", "ironJaw", "titanHeart", "domeArmor", "marineHeart", "bladeTail",
+  // tier 4
+  "pistonHeart", "twinRocket", "hydraulicArm", "turbineHeart", "goldenTalon", "jetWing", "siegeHeart", "twinMortar",
   "fortressJaw", "bunkerHeart", "twinBulldozer", "heavyArmor", "abyssHeart", "razorPincer", "tailRotor",
+  // tier 5
+  "lionHeart", "tripleMissile", "steelMane", "kingCrown", "stratoHeart", "wingMissiles", "tripleTurbine", "skyReactor",
+  "magmaHeart", "siegeCannon", "furnaceJaw", "volcanoCore", "citadelHeart", "twinTurret", "tankTreads", "fortressCore",
+  "dragonHeart", "anchorBlades", "coilArmor", "abyssTrident",
+  // utility (Metal-EVO-Utility-Item-Plan)
+  "repairKit", "rocketBoost", "radar", "energyShield", "scrap", "gearCoin", "magnet", "coolant",
+  "shockBomb", "overdrive", "teleporter", "reviveChip", "energyCell", "dataChip", "xPcrystal", "bonusChest",
 ] as const;
 export type Item = (typeof ITEMS)[number];
 export type Bag = Partial<Record<Item, number>>;
 /** "powerClaw" is shown as "Power Claw". */
-export const itemName = (i: Item): string => i.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
-
-/** Drops.csv of the concept. */
-export const DROPS: Record<Tribe, { seed: Item; part2: Item; part3: Item; weapon: Item; part4: Item; heart3: Item; heart4: Item }> = {
-  ember: { seed: "crimsonSeed", part2: "featherClaw", part3: "powerClaw", weapon: "twinRocket", part4: "hydraulicArm", heart3: "blazeHeart", heart4: "pistonHeart" },
-  gale: { seed: "azureSeed", part2: "featherClaw", part3: "jetTalon", weapon: "goldenTalon", part4: "jetWing", heart3: "aeroHeart", heart4: "turbineHeart" },
-  venom: { seed: "oliveSeed", part2: "bronzeJaw", part3: "ironJaw", weapon: "twinMortar", part4: "fortressJaw", heart3: "mortarHeart", heart4: "siegeHeart" },
-  boulder: { seed: "violetSeed", part2: "furryPlate", part3: "domeArmor", weapon: "twinBulldozer", part4: "heavyArmor", heart3: "titanHeart", heart4: "bunkerHeart" },
-  tide: { seed: "oceanSeed", part2: "finRing", part3: "bladeTail", weapon: "razorPincer", part4: "tailRotor", heart3: "marineHeart", heart4: "abyssHeart" },
+export const itemName = (i: Item): string => (i === "xPcrystal" ? "XP Crystal" : i.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()));
+/** The plans write "PowerClaw"; the game writes "powerClaw". */
+export const itemId = (planId: string): Item => {
+  const id = (planId[0]!.toLowerCase() + planId.slice(1)) as Item;
+  if (!ITEMS.includes(id)) throw new Error(`unknown item ${planId}`);
+  return id;
 };
-
-/**
- * The lowest map level that drops each kind of part. A map at level L gives what a tier L+1 form needs,
- * so one easy map cannot carry a form far: the road to tier 5 goes through levels 2, 3 and 4.
- */
-const SLOT_LEVEL = { seed: 1, part2: 1, part3: 1, heart3: 2, weapon: 3, part4: 3, heart4: 4 } as const;
-export function dropLevel(item: Item): number {
-  if (item === "amberSeed") return 1;
-  let low = 9;
-  for (const t of TRIBES) for (const [slot, i] of Object.entries(DROPS[t])) if (i === item) low = Math.min(low, SLOT_LEVEL[slot as keyof typeof SLOT_LEVEL]);
-  return low;
-}
 
 // -------------------------------------------------------------------- forms
 
@@ -81,41 +78,71 @@ export const FORM_IDS = [
   "siegemane", "stratorex", "caldera", "bastion", "abysscoil",
 ] as const;
 export type FormId = (typeof FORM_IDS)[number];
-export interface Recipe { from: FormId; needs: Bag; cross?: boolean }
+export type Category = "Signature" | "Heart" | "Weapon" | "Legendary Core";
+/** One part of a recipe: a whole part is put together from this many fragments. */
+export interface Need { item: Item; category: Category; fragments: number }
+export interface Recipe { from: FormId; seed: Item; seeds: number; parts: Need[]; cross?: boolean }
 export interface Form { id: FormId; name: string; tier: Tier; line: Line; tribe: Tribe | null; recipes: Recipe[] }
 
 const TIER_NAMES = ["", "Origin", "Mutation", "Combat", "Advanced", "Ultimate"] as const;
 export const tierName = (t: Tier): string => TIER_NAMES[t];
 
-const form = (id: FormId, tier: Tier, line: Line, tribe: Tribe | null, recipes: Recipe[]): Form =>
-  ({ id, name: id.toUpperCase(), tier, line, tribe, recipes });
-const FAMILY: Record<Tribe, readonly [FormId, FormId, FormId, FormId]> = {
+/** The line of each map, tier 2 to 5. Clawkit, half cat and half bird, is shared by fire and wind. */
+export const FAMILY: Record<Tribe, readonly [FormId, FormId, FormId, FormId]> = {
   ember: ["clawkit", "blazefang", "ramclaw", "siegemane"],
   gale: ["clawkit", "jetgriff", "skyrake", "stratorex"],
   venom: ["pebblepop", "mortoad", "jawfort", "caldera"],
   boulder: ["tuskbud", "mammothrax", "ironhump", "bastion"],
   tide: ["finbit", "torpent", "razortide", "abysscoil"],
 };
-/** The secret paths of the concept: a tier 3 form jumps to another line with parts from that line's ants. */
-const CROSS: readonly (readonly [FormId, Item, FormId])[] = [
-  ["blazefang", "jetWing", "skyrake"], ["jetgriff", "hydraulicArm", "ramclaw"], ["mortoad", "heavyArmor", "ironhump"],
-  ["mammothrax", "twinMortar", "jawfort"], ["torpent", "jetWing", "skyrake"], ["mortoad", "bladeTail", "razortide"],
-];
 
+/**
+ * Recipes come from the owner's crafting plan (evo/config/crafting.json, made by `npm run evo-plans`):
+ * one of each part and some seeds. A cross path (to tier 4 only) asks for the target's seeds: the normal count plus its tier.
+ */
+interface PlanRecipe { tier: number; seed: string; seedCount: number; from: string; cross: string[]; parts: { id: string; category: Category; fragments: number }[] }
 export const FORMS = {} as Record<FormId, Form>;
-FORMS.sprout = form("sprout", 1, "origin", null, []);
-// Clawkit, half cat and half bird, is shared by fire and wind. Both tribes drop its amber seed.
-FORMS.clawkit = form("clawkit", 2, "speed", null, [{ from: "sprout", needs: { amberSeed: 3, featherClaw: 1 } }]);
+FORMS.sprout = { id: "sprout", name: "SPROUT", tier: 1, line: "origin", tribe: null, recipes: [] };
 for (const t of TRIBES) {
-  const d = DROPS[t];
-  const [t2, t3, t4, t5] = FAMILY[t];
-  const { line } = TRIBE[t];
-  if (t2 !== "clawkit") FORMS[t2] = form(t2, 2, line, t, [{ from: "sprout", needs: { [d.seed]: 3, [d.part2]: 1 } }]);
-  FORMS[t3] = form(t3, 3, line, t, [{ from: t2, needs: { [d.seed]: 4, [d.part3]: 1, [d.heart3]: 1 } }]);
-  FORMS[t4] = form(t4, 4, line, t, [{ from: t3, needs: { [d.part3]: 2, [d.weapon]: 1, [d.part4]: 1 } }]);
-  FORMS[t5] = form(t5, 5, line, t, [{ from: t4, needs: { [d.weapon]: 2, [d.part4]: 2, [d.heart4]: 1 } }]);
+  FAMILY[t].forEach((id, i) => {
+    FORMS[id] ??= { id, name: id.toUpperCase(), tier: (i + 2) as Tier, line: id === "clawkit" ? "speed" : TRIBE[t].line, tribe: id === "clawkit" ? null : t, recipes: [] };
+  });
 }
-for (const [from, item, to] of CROSS) FORMS[to].recipes.push({ from, needs: { [item]: 2 }, cross: true });
+for (const [name, r] of Object.entries((crafting as { recipes: Record<string, PlanRecipe> }).recipes)) {
+  const to = FORMS[name.toLowerCase() as FormId];
+  if (!to || to.tier !== r.tier) throw new Error(`crafting plan: ${name} is not a tier ${r.tier} form`);
+  const base = { seed: itemId(r.seed), parts: r.parts.map((p) => ({ item: itemId(p.id), category: p.category, fragments: p.fragments })) };
+  to.recipes.push({ from: r.from.toLowerCase() as FormId, seeds: r.seedCount, ...base });
+  for (const c of r.cross) to.recipes.push({ from: c.toLowerCase() as FormId, seeds: r.seedCount + r.tier, ...base, cross: true });
+}
+for (const f of FORM_IDS) if (f !== "sprout" && !FORMS[f].recipes.length) throw new Error(`crafting plan: no recipe for ${f}`);
+
+/** How many fragments make one whole part. */
+export const FRAGMENTS: Partial<Record<Item, number>> = {};
+for (const f of FORM_IDS) for (const r of FORMS[f].recipes) for (const p of r.parts) FRAGMENTS[p.item] = p.fragments;
+
+/**
+ * What a map gives at a level: the parts of its line's recipe one tier up (level 1 farms tier 2, level 4 and 5 farm tier 5).
+ * So one easy map cannot carry a form far.
+ */
+export interface Table { tier: Tier; form: FormId; seed: Item; signature: Item; heart: Item | null; weapon: Item | null; core: Item | null }
+export function table(t: Tribe, level: number): Table {
+  const tier = Math.min(5, level + 1) as Tier;
+  const form = FAMILY[t][tier - 2]!;
+  const r = FORMS[form].recipes.find((x) => !x.cross)!;
+  const of = (c: Category): Item | null => r.parts.find((p) => p.category === c)?.item ?? null;
+  return { tier, form, seed: r.seed, signature: of("Signature")!, heart: of("Heart"), weapon: of("Weapon"), core: of("Legendary Core") };
+}
+/** The lowest level of a map that drops the item, or 0 if no map does. */
+export function dropLevel(item: Item): number {
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    for (const t of TRIBES) if (Object.values(table(t, level)).includes(item)) return level;
+  }
+  return 0;
+}
+/** The maps that drop the item. */
+export const whereFrom = (item: Item): Tribe[] =>
+  TRIBES.filter((t) => Array.from({ length: MAX_LEVEL }, (_, i) => Object.values(table(t, i + 1))).flat().includes(item));
 
 /** How a form fights. Distances are in pixels of the 1672 x 941 field. */
 export interface Stats { hp: number; damage: number; speed: number; every: number; reach: number; skill: number }
