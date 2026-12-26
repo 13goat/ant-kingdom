@@ -1,0 +1,358 @@
+{
+  "version": 9,
+  "face": "left",
+  "width": 1536,
+  "height": 256,
+  "frameSize": 256,
+  "origin": "top-left",
+  "pivotFromBottom": [
+    0.5,
+    0.03125
+  ],
+  "rects": [
+    [
+      0,
+      0,
+      256,
+      256
+    ],
+    [
+      256,
+      0,
+      256,
+      256
+    ],
+    [
+      512,
+      0,
+      256,
+      256
+    ],
+    [
+      768,
+      0,
+      256,
+      256
+    ],
+    [
+      1024,
+      0,
+      256,
+      256
+    ],
+    [
+      1280,
+      0,
+      256,
+      256
+    ]
+  ],
+  "clips": {
+    "Idle": [
+      [
+        0
+      ],
+      500,
+      true
+    ],
+    "Walk": [
+      [
+        1,
+        0,
+        2,
+        0
+      ],
+      105,
+      true
+    ],
+    "Attack": [
+      [
+        0,
+        3,
+        3,
+        0
+      ],
+      100,
+      false
+    ],
+    "Damaged": [
+      [
+        4,
+        4,
+        0
+      ],
+      90,
+      false
+    ],
+    "Die": [
+      [
+        4,
+        5
+      ],
+      175,
+      false
+    ]
+  },
+  "units": [
+    {
+      "id": 1,
+      "name": "Sprout",
+      "tier": 1,
+      "sheet": "Characters/Sprout.png"
+    },
+    {
+      "id": 2,
+      "name": "Clawkit",
+      "tier": 2,
+      "sheet": "Characters/Clawkit.png"
+    },
+    {
+      "id": 3,
+      "name": "Pebblepop",
+      "tier": 2,
+      "sheet": "Characters/Pebblepop.png"
+    },
+    {
+      "id": 4,
+      "name": "Tuskbud",
+      "tier": 2,
+      "sheet": "Characters/Tuskbud.png"
+    },
+    {
+      "id": 5,
+      "name": "Finbit",
+      "tier": 2,
+      "sheet": "Characters/Finbit.png"
+    },
+    {
+      "id": 6,
+      "name": "Blazefang",
+      "tier": 3,
+      "sheet": "Characters/Blazefang.png"
+    },
+    {
+      "id": 7,
+      "name": "Jetgriff",
+      "tier": 3,
+      "sheet": "Characters/Jetgriff.png"
+    },
+    {
+      "id": 8,
+      "name": "Mortoad",
+      "tier": 3,
+      "sheet": "Characters/Mortoad.png"
+    },
+    {
+      "id": 9,
+      "name": "Mammothrax",
+      "tier": 3,
+      "sheet": "Characters/Mammothrax.png"
+    },
+    {
+      "id": 10,
+      "name": "Torpent",
+      "tier": 3,
+      "sheet": "Characters/Torpent.png"
+    },
+    {
+      "id": 11,
+      "name": "Ramclaw",
+      "tier": 4,
+      "sheet": "Characters/Ramclaw.png"
+    },
+    {
+      "id": 12,
+      "name": "Siegemane",
+      "tier": 5,
+      "sheet": "Characters/Siegemane.png"
+    },
+    {
+      "id": 13,
+      "name": "Skyrake",
+      "tier": 4,
+      "sheet": "Characters/Skyrake.png"
+    },
+    {
+      "id": 14,
+      "name": "Stratorex",
+      "tier": 5,
+      "sheet": "Characters/Stratorex.png"
+    },
+    {
+      "id": 15,
+      "name": "Jawfort",
+      "tier": 4,
+      "sheet": "Characters/Jawfort.png"
+    },
+    {
+      "id": 16,
+      "name": "Caldera",
+      "tier": 5,
+      "sheet": "Characters/Caldera.png"
+    },
+    {
+      "id": 17,
+      "name": "Ironhump",
+      "tier": 4,
+      "sheet": "Characters/Ironhump.png"
+    },
+    {
+      "id": 18,
+      "name": "Bastion",
+      "tier": 5,
+      "sheet": "Characters/Bastion.png"
+    },
+    {
+      "id": 19,
+      "name": "Razortide",
+      "tier": 4,
+      "sheet": "Characters/Razortide.png"
+    },
+    {
+      "id": 20,
+      "name": "Abysscoil",
+      "tier": 5,
+      "sheet": "Characters/Abysscoil.png"
+    },
+    {
+      "id": 21,
+      "name": "EmberWorker",
+      "tribe": "Ember",
+      "role": "Worker",
+      "sheet": "Ants/EmberWorker.png"
+    },
+    {
+      "id": 22,
+      "name": "EmberBonus",
+      "tribe": "Ember",
+      "role": "Bonus",
+      "sheet": "Ants/EmberBonus.png"
+    },
+    {
+      "id": 23,
+      "name": "EmberSoldier",
+      "tribe": "Ember",
+      "role": "Soldier",
+      "sheet": "Ants/EmberSoldier.png"
+    },
+    {
+      "id": 24,
+      "name": "EmberQueen",
+      "tribe": "Ember",
+      "role": "Queen",
+      "sheet": "Ants/EmberQueen.png"
+    },
+    {
+      "id": 25,
+      "name": "GaleWorker",
+      "tribe": "Gale",
+      "role": "Worker",
+      "sheet": "Ants/GaleWorker.png"
+    },
+    {
+      "id": 26,
+      "name": "GaleBonus",
+      "tribe": "Gale",
+      "role": "Bonus",
+      "sheet": "Ants/GaleBonus.png"
+    },
+    {
+      "id": 27,
+      "name": "GaleSoldier",
+      "tribe": "Gale",
+      "role": "Soldier",
+      "sheet": "Ants/GaleSoldier.png"
+    },
+    {
+      "id": 28,
+      "name": "GaleQueen",
+      "tribe": "Gale",
+      "role": "Queen",
+      "sheet": "Ants/GaleQueen.png"
+    },
+    {
+      "id": 29,
+      "name": "VenomWorker",
+      "tribe": "Venom",
+      "role": "Worker",
+      "sheet": "Ants/VenomWorker.png"
+    },
+    {
+      "id": 30,
+      "name": "VenomBonus",
+      "tribe": "Venom",
+      "role": "Bonus",
+      "sheet": "Ants/VenomBonus.png"
+    },
+    {
+      "id": 31,
+      "name": "VenomSoldier",
+      "tribe": "Venom",
+      "role": "Soldier",
+      "sheet": "Ants/VenomSoldier.png"
+    },
+    {
+      "id": 32,
+      "name": "VenomQueen",
+      "tribe": "Venom",
+      "role": "Queen",
+      "sheet": "Ants/VenomQueen.png"
+    },
+    {
+      "id": 33,
+      "name": "BoulderWorker",
+      "tribe": "Boulder",
+      "role": "Worker",
+      "sheet": "Ants/BoulderWorker.png"
+    },
+    {
+      "id": 34,
+      "name": "BoulderBonus",
+      "tribe": "Boulder",
+      "role": "Bonus",
+      "sheet": "Ants/BoulderBonus.png"
+    },
+    {
+      "id": 35,
+      "name": "BoulderSoldier",
+      "tribe": "Boulder",
+      "role": "Soldier",
+      "sheet": "Ants/BoulderSoldier.png"
+    },
+    {
+      "id": 36,
+      "name": "BoulderQueen",
+      "tribe": "Boulder",
+      "role": "Queen",
+      "sheet": "Ants/BoulderQueen.png"
+    },
+    {
+      "id": 37,
+      "name": "TideWorker",
+      "tribe": "Tide",
+      "role": "Worker",
+      "sheet": "Ants/TideWorker.png"
+    },
+    {
+      "id": 38,
+      "name": "TideBonus",
+      "tribe": "Tide",
+      "role": "Bonus",
+      "sheet": "Ants/TideBonus.png"
+    },
+    {
+      "id": 39,
+      "name": "TideSoldier",
+      "tribe": "Tide",
+      "role": "Soldier",
+      "sheet": "Ants/TideSoldier.png"
+    },
+    {
+      "id": 40,
+      "name": "TideQueen",
+      "tribe": "Tide",
+      "role": "Queen",
+      "sheet": "Ants/TideQueen.png"
+    }
+  ]
+}

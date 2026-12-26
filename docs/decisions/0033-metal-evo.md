@@ -21,6 +21,7 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
    you (kept in the save); the battle ant learns your habits from counts. Both tell the player what they think.
    No neural network yet: one player gives too little data for it.
 5. **Pictures are made from the concept by `game/evo/art.py`.** The originals are never changed.
+   Since 2026-12-26 units and parts come from the owner's V9 sheets (six poses per unit, ants included).
 6. **Added 2026-12-21: a map at level L drops only what a tier L+1 form needs.** Hearts for tier 3 come from queens
    at level 2, tier 4 weapons and armour from soldiers at level 3, tier 5 hearts at level 4; below that they drop seeds.
    The owner noticed that one map at level 1 could reach tier 3.

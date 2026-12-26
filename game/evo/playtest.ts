@@ -326,6 +326,7 @@ async function autoChecks(b: Browser): Promise<void> {
   await check(G, "ราชินีไม่จำนิสัยของ AUTO", "ออกจากรอบแล้วความจำของราชินีเท่าเดิม", true, async () => {
     await until(p, "!evo.battle()");
     await ev(p, "evo.field().opinion.kinds.runner = 1.7; 0");
+    if (await p.locator("#cards:not([hidden])").count()) { await p.waitForTimeout(400); await p.click("#choices button:nth-child(1)"); }
     await p.keyboard.press("KeyP");
     await p.click("#quit");
     const after = await ev<string>(p, "JSON.stringify(evo.save().opinions.ember)");

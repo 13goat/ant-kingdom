@@ -19,6 +19,8 @@ export function load(...names: string[]): Promise<unknown> {
     return im.decode().catch(() => { throw new Error(`cannot load ${n}`); });
   }));
 }
+/** Walk A, idle, walk B, idle: the V9 walking clip, 105 ms a frame. */
+const walk = (now: number, offset: number, slow = 1): number => [1, 0, 2, 0][Math.floor((now + offset) / (105 * slow)) % 4]!;
 const ready = (n: string): HTMLImageElement | null => {
   const im = images.get(n);
   return im?.complete && im.naturalWidth ? im : null;
@@ -148,17 +150,17 @@ export class Stage {
     const moving = h.dx !== 0 || h.dy !== 0;
     const size = 168 + FORMS[f.form].tier * 8;
     const since = f.time - h.swing;
-    const frame = f.result === "loss" ? 5 : f.time - h.hurt < 0.16 ? 2 : since < 0.18 ? 1 : 0;
+    const frame = f.result === "loss" ? 5 : f.time - h.hurt < 0.16 ? 4 : since < 0.18 ? 3 : moving ? walk(now, 0) : 0;
     this.oval(x, y, 62, 20, "#10202870", f.time < h.safe ? "#fff" : "#85ffdb");
     if (f.time < h.safe && Math.floor(now / 70) % 2) g.globalAlpha = 0.6;
-    this.sprite(f.form, frame, x, y + 8 - (moving ? Math.abs(Math.sin(now / 75)) * 9 : 0), size, h.face > 0);
+    this.sprite(`bot-${f.form}`, frame, x, y + 8, size, h.face > 0);
     g.globalAlpha = 1;
     if (f.time < h.shield) this.oval(x, y - 52, 98, 92, "#3ffaff30", "#95fffa");
   }
 
-  /** The sheets look to the left. The feet stand at x, y. */
-  private sprite(form: FormId, frame: number, x: number, y: number, size: number, right: boolean): void {
-    const im = ready(`bot-${form}`);
+  /** The V9 sheets: six 256 px cells looking left (idle, walk A, walk B, attack, damaged, die). The feet stand at x, y. */
+  private sprite(sheet: string, frame: number, x: number, y: number, size: number, right: boolean): void {
+    const im = ready(sheet);
     if (!im) return;
     const { g } = this;
     g.save();
@@ -172,17 +174,11 @@ export class Stage {
     const { g } = this;
     const t = TRIBES.indexOf(f.tribe);
     const w = a.carrier ? 150 : { runner: 92, brute: 168, spitter: 108 }[a.kind];
-    const step = Math.floor(now / (a.kind === "brute" ? 170 : 95) + a.id) % 3;
     this.oval(x, y, w * 0.4, w * 0.13, "#10202870", a.carrier ? "#ffd94a" : a.slow > f.time ? "#62e0ff" : undefined);
-    g.save();
-    g.translate(x, y + 4);
-    if (a.face > 0) g.scale(-1, 1);
-    const im = ready(a.carrier ? "carriers" : "workers");
-    if (im) {
-      if (a.carrier) g.drawImage(im, t * 260, 0, 260, 240, -w / 2, -w * 0.92 - Math.abs(Math.sin(now / 80)) * 6, w, w * 0.92);
-      else g.drawImage(im, step * 220, t * 134, 220, 134, -w / 2, -w * 0.61, w, w * 0.61);
-    }
-    g.restore();
+    // Brutes are the tribe's soldiers; runners and spitters are workers; the carrier is the bonus ant.
+    const kind = a.carrier ? "bonus" : a.kind === "brute" ? "soldier" : "worker";
+    const frame = a.wait > 0 && a.kind === "spitter" && a.wait > RULES.ants.spitter.every - 0.25 ? 3 : walk(now, a.id * 37, a.kind === "brute" ? 1.6 : 1);
+    this.sprite(`ant-${TRIBES[t]}-${kind}`, frame, x, y + 4, w * 1.12, a.face > 0);
     if (a.kind === "spitter" && !a.carrier) {
       // A drop over the head says: this one shoots.
       const ready2 = Math.max(0, 1 - Math.max(0, a.wait) / RULES.ants.spitter.every);
@@ -268,27 +264,25 @@ export class Stage {
     // The player, left, looks right.
     const px = 430 + lunge(round?.you) * pulse * 420 + shiver(round?.hurtYou ?? 0);
     const youDead = b.you.hp <= 0 && (!round || after);
-    const frame = youDead ? 5 : after && round.hurtYou && t < TURN.strike + 0.35 ? 2 : round && round.you !== "guard" && t > 0.15 && t < 0.65 ? 1 : 0;
+    const frame = youDead ? 5 : after && round.hurtYou && t < TURN.strike + 0.35 ? 4 : round && round.you !== "guard" && t > 0.15 && t < 0.65 ? 3 : 0;
     this.oval(px, 742, 200, 30, "#1c1512a0");
-    this.sprite(form, frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
+    this.sprite(`bot-${form}`, frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
 
     // The ant, right, looks left.
     const ax = 1235 - lunge(round?.ant) * pulse * 420 + shiver(round?.hurtAnt ?? 0);
     const antDead = b.ant.hp <= 0 && (!round || after);
-    const im = ready(`${queen ? "queen" : "soldier"}-${tribe}`);
-    const [w, h] = queen ? [760, 320] : [640, 300];
+    const w = queen ? 760 : 640;
+    const size = queen ? 680 : 580;
     this.oval(ax, 742, w * 0.4, 30, "#1c1512a0");
-    if (im) {
+    {
       g.save();
       g.translate(ax, 752);
-      const crouch = !round && b.sign === "guard" ? 0.93 : !round && b.sign === "attack" ? 1.03 : 1;
-      if (antDead) {
-        g.globalAlpha = Math.max(0, 1 - (t - TURN.strike) * 1.4);
-        g.rotate(0.12);
-        g.scale(1, 0.7);
-      } else g.scale(1, crouch + Math.sin(now / 380) * 0.012);
+      const crouch = !round && b.sign === "guard" ? 0.95 : !round && b.sign === "attack" ? 1.02 : 1;
+      if (antDead) g.globalAlpha = Math.max(0, 1 - (t - TURN.strike - 0.4) * 1.4);
+      else g.scale(1, crouch + Math.sin(now / 380) * 0.012);
       if (after && round.hurtAnt && t < TURN.strike + 0.12) g.filter = "brightness(1.8)";
-      g.drawImage(im, -w / 2, -h, w, h);
+      const pose = antDead ? 5 : after && round.hurtAnt && t < TURN.strike + 0.35 ? 4 : round && round.ant !== "guard" && t > 0.15 && t < 0.65 ? 3 : 0;
+      this.sprite(`ant-${tribe}-${queen ? "queen" : "soldier"}`, pose, 0, 0, size, false);
       g.restore();
     }
     if (!round && !b.result) {

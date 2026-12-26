@@ -93,7 +93,7 @@ function showSelect(): void {
   const info = TRIBE[tribe];
   $("preview").style.backgroundImage = `url(evo/map-${tribe}.webp)`;
   $("place").textContent = `${info.name} ${info.place.toUpperCase()}`;
-  $("carrier").style.backgroundPosition = `${TRIBES.indexOf(tribe) * 25}% 0`;
+  $("carrier").style.backgroundImage = `url(evo/ant-${tribe}-bonus.webp)`;
   $("prize").replaceChildren(icon(DROPS[tribe].part3), make("span", "", itemName(DROPS[tribe].part3)));
   danger = Math.min(danger, save.open[tribe]);
   $("levels").replaceChildren(...Array.from({ length: MAX_LEVEL }, (_, i) => {
@@ -136,8 +136,8 @@ function enter(): void {
 }
 function portrait(e: HTMLElement, id: FormId): void {
   e.style.backgroundImage = `url(evo/bot-${id}.webp)`;
-  e.style.backgroundSize = "660% 110%";
-  e.style.backgroundPosition = "0 60%";
+  e.style.backgroundSize = "840% 140%"; // the first V9 cell, close up on the head
+  e.style.backgroundPosition = "2.3% 85%";
   e.style.transform = "scaleX(-1)";
 }
 
@@ -299,9 +299,9 @@ function startBattle(): void {
   $("antName").textContent = `${TRIBE[tribe].name} ${queen ? "QUEEN" : "SOLDIER"}`;
   portrait($("youFace"), f.form);
   const face = $("antFace").style;
-  face.backgroundImage = `url(evo/${queen ? "queen" : "soldier"}-${tribe}.webp)`;
-  face.backgroundSize = queen ? "420% auto" : "330% auto";
-  face.backgroundPosition = queen ? "14% 22%" : "24% 24%";
+  face.backgroundImage = `url(evo/ant-${tribe}-${queen ? "queen" : "soldier"}.webp)`;
+  face.backgroundSize = "840% 140%";
+  face.backgroundPosition = "0.6% 70%";
   $("skillMove").textContent = skillName(f.form);
   $("skillMove").style.fontSize = skillName(f.form).length > 9 ? "20px" : "";
   $("tally").classList.remove("on");
@@ -781,7 +781,7 @@ document.addEventListener("click", () => (document.activeElement as HTMLElement 
 // To look at a game from the console.
 (window as unknown as { evo: unknown }).evo = { save: () => save, field: () => field, battle: () => battle, keep, show: showSelect };
 
-load("workers", "carriers", "items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `soldier-${t}`, `queen-${t}`]), ...FORM_IDS.map((f) => `bot-${f}`)).then(
+load("items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`)).then(
   () => {
     $("loading").hidden = true;
     danger = Math.min(save.open[tribe], FORMS[save.active].tier);

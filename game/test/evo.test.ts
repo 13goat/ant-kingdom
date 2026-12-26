@@ -33,14 +33,17 @@ test("20 forms in 5 tiers; each can be reached from Sprout with parts that some 
   assert.equal(FORM_IDS.flatMap((f) => FORMS[f].recipes).filter((r) => r.cross).length, 6);
 });
 
-test("drops are those of the concept's Drops.csv", () => {
-  const csv = readFileSync(new URL("../../docs/GameConcept/3Metal-EVO-Battle-Sprites/Ant/Drops.csv", import.meta.url), "utf8");
-  const key = (s: string): string => s.trim().replace(/ /g, "").replace(/^./, (c) => c.toLowerCase());
-  for (const line of csv.trim().split(/\r?\n/).slice(1)) {
-    const [tribe, , , seed, part2, part3, weapon, part4, heart3, heart4] = line.split(",");
-    assert.deepEqual(DROPS[tribe!.toLowerCase() as "ember"], {
-      seed: `${key(seed!)}Seed`, part2: key(part2!), part3: key(part3!), weapon: key(weapon!), part4: key(part4!), heart3: key(heart3!), heart4: key(heart4!),
-    });
+test("each tribe drops the parts that the V9 recipes of its line ask for", () => {
+  const v9 = JSON.parse(readFileSync(new URL("../../docs/GameConcept/3Metal-EVO-Battle-Sprites/Metal-EVO-V9-Items/recipes.json", import.meta.url), "utf8")) as
+    { recipes: Record<string, { tier: number; seed: string; parts: string[] }> };
+  const key = (s: string): string => s.replace(/^./, (c) => c.toLowerCase());
+  for (const [name, r] of Object.entries(v9.recipes)) {
+    const f = FORMS[name.toLowerCase() as "sprout"];
+    if (!f.tribe || r.tier > 4) continue; // tier 5 parts and the shared clawkit are not in the game yet
+    const d = DROPS[f.tribe];
+    assert.equal(key(r.seed), d.seed, name);
+    const want = { 2: [d.part2], 3: [d.heart3, d.part3], 4: [d.heart4, d.weapon, d.part4] }[r.tier as 2 | 3 | 4];
+    assert.deepEqual(r.parts.map(key).sort(), [...want].sort(), name);
   }
 });
 
@@ -53,7 +56,7 @@ test("each element beats one and loses to one", () => {
 });
 
 test("every picture the game asks for exists", () => {
-  for (const n of ["workers", "carriers", "items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `soldier-${t}`, `queen-${t}`, `ui-${t}`]), ...FORM_IDS.map((f) => `bot-${f}`)]) {
+  for (const n of ["items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `ui-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`)]) {
     assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
   }
   const page = readFileSync(new URL("../evo/index.html", import.meta.url), "utf8");

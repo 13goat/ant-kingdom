@@ -1,0 +1,570 @@
+{
+  "CrimsonSeed": {
+    "path": "Seed-T2-T3/CrimsonSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "AzureSeed": {
+    "path": "Seed-T2-T3/AzureSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "OliveSeed": {
+    "path": "Seed-T2-T3/OliveSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "VioletSeed": {
+    "path": "Seed-T2-T3/VioletSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 768,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "OceanSeed": {
+    "path": "Seed-T2-T3/OceanSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "AmberSeed": {
+    "path": "Seed-T2-T3/AmberSeed.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "FeatherClaw": {
+    "path": "Seed-T2-T3/FeatherClaw.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "BronzeJaw": {
+    "path": "Seed-T2-T3/BronzeJaw.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 768,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "FurryPlate": {
+    "path": "Seed-T2-T3/FurryPlate.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "FinRing": {
+    "path": "Seed-T2-T3/FinRing.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "BlazeHeart": {
+    "path": "Seed-T2-T3/BlazeHeart.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "PowerClaw": {
+    "path": "Seed-T2-T3/PowerClaw.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 768,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "AeroHeart": {
+    "path": "Seed-T2-T3/AeroHeart.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 0,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "JetTalon": {
+    "path": "Seed-T2-T3/JetTalon.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 256,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "MortarHeart": {
+    "path": "Seed-T2-T3/MortarHeart.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 512,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "IronJaw": {
+    "path": "Seed-T2-T3/IronJaw.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 768,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "TitanHeart": {
+    "path": "Seed-T2-T3/TitanHeart.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 0,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "DomeArmor": {
+    "path": "Seed-T2-T3/DomeArmor.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 256,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "MarineHeart": {
+    "path": "Seed-T2-T3/MarineHeart.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 512,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "BladeTail": {
+    "path": "Seed-T2-T3/BladeTail.png",
+    "atlas": "Seed-T2-T3.png",
+    "x": 768,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "PistonHeart": {
+    "path": "T4/PistonHeart.png",
+    "atlas": "T4.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "TwinRocket": {
+    "path": "T4/TwinRocket.png",
+    "atlas": "T4.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "HydraulicArm": {
+    "path": "T4/HydraulicArm.png",
+    "atlas": "T4.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "TurbineHeart": {
+    "path": "T4/TurbineHeart.png",
+    "atlas": "T4.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "GoldenTalon": {
+    "path": "T4/GoldenTalon.png",
+    "atlas": "T4.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "JetWing": {
+    "path": "T4/JetWing.png",
+    "atlas": "T4.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "SiegeHeart": {
+    "path": "T4/SiegeHeart.png",
+    "atlas": "T4.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "TwinMortar": {
+    "path": "T4/TwinMortar.png",
+    "atlas": "T4.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "FortressJaw": {
+    "path": "T4/FortressJaw.png",
+    "atlas": "T4.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "BunkerHeart": {
+    "path": "T4/BunkerHeart.png",
+    "atlas": "T4.png",
+    "x": 0,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "TwinBulldozer": {
+    "path": "T4/TwinBulldozer.png",
+    "atlas": "T4.png",
+    "x": 256,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "HeavyArmor": {
+    "path": "T4/HeavyArmor.png",
+    "atlas": "T4.png",
+    "x": 512,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "AbyssHeart": {
+    "path": "T4/AbyssHeart.png",
+    "atlas": "T4.png",
+    "x": 0,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "RazorPincer": {
+    "path": "T4/RazorPincer.png",
+    "atlas": "T4.png",
+    "x": 256,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "TailRotor": {
+    "path": "T4/TailRotor.png",
+    "atlas": "T4.png",
+    "x": 512,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "LionHeart": {
+    "path": "T5/LionHeart.png",
+    "atlas": "T5.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "TripleMissile": {
+    "path": "T5/TripleMissile.png",
+    "atlas": "T5.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "SteelMane": {
+    "path": "T5/SteelMane.png",
+    "atlas": "T5.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "KingCrown": {
+    "path": "T5/KingCrown.png",
+    "atlas": "T5.png",
+    "x": 768,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "StratoHeart": {
+    "path": "T5/StratoHeart.png",
+    "atlas": "T5.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "WingMissiles": {
+    "path": "T5/WingMissiles.png",
+    "atlas": "T5.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "TripleTurbine": {
+    "path": "T5/TripleTurbine.png",
+    "atlas": "T5.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "SkyReactor": {
+    "path": "T5/SkyReactor.png",
+    "atlas": "T5.png",
+    "x": 768,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "MagmaHeart": {
+    "path": "T5/MagmaHeart.png",
+    "atlas": "T5.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "SiegeCannon": {
+    "path": "T5/SiegeCannon.png",
+    "atlas": "T5.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "FurnaceJaw": {
+    "path": "T5/FurnaceJaw.png",
+    "atlas": "T5.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "VolcanoCore": {
+    "path": "T5/VolcanoCore.png",
+    "atlas": "T5.png",
+    "x": 768,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "CitadelHeart": {
+    "path": "T5/CitadelHeart.png",
+    "atlas": "T5.png",
+    "x": 0,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "TwinTurret": {
+    "path": "T5/TwinTurret.png",
+    "atlas": "T5.png",
+    "x": 256,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "TankTreads": {
+    "path": "T5/TankTreads.png",
+    "atlas": "T5.png",
+    "x": 512,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "FortressCore": {
+    "path": "T5/FortressCore.png",
+    "atlas": "T5.png",
+    "x": 768,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "DragonHeart": {
+    "path": "T5/DragonHeart.png",
+    "atlas": "T5.png",
+    "x": 0,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "AnchorBlades": {
+    "path": "T5/AnchorBlades.png",
+    "atlas": "T5.png",
+    "x": 256,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "CoilArmor": {
+    "path": "T5/CoilArmor.png",
+    "atlas": "T5.png",
+    "x": 512,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "AbyssTrident": {
+    "path": "T5/AbyssTrident.png",
+    "atlas": "T5.png",
+    "x": 768,
+    "y": 1024,
+    "w": 256,
+    "h": 256
+  },
+  "RepairKit": {
+    "path": "Utility/RepairKit.png",
+    "atlas": "Utility.png",
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "EnergyCell": {
+    "path": "Utility/EnergyCell.png",
+    "atlas": "Utility.png",
+    "x": 256,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "Coolant": {
+    "path": "Utility/Coolant.png",
+    "atlas": "Utility.png",
+    "x": 512,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "ReviveChip": {
+    "path": "Utility/ReviveChip.png",
+    "atlas": "Utility.png",
+    "x": 768,
+    "y": 0,
+    "w": 256,
+    "h": 256
+  },
+  "RocketBoost": {
+    "path": "Utility/RocketBoost.png",
+    "atlas": "Utility.png",
+    "x": 0,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "EnergyShield": {
+    "path": "Utility/EnergyShield.png",
+    "atlas": "Utility.png",
+    "x": 256,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "ShockBomb": {
+    "path": "Utility/ShockBomb.png",
+    "atlas": "Utility.png",
+    "x": 512,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "Overdrive": {
+    "path": "Utility/Overdrive.png",
+    "atlas": "Utility.png",
+    "x": 768,
+    "y": 256,
+    "w": 256,
+    "h": 256
+  },
+  "Radar": {
+    "path": "Utility/Radar.png",
+    "atlas": "Utility.png",
+    "x": 0,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "Magnet": {
+    "path": "Utility/Magnet.png",
+    "atlas": "Utility.png",
+    "x": 256,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "XPcrystal": {
+    "path": "Utility/XPcrystal.png",
+    "atlas": "Utility.png",
+    "x": 512,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "Teleporter": {
+    "path": "Utility/Teleporter.png",
+    "atlas": "Utility.png",
+    "x": 768,
+    "y": 512,
+    "w": 256,
+    "h": 256
+  },
+  "Scrap": {
+    "path": "Utility/Scrap.png",
+    "atlas": "Utility.png",
+    "x": 0,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "GearCoin": {
+    "path": "Utility/GearCoin.png",
+    "atlas": "Utility.png",
+    "x": 256,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "DataChip": {
+    "path": "Utility/DataChip.png",
+    "atlas": "Utility.png",
+    "x": 512,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  },
+  "BonusChest": {
+    "path": "Utility/BonusChest.png",
+    "atlas": "Utility.png",
+    "x": 768,
+    "y": 768,
+    "w": 256,
+    "h": 256
+  }
+}

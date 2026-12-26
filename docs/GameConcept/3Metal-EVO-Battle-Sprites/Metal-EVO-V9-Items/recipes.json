@@ -1,0 +1,169 @@
+{
+  "normalSeedCount": 1,
+  "crossEvolutionExtraSeeds": "targetTier",
+  "recipes": {
+    "Clawkit": {
+      "tier": 2,
+      "seed": "AmberSeed",
+      "parts": [
+        "FeatherClaw"
+      ]
+    },
+    "Pebblepop": {
+      "tier": 2,
+      "seed": "OliveSeed",
+      "parts": [
+        "BronzeJaw"
+      ]
+    },
+    "Tuskbud": {
+      "tier": 2,
+      "seed": "VioletSeed",
+      "parts": [
+        "FurryPlate"
+      ]
+    },
+    "Finbit": {
+      "tier": 2,
+      "seed": "OceanSeed",
+      "parts": [
+        "FinRing"
+      ]
+    },
+    "Blazefang": {
+      "tier": 3,
+      "seed": "CrimsonSeed",
+      "parts": [
+        "BlazeHeart",
+        "PowerClaw"
+      ]
+    },
+    "Jetgriff": {
+      "tier": 3,
+      "seed": "AzureSeed",
+      "parts": [
+        "AeroHeart",
+        "JetTalon"
+      ]
+    },
+    "Mortoad": {
+      "tier": 3,
+      "seed": "OliveSeed",
+      "parts": [
+        "MortarHeart",
+        "IronJaw"
+      ]
+    },
+    "Mammothrax": {
+      "tier": 3,
+      "seed": "VioletSeed",
+      "parts": [
+        "TitanHeart",
+        "DomeArmor"
+      ]
+    },
+    "Torpent": {
+      "tier": 3,
+      "seed": "OceanSeed",
+      "parts": [
+        "MarineHeart",
+        "BladeTail"
+      ]
+    },
+    "Ramclaw": {
+      "tier": 4,
+      "seed": "CrimsonSeed",
+      "parts": [
+        "PistonHeart",
+        "TwinRocket",
+        "HydraulicArm"
+      ]
+    },
+    "Skyrake": {
+      "tier": 4,
+      "seed": "AzureSeed",
+      "parts": [
+        "TurbineHeart",
+        "GoldenTalon",
+        "JetWing"
+      ]
+    },
+    "Jawfort": {
+      "tier": 4,
+      "seed": "OliveSeed",
+      "parts": [
+        "SiegeHeart",
+        "TwinMortar",
+        "FortressJaw"
+      ]
+    },
+    "Ironhump": {
+      "tier": 4,
+      "seed": "VioletSeed",
+      "parts": [
+        "BunkerHeart",
+        "TwinBulldozer",
+        "HeavyArmor"
+      ]
+    },
+    "Razortide": {
+      "tier": 4,
+      "seed": "OceanSeed",
+      "parts": [
+        "AbyssHeart",
+        "RazorPincer",
+        "TailRotor"
+      ]
+    },
+    "Siegemane": {
+      "tier": 5,
+      "seed": "CrimsonSeed",
+      "parts": [
+        "LionHeart",
+        "TripleMissile",
+        "SteelMane",
+        "KingCrown"
+      ]
+    },
+    "Stratorex": {
+      "tier": 5,
+      "seed": "AzureSeed",
+      "parts": [
+        "StratoHeart",
+        "WingMissiles",
+        "TripleTurbine",
+        "SkyReactor"
+      ]
+    },
+    "Caldera": {
+      "tier": 5,
+      "seed": "OliveSeed",
+      "parts": [
+        "MagmaHeart",
+        "SiegeCannon",
+        "FurnaceJaw",
+        "VolcanoCore"
+      ]
+    },
+    "Bastion": {
+      "tier": 5,
+      "seed": "VioletSeed",
+      "parts": [
+        "CitadelHeart",
+        "TwinTurret",
+        "TankTreads",
+        "FortressCore"
+      ]
+    },
+    "Abysscoil": {
+      "tier": 5,
+      "seed": "OceanSeed",
+      "parts": [
+        "DragonHeart",
+        "AnchorBlades",
+        "CoilArmor",
+        "AbyssTrident"
+      ]
+    }
+  }
+}
