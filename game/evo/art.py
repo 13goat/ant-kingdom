@@ -3,6 +3,7 @@
     uv run --no-project --with pillow --with numpy python game/evo/art.py
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -63,6 +64,21 @@ save(Image.open(RARITY / "FX/divine-aura.png").convert("RGBA").resize((384, 384)
 # Skill, ultimate and level-up card icons, one file each, 160 px.
 for path in sorted((SRC / "Metal-EVO-V9-Skill-Card-Icons").glob("*.png")):
     save(solid(Image.open(path), 24).resize((160, 160), Image.LANCZOS), f"icon-{path.stem}", 88)
+
+# Combat FX (2026-12-27): one sheet per skill, 256 px cells; ultimates come as 4 x 2 cells of 512 px and are
+# halved. Their timing and the owner's character profiles go to config/fx.json.
+FX = SRC / "Metal-EVO-V9-Combat-FX"
+fx = json.loads((FX / "manifest.json").read_text(encoding="utf8"))
+effects = {}
+for e in fx["effects"]:
+    im = Image.open(FX / e["sheet"]).convert("RGBA")
+    if e["size"] != 256:
+        im = im.resize((im.width * 256 // e["size"], im.height * 256 // e["size"]), Image.LANCZOS)
+    save(im, f"fx-{e['id']}", 86)
+    effects[e["id"]] = {k: e[k] for k in ("frames", "columns", "impactFrame", "fps", "anchor", "attach", "directional", "color")}
+profiles = {p["character"].lower(): {k: p[k] for k in ("skill", "ultimate", "scale", "repeat", "staggerMs", "speedMultiplier", "shakePx")} for p in fx["profiles"]}
+rarity = [{k: r[k] for k in ("fxScale", "extraParticles", "shakeMultiplier")} for r in fx["rarityModifiers"]]
+(ROOT / "game/evo/config/fx.json").write_text(json.dumps({"source": "Metal-EVO-V9-Combat-FX/manifest.json", "effects": effects, "profiles": profiles, "rarity": rarity}, indent=1), encoding="utf8")
 
 # The parts, 128 pixels each, seven to a row, in the order of ITEMS in data.ts.
 names = re.findall(r'"(\w+)"', re.search(r"export const ITEMS = \[(.*?)\] as const", (ROOT / "game/evo/data.ts").read_text(encoding="utf8"), re.S)[1])

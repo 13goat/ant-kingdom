@@ -1,12 +1,13 @@
 # WIP — กระดานสถานะ
 
-> อัปเดตล่าสุด: 2026-12-20 · **v1.5.0** (Python lab) · เกมเว็บ Metal EVO prototype 3 wave เล่นได้ รอเจ้าของลอง · Phase 5 และ 4b พักไว้
+> อัปเดตล่าสุด: 2026-12-27 · **v1.5.0** (Python lab) · เกมเว็บ Metal EVO เล่นได้บน GitHub Pages (Tune-up, เกรด, effect สกิล) รอเจ้าของลอง · Phase 5 และ 4b พักไว้
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
 
-**Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md) · ผลทดสอบใน browser: [รายงาน](results/evo-playtest/index.html) · เว็บ: https://13goat.github.io/ant-kingdom/ (เมื่อเปิด GitHub Pages) · รันซ้ำ `npm run evo-play`
+**Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md) · ผลทดสอบใน browser: [รายงาน](results/evo-playtest/index.html) · เล่น: https://13goat.github.io/ant-kingdom/play/ · รันซ้ำ `npm run evo-play`
 59 tests ของเกมผ่าน · เล่นครบวงจรใน Edge ไม่มี error · **รอเจ้าของ:** ลองเล่น และตัดสินว่าจะ commit `docs/GameConcept` (121 MB) หรือไม่
 **2026-12-26:** ภาพ V9 (commit `9cca387`) · ระบบเศษ การประกอบ และ Utility P0 ตามแผนของเจ้าของ (53/53 ข้อตรวจ) · **รอเจ้าของ:** ตัดสินความเร็วการเก็บของ (bot ถึง tier 5 ใน ~1–2 ชั่วโมง แผนตั้ง 8–15 ชั่วโมง)
+**2026-12-27:** ราชินีดรอป Heart/Core เฉพาะตอนชนะ (แบบ D: bot ถึง tier 5 ใน ~2–10.5 ชม.) · Tune-up HP/ATK/DEF · เกรด Normal→God (ชุดคอสเพลย์ + เพดาน Tune-up) · effect สกิล 11 แบบจากชุด Combat-FX · 69 unit tests, 56/56 ข้อตรวจใน Edge พร้อมวิดีโอ (`npm run evo-play -- video`) · ต้นฉบับ `docs/GameConcept` ไม่ commit (เจ้าของตัดสิน)
 **ถ้าสนุก ขั้นถัดไปคือ co-op ใน Wi-Fi เดียวกัน**
 
 ### เกมก่อนหน้า

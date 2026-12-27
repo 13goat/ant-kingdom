@@ -1,6 +1,7 @@
 /** Draws the field and the battle on one 1672 x 941 canvas. Reads the game and never changes it. */
 import type { Battle, Round } from "./battle.ts";
 import { FORMS, ITEMS, sheet, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
+import { EFFECTS, frameMs, profile, RARITY } from "./fx.ts";
 import { RULES, type Ant, type Event, type Field } from "./field.ts";
 
 export const W = 1672;
@@ -27,6 +28,9 @@ const ready = (n: string): HTMLImageElement | null => {
   return im?.complete && im.naturalWidth ? im : null;
 };
 
+/** One playing combat effect. `follow`: stays on the hero while it moves (dashes). */
+interface Fx { name: string; at: number; ms: number; x: number; y: number; size: number; flip: boolean; follow: boolean }
+
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; color: string }
 interface Note { x: number; y: number; at: number; text: string; color: string; size: number }
 type Flash = { at: number; for: number } & (
@@ -45,8 +49,10 @@ export class Stage {
   private flashes: Flash[] = [];
   private shake = 0;
   private last = 0;
-  /** The grade the player's form wears: its picture, and God's aura. */
+  /** The grade the player's form wears: its picture, God's aura and the size of its effects. */
   look = 0;
+  private fxs: Fx[] = [];
+  private cast = false;
   private landed = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -58,6 +64,7 @@ export class Stage {
     this.bits = [];
     this.notes = [];
     this.flashes = [];
+    this.fxs = [];
     this.shake = 0;
   }
 
@@ -80,9 +87,52 @@ export class Stage {
       this.shake = Math.max(this.shake, 7);
       if (e.n >= 1) this.note(f.hero.x, f.hero.y - 150, `-${Math.round(e.n)}`, "#ff7a5c", 30);
     } else if (e.t === "skill") {
-      this.flashes.push({ k: "ring", at, for: 450, x: f.hero.x, y: f.hero.y, r: 230, color: "#9ffff0" });
-      this.shake = Math.max(this.shake, 10);
+      const attach = EFFECTS[profile(f.form).effect]!.attach;
+      this.skillFx(f.form, e.x, attach === "ground-target" ? e.y : e.y - 60, at + e.delay * 1000, f.hero.face > 0, 280, attach === "caster");
     }
+  }
+  /**
+   * Play a form's skill effect so that its impact frame lands at `impact` (ms). `size`: drawn size of a 256 px
+   * cell at scale 1. Profiles and grades set scale, repeats, particles and shake, as the owner's pack suggests.
+   */
+  skillFx(form: FormId, x: number, y: number, impact: number, right: boolean, size: number, follow: boolean): void {
+    const p = profile(form);
+    const e = EFFECTS[p.effect]!;
+    const r = RARITY[this.look] ?? RARITY[0]!;
+    const ms = frameMs(e, p);
+    const big = e.frames > 6 ? 1.25 : 1; // ultimates were drawn larger: a little bigger than skills, not twice
+    for (let i = 0; i < p.repeat; i++) {
+      const jitter = i ? (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2) : 0;
+      this.fxs.push({
+        name: `fx-${p.effect}`, at: impact - e.impactFrame * ms + i * p.staggerMs, ms, x: x + jitter, y: y - (i ? 20 : 0),
+        size: size * p.scale * r.fxScale * big, flip: e.directional && right, follow: follow && !i,
+      });
+    }
+    const when = Math.max(0, impact - this.last);
+    setTimeout(() => {
+      this.shake = Math.max(this.shake, (4 + 2.4 * p.shakePx) * r.shakeMultiplier);
+      if (r.extraParticles) this.spray(x, y, r.extraParticles * 3, 380, [e.color, "#fff6d8", "#ffd94a"]);
+    }, when);
+    if (this.fxs.length > 24) this.fxs.splice(0, this.fxs.length - 24);
+  }
+  private drawFx(now: number, hero?: { x: number; y: number }): void {
+    const { g } = this;
+    this.fxs = this.fxs.filter((f) => {
+      const k = Math.floor((now - f.at) / f.ms);
+      const e = EFFECTS[f.name.slice(3)]!;
+      if (k >= e.frames) return false;
+      if (k < 0) return true;
+      const im = ready(f.name);
+      if (!im) return true;
+      const [x, y] = f.follow && hero ? [hero.x, hero.y] : [f.x, f.y];
+      g.save();
+      g.translate(x, y);
+      if (f.flip) g.scale(-1, 1);
+      const c = im.width / e.columns;
+      g.drawImage(im, (k % e.columns) * c, Math.floor(k / e.columns) * c, c, c, -f.size * e.anchor[0], -f.size * e.anchor[1], f.size, f.size);
+      g.restore();
+      return true;
+    });
   }
   note(x: number, y: number, text: string, color: string, size: number): void {
     if (this.notes.length > 60) this.notes.shift();
@@ -132,6 +182,7 @@ export class Stage {
     const row: { y: number; draw: () => void }[] = f.ants.map((a) => ({ y: a.y, draw: () => this.ant(f, a, mix(a.px, a.x), mix(a.py, a.y), now) }));
     row.push({ y: hy, draw: () => this.hero(f, hx, hy, now) });
     for (const r of row.sort((a, b) => a.y - b.y)) r.draw();
+    this.drawFx(now, { x: hx, y: hy - 60 });
 
     for (let i = 0; i < f.level.drone; i++) {
       const d = f.drone(i);
@@ -271,6 +322,7 @@ export class Stage {
 
   startTurn(): void {
     this.landed = false;
+    this.cast = false;
   }
   /** round: the turn being shown, t seconds after it began; null while the player thinks. */
   battle(b: Battle, queen: boolean, tribe: Tribe, form: FormId, round: Round | null, t: number, now: number): void {
@@ -331,11 +383,19 @@ export class Stage {
     if (round?.you === "guard" && t < 0.9) this.oval(px, 620, 250, 200, "#3ffaff2c", "#95fffa");
     if (b.shield.actions > 0 || (round?.blocked && t < TURN.end)) this.oval(px, 600, 230 + Math.sin(now / 200) * 6, 230, "#62e0ff22", "#62e0ff");
     if (round?.ant === "guard" && t < 0.9) this.oval(ax, 620, w * 0.5, 200, "#ffb34722", "#ffd27a");
+    if (round?.you === "skill" && !this.cast) {
+      // The form's own effect, its impact frame on the blow; caster effects on the player, the rest on the ant.
+      this.cast = true;
+      const caster = EFFECTS[profile(form).effect]!.attach === "caster";
+      const ground = EFFECTS[profile(form).effect]!.attach === "ground-target";
+      this.skillFx(form, caster ? 470 : 1210, caster ? 520 : ground ? 745 : 480, now + (TURN.strike - t) * 1000, true, 440, false);
+    }
     if (round && t < TURN.strike) {
       const q = t / TURN.strike;
-      if (round.you === "skill") this.bolts(560, 560, 1150, 590, q, FORMS[form].tribe ? TRIBE[FORMS[form].tribe!].color : "#ffd94a");
+      if (round.you === "skill" && !EFFECTS[profile(form).effect]) this.bolts(560, 560, 1150, 590, q, FORMS[form].tribe ? TRIBE[FORMS[form].tribe!].color : "#ffd94a");
       if (round.ant === "skill") this.bolts(1080, 560, 480, 600, q, TRIBE[tribe].color);
     }
+    this.drawFx(now);
     this.effects(now, dt);
     g.restore();
   }

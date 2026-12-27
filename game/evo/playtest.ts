@@ -43,7 +43,8 @@ async function open(browser: Browser, o: BrowserContextOptions = {}, before?: st
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...o });
   if (before) await context.addInitScript(before);
   const page = await context.newPage();
-  page.setDefaultTimeout(15_000);
+  // While filming, a screenshot or a click now and then waits on the video encoder: give it longer.
+  page.setDefaultTimeout(FILM ? 60_000 : 15_000);
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
   page.on("response", (r) => { if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`); });
@@ -473,6 +474,10 @@ async function utilityChecks(b: Browser): Promise<void> {
     await settle(p);
     const skill = await ev<string>(p, "document.getElementById('skill').style.backgroundImage");
     const s1 = await shot(p, "god-field");
+    await ev(p, "(() => { const f = evo.field(); f.nextSkill = 0; const a = f.hatch('runner', 0, false, f.hero.x + 150, f.hero.y); a.hp = a.max = 1e5; f.ants.push(a); return 0; })()");
+    await p.keyboard.press("Space");
+    await p.waitForTimeout(80);
+    const sFx = await shot(p, "god-skill-fx");
     await ev(p, "evo.field().gems = 8; 0");
     await p.waitForSelector("#cards:not([hidden])");
     await settle(p);
@@ -484,7 +489,7 @@ async function utilityChecks(b: Browser): Promise<void> {
     await attackUntilOver(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max; b.you.power = 1000; return 0; })()");
     await quitRun(p);
     const ok = skill.includes("icon-skill-rocket-salvo") && cardPics === 3;
-    return [ok, `ปุ่มสกิล: ${skill.match(/icon-[\w-]+/)?.[0] ?? "ไม่มี"} · การ์ดมีภาพ ${cardPics} จาก 3`, [s1, s2, s3]];
+    return [ok, `ปุ่มสกิล: ${skill.match(/icon-[\w-]+/)?.[0] ?? "ไม่มี"} · การ์ดมีภาพ ${cardPics} จาก 3`, [s1, sFx, s2, s3]];
   });
   await p.context().close();
 }

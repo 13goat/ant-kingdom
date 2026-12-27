@@ -5,6 +5,7 @@ import { Battle, emptyMemory, MOVES, OPEN, PAY, type Memory } from "../evo/battl
 import { duel, run } from "../evo/bots.ts";
 import { dropLevel, edge, FAMILY, FORM_IDS, FORMS, FRAGMENTS, ITEMS, sheet, stats, table, topGrade, TRIBES, whereFrom } from "../evo/data.ts";
 import { CARD, LINE, ULTIMATE } from "../evo/text.ts";
+import { EFFECTS, frameMs, profile, RARITY } from "../evo/fx.ts";
 import { readPlan } from "../evo/plans.ts";
 import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/utility.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
@@ -453,4 +454,18 @@ test("grades: fusing a form again with its own recipe gives a new look and a hig
   const back = readSave(JSON.stringify({ ...s, grade: { clawkit: 1, blazefang: 3 }, look: { clawkit: 0, blazefang: 1 }, tune: { clawkit: { hp: 15 }, blazefang: { hp: 15 } } }));
   assert.deepEqual([back.grade, back.look], [{ clawkit: 1 }, { clawkit: 0 }]);
   assert.deepEqual([tuneOf(back, "clawkit").hp, tuneOf(back, "blazefang").hp], [15, 0], "the cap follows the grade");
+});
+
+test("every form plays one of the owner's combat effects: its line's skill, or its ultimate at tier 5", () => {
+  for (const f of FORM_IDS) {
+    const p = profile(f);
+    const e = EFFECTS[p.effect];
+    assert.ok(e, `${f}: ${p.effect}`);
+    assert.ok(existsSync(new URL(`../evo/art/fx-${p.effect}.webp`, import.meta.url)), p.effect);
+    assert.equal(p.effect.startsWith("ult-"), FORMS[f].tier === 5, f);
+    if (FORMS[f].tier === 5) assert.equal(p.effect, `ult-${f}`);
+    else assert.equal(p.effect, `skill-${LINE[FORMS[f].line].pic}`, f);
+    assert.ok(frameMs(e, p) * e.frames >= 560, `${f} lasts long enough to see`);
+  }
+  assert.equal(RARITY.length, 4, "one size step per grade");
 });

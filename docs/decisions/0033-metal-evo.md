@@ -43,6 +43,10 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
     God). A grade is a look plus a higher tune-up cap (10/15/20/25), not more power by itself, so it does not
     overlap Tune-up. Any reached look can be worn; God adds the static aura. Skill, ultimate and level-up card
     icons come from the owner's V9 icon set; tier 5 skills take the names the art suggests.
+11. **Added 2026-12-27: combat effects (owner's FX pack).** Each skill plays the pack's effect, ultimates at tier 5,
+    with the pack's per-form profile (scale, repeats, shake) and grade sizes; `art.py` copies them to
+    `config/fx.json`. Pictures only: damage stays in the rules. Changed from the pack: each effect lasts at least
+    0.56 s (the six-frame ones were 0.4 s, too quick to see) and ultimates are drawn 1.25×, not 2×, a skill.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

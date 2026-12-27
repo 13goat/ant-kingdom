@@ -70,7 +70,7 @@ export type Event =
   | { t: "kill"; x: number; y: number; kind: Kind }
   | { t: "hurt"; n: number } | { t: "splash"; x: number; y: number }
   | { t: "pick"; what: "gem" | "kit" } | { t: "item"; item: Item; n: number; frag: boolean } | { t: "use"; item: Item }
-  | { t: "squad"; squad: Squad } | { t: "skill" } | { t: "wave"; wave: number } | { t: "clear"; wave: number }
+  | { t: "squad"; squad: Squad } | { t: "skill"; x: number; y: number; delay: number } | { t: "wave"; wave: number } | { t: "clear"; wave: number }
   | { t: "carrier" | "found" | "escaped" | "caught" | "offer" | "card" | "duel" | "end" };
 
 const perKind = (): Record<Kind, number> => ({ runner: 0, brute: 0, spitter: 0 });
@@ -203,8 +203,12 @@ export class Field {
     const { hero: h, ants } = this;
     const tier = FORMS[this.form].tier;
     this.nextSkill = this.time + this.stats.skill;
-    this.events.push({ t: "skill" });
     const near = ants.filter((a) => a.hp > 0).sort((a, b) => this.far(a) - this.far(b));
+    // Where the picture of the skill goes: on the hero, on the first ant hit, or where the shell lands.
+    const line = FORMS[this.form].line;
+    const aim = line === "artillery" ? near[Math.floor(Math.min(near.length, 8) / 2)] : line === "assault" ? near[0] : undefined;
+    const target = aim ?? (line === "artillery" || line === "assault" ? { x: h.x + h.face * 200, y: h.y } : h);
+    this.events.push({ t: "skill", x: target.x, y: target.y, delay: line === "artillery" ? 0.45 : 0 });
     const blast = (x: number, y: number, r: number, n: number, delay = 0): void => {
       this.shells.push({ x, y, at: this.time + delay, r, damage: this.damage * n });
     };
