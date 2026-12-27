@@ -6,3 +6,7 @@ Frames/<unit>/0.png ... 5.png contain the same cells separately.
 manifest.json clip values = [zero-based frame sequence, milliseconds per frame, loop].
 Idle is a single pose. The preview adds a small vertical bob and a forward offset on Attack. For Die, hold frame 5. All clips repeat for inspection in the preview.
 No projectiles, collision data or gameplay logic supplied separately. Some attack effects are drawn into the poses. These are handoff prototypes; fine details can differ between poses.
+
+--- IN GAME / ใช้ในเกม (updated 2026-12-27) ---
+Used. game/evo/art.py turns Characters/ and Ants/ sheets into game/evo/art/bot-<form>.webp and the ant sheets. Normal grade look of every form.
+ใช้แล้ว: ชุด Normal ของทุกร่างและมดทุกตัว

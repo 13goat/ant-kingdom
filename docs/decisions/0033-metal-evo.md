@@ -36,8 +36,8 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
    core fragment 5% of the time (not 30%). Bots then take 2–10.5 hours to tier 5 instead of 45–114 minutes.
 9. **Added 2026-12-27: Tune-up (owner).** Parts of a form one already has are useless for its recipe, so they tune
    that form: HP and ATK +3% a level, DEF 2% less hurt a level, 10 levels each; level n costs n of the form's own
-   parts and 10n Gear Coin. Levels belong to the form and are kept in the save (`tune`). The owner's next idea,
-   cosplay sets earned by fusing a form again (Normal/High/Special/God), is not built yet.
+   parts and 10n Gear Coin. Levels belong to the form and are kept in the save (`tune`). Cosplay sets came next
+   (item 10).
 10. **Added 2026-12-27: grades (owner).** Fusing a form one has again with its first recipe raises its grade:
     Normal, High, Special, God, as far as the owner's art goes (tier 2 to High, tier 3 to Special, tiers 4–5 to
     God). A grade is a look plus a higher tune-up cap (10/15/20/25), not more power by itself, so it does not

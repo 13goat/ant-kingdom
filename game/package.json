@@ -13,7 +13,8 @@
     "evo-bots": "tsx evo/bots.ts",
     "evo-play": "npm run build && tsx evo/playtest.ts",
     "evo-site": "tsx evo/site.ts",
-    "evo-plans": "tsx evo/plans.ts"
+    "evo-plans": "tsx evo/plans.ts",
+    "evo-wiki": "tsx evo/wiki.ts"
   },
   "dependencies": {
     "ws": "^8.23.4"
