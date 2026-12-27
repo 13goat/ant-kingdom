@@ -36,7 +36,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | `evo/field.ts` `evo/battle.ts` | กติกาของสนามและ battle รวมถึงการเรียนรู้ของมด · ห้ามวาดภาพหรืออ่านนาฬิกา |
 | `evo/data.ts` `evo/meta.ts` | เผ่า ชิ้นส่วน ร่าง สูตร และ save |
 | `evo/draw.ts` `evo/main.ts` `evo/text.ts` | ภาพ หน้าจอ และข้อความ (รวมหน้า Tune-up และเกรด) |
-| `evo/fx.ts` `evo/config/fx.json` | effect สกิลของแต่ละร่าง (ภาพอย่างเดียว ไม่แตะดาเมจ) · `fx.json` สร้างโดย `art.py` จากชุด Combat-FX |
+| `evo/fx.ts` `evo/config/fx.json` | effect สกิลของแต่ละร่าง และชุด God ของร่าง tier 5 (ภาพอย่างเดียว ไม่แตะดาเมจ) · `fx.json` สร้างโดย `art.py` จากชุด Combat-FX และ God-Combat-FX |
 | `evo/art.py` | สร้าง `evo/art/` จาก `docs/GameConcept` |
 | `evo/mutant.ts` `evo/config/mutant.json` | Danger Event: มดกลายพันธุ์ที่ไล่หุ่นในสนาม ค่าพลัง battle และของรางวัล · `mutant.json` สร้างโดย `art.py` |
 | `evo/utility.ts` `evo/config/` | ไอเทม Utility และตัวเลขจากแผน Crafting/Utility ของเจ้าของ (`npm run evo-plans` คัดลอกใหม่) |

@@ -15,7 +15,7 @@ import utilityPlan from "./config/utility.json";
 import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE, TUNE_CAP, dropLevel, edge, whereFrom, itemId, itemName, levelPower, stats, table, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
 import { KINDS, RULES, TACTICS } from "./field.ts";
 import { DANGER, MUTANT_CLASS, MUTANT_PIVOT, MUTANTS, attackName, mutantBattle, mutantLoot } from "./mutant.ts";
-import { EFFECTS, RARITY, frameMs, profile } from "./fx.ts";
+import { EFFECTS, GOD, RARITY, frameMs, profile } from "./fx.ts";
 import { ELEMENT, KIND, LINE, TACTIC, ULTIMATE } from "./text.ts";
 
 const out = fileURLToPath(new URL("../../docs/wiki/", import.meta.url));
@@ -101,6 +101,7 @@ h3 img{width:44px;height:44px}
 .ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
+.godrow{display:flex;gap:18px;flex-wrap:wrap}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fx{margin:auto;background-color:#0b1018;border-radius:10px}
 .mutants td{text-align:center;vertical-align:top}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
@@ -152,6 +153,15 @@ const fxRows = ids.map((id) => {
   const p = profile(id);
   return `<tr><td>${formLink(id)}</td><td>T${FORMS[id].tier}</td><td>${skillName(id)}</td><td>${p.scale}×</td><td>${p.repeat}${p.repeat > 1 ? ` (ห่าง ${p.staggerMs} ms)` : ""}</td><td>${p.shakePx} px</td></tr>`;
 }).join("\n");
+const godWhere: Record<string, string> = { "caster-forward": "ด้านหน้าหุ่น ตามทิศที่ฟัน", "ground-target": "ที่พื้นตรงจุดที่โดน", target: "ที่มดที่โดน", caster: "ที่ตัวหุ่น", "ground-caster": "วงที่พื้นรอบเท้า วนตลอด" };
+const godCards = Object.entries(GOD).map(([id, gfx]) => {
+  const cell = (key: string, what: string): string => {
+    const e = EFFECTS[key]!;
+    const ms = key === gfx.ultimate ? frameMs(e, { ...profile(id as FormId), speed: 1 }) : 1000 / e.fps;
+    return `<figure>${sprite(`fx-${key}`, e, ms, 200)}<figcaption><b>${esc(e.name ?? key)}</b><br><small>${what} · ${godWhere[e.attach] ?? e.attach} · ${e.frames} เฟรม${e.loop ? "" : ` · ยาว ${((ms * e.frames) / 1000).toFixed(2)} วินาที`}</small></figcaption></figure>`;
+  };
+  return `<article class="godfx" id="god-${id}"><h3>${formLink(id as FormId)} <small>God</small></h3><div class="godrow">${cell(gfx.attack, "โจมตีปกติ")}${cell(gfx.ultimate, "ท่าไม้ตาย (แทนของเดิม)")}${cell(gfx.aura, "ออร่า")}</div></article>`;
+}).join("\n");
 const gradeRows = RARITY.map((r, g) => `<tr><td>${GRADE_NAME[g]}</td><td>${r.fxScale}×</td><td>+${r.extraParticles}</td><td>${r.shakeMultiplier}×</td></tr>`).join("\n");
 
 const flipbook = `<script>
@@ -178,6 +188,11 @@ const STAGE = Object.fromEntries(ids.map((id) => {
     tier: FORMS[id].tier, top: topGrade(id), fx: `fx-${p.effect}`, frames: e.frames, cols: e.columns, impact: e.impactFrame,
     ms: Math.round(frameMs(e, p)), anchor: e.anchor, attach: e.attach, dir: e.directional, color: e.color,
     scale: p.scale * (e.frames > 6 ? 1.25 : 1), repeat: p.repeat, stagger: p.staggerMs, shake: p.shakePx, ant: `ant-${ant}-worker`,
+    god: GOD[id] ? (() => {
+      const u = EFFECTS[GOD[id]!.ultimate]!, a = EFFECTS[GOD[id]!.aura]!;
+      return { fx: `fx-${GOD[id]!.ultimate}`, frames: u.frames, cols: u.columns, impact: u.impactFrame, ms: Math.round(frameMs(u, { ...p, speed: 1 })), anchor: u.anchor, attach: u.attach, scale: u.scale, dir: u.directional,
+        aura: `fx-${GOD[id]!.aura}`, auraFrames: a.frames, auraMs: Math.round(1000 / a.fps), auraScale: a.scale };
+    })() : null,
   }];
 }));
 
@@ -238,13 +253,16 @@ class Stage {
     const p = el.querySelector("[data-pause]");
     p.onclick = () => { this.paused = !this.paused; p.textContent = this.paused ? "▶ เล่น" : "⏸ หยุด"; if (!this.paused) this.t0 = performance.now(); };
     img(this.d.fx); img(this.d.ant); img("fx-aura");
+    if (this.d.god) { img(this.d.god.fx); img(this.d.god.aura); }
     for (let i = 0; i <= this.d.top; i++) img(this.sheet(i));
   }
   sheet(g = this.grade) { return "bot-" + this.id() + (g ? "-" + GRADES[g] : ""); }
   id() { return this.g.canvas.closest(".stage").dataset.id; }
   draw(now) {
     if (this.paused) return;
-    const d = this.d, g = this.g, r = RARITY[this.grade];
+    // tier 5 in God: the God pack's ultimate, once, at its size against the robot, and its ground aura
+    const G = this.grade === 3 && this.d.god;
+    const d = G ? { ...this.d, ...G, repeat: 1, color: "#ffd94a" } : this.d, g = this.g, r = G ? { fxScale: 1, extraParticles: 4, shakeMultiplier: 1 } : RARITY[this.grade];
     const W = 640, feet = 288, size = (168 + d.tier * 8) * 0.9, hx = 165, ax = 470;
     const start = 900, fxLen = d.frames * d.ms + (d.repeat - 1) * d.stagger, hit = start + d.impact * d.ms;
     const loop = start + fxLen + 900;
@@ -264,7 +282,8 @@ class Stage {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, 320);
     g.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
     for (const [x, w] of [[hx, 70], [ax, 56]]) { g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(x, feet, w, 14, 0, 0, 6.29); g.fill(); }
-    if (this.grade === 3) { const im = img("fx-aura"); if (im.complete) { const s = size * (1.08 + 0.03 * Math.sin(now / 380)); g.globalAlpha = 0.85; g.drawImage(im, hx - s / 2, feet + 8 - s * 0.9, s, s); g.globalAlpha = 1; } }
+    if (G) { const im = img(G.aura); if (im.complete && im.naturalWidth) { const c = im.naturalWidth / 6, k = Math.floor(now / G.auraMs) % G.auraFrames, s = size * G.auraScale; g.drawImage(im, k * c, 0, c, c, hx - s / 2, feet - 4 - s / 2, s, s); } }
+    else if (this.grade === 3) { const im = img("fx-aura"); if (im.complete) { const s = size * (1.08 + 0.03 * Math.sin(now / 380)); g.globalAlpha = 0.85; g.drawImage(im, hx - s / 2, feet + 8 - s * 0.9, s, s); g.globalAlpha = 1; } }
     cell(g, this.sheet(), frame, hx + lunge, feet, size, true);
     const flinch = since >= 0 && since < 320;
     cell(g, d.ant, flinch ? 4 : Math.floor(now / 400) % 2 ? 0 : 0, ax + (flinch ? 10 : 0), feet, 150, false);
@@ -273,13 +292,13 @@ class Stage {
     if (fx.complete && fx.naturalWidth) for (let i = 0; i < d.repeat; i++) {
       const k = Math.floor((t - start - i * d.stagger) / d.ms);
       if (k < 0 || k >= d.frames) continue;
-      const s = 280 * 0.9 * d.scale * r.fxScale, c = fx.naturalWidth / d.cols, jit = i ? (i % 2 ? 1 : -1) * 30 * Math.ceil(i / 2) : 0;
-      const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet] : [ax, feet - 70];
+      const s = G ? 280 * 0.9 * d.scale * 0.75 : 280 * 0.9 * d.scale * r.fxScale, c = fx.naturalWidth / d.cols, jit = i ? (i % 2 ? 1 : -1) * 30 * Math.ceil(i / 2) : 0;
+      const [x, y] = d.attach === "caster" ? [hx + lunge, G ? feet - 8 : feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet] : [ax, feet - 70];
       g.save(); g.translate(x + jit, y - (i ? 16 : 0)); if (d.dir) g.scale(-1, 1);
       g.drawImage(fx, (k % d.cols) * c, Math.floor(k / d.cols) * c, c, c, -s * d.anchor[0], -s * d.anchor[1], s, s); g.restore();
     }
     // God grade: a golden glow and two rings where the skill lands (the same as draw.ts goldBurst)
-    if (this.grade === 3 && since >= 0 && since < 520) {
+    if (this.grade === 3 && !G && since >= 0 && since < 520) {
       const u0 = since / 520, s = 280 * 0.9 * d.scale * r.fxScale, fade = (1 - u0) * (1 - u0);
       const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet - s * 0.3] : [ax, feet - 70];
       g.save(); g.globalCompositeOperation = "lighter";
@@ -540,15 +559,18 @@ page("effects.html", "Effect โจมตี", `<h1>Effect โจมตี</h1>
 ${lineCards}
 <h2>ท่าไม้ตาย tier 5</h2>
 ${ultCards}
+<h2 id="god">God Combat FX · ร่าง tier 5 เกรด God</h2>
+<p>ร่าง tier 5 ทั้ง 5 ร่างเมื่อสวมชุด God ได้ effect ชุดใหม่: ทุกการโจมตีปกติ (ในสนามและท่า ATTACK ใน battle) มี effect ของตัวเอง ท่าไม้ตายเปลี่ยนเป็นภาพใหม่ และมีวงออร่าที่พื้นรอบเท้าแทนออร่าทองแบบเดิม · ร่าง tier 4 เกรด God ยังใช้ออร่าและแสงทองแบบเดิม</p>
+${godCards}
 <h2>ขนาดและแรงสั่นของแต่ละร่าง</h2>
 <table><thead><tr><th>ร่าง</th><th>Tier</th><th>สกิล</th><th>ขนาด</th><th>จำนวนครั้ง</th><th>จอสั่น</th></tr></thead><tbody>
 ${fxRows}
 </tbody></table>
 <h2>เกรด (Set Cosplay)</h2>
-<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัว และแสงทองกับวงคลื่นทองตรงจุดที่สกิลกระทบ (ดูได้ที่ปุ่ม God ในหน้า <a href="forms.html">ร่างทั้ง 20</a>)</p>
+<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัว และแสงทองกับวงคลื่นทองตรงจุดที่สกิลกระทบ (ร่าง tier 5 ใช้ <a href="#god">God Combat FX</a> แทน) (ดูได้ที่ปุ่ม God ในหน้า <a href="forms.html">ร่างทั้ง 20</a>)</p>
 <div class="grades">${[0, 1, 2, 3].map((g) => `<figure>${bot("ramclaw", g)}<figcaption>RAMCLAW ${GRADE_NAME[g]}</figcaption></figure>`).join("")}</div>
 <table><thead><tr><th>เกรด</th><th>ขนาด effect</th><th>ประกายเพิ่ม</th><th>แรงสั่น</th></tr></thead><tbody>
 ${gradeRows}
 </tbody></table>`, flipbook);
 
-console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates)`);
+console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets)`);

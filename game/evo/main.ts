@@ -1094,7 +1094,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(".move")) b.onclick
 document.addEventListener("click", () => (document.activeElement as HTMLElement | null)?.blur());
 
 // To look at a game from the console.
-(window as unknown as { evo: unknown }).evo = { save: () => save, field: () => field, battle: () => battle, keep, show: showSelect };
+(window as unknown as { evo: unknown }).evo = { save: () => save, field: () => field, battle: () => battle, keep, show: showSelect, stage: () => stage }; // for the Playwright checks
 
 load("items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`)).then(
   () => {

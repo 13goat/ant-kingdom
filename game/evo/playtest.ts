@@ -492,6 +492,47 @@ async function utilityChecks(b: Browser): Promise<void> {
     const ok = skill.includes("icon-skill-rocket-salvo") && cardPics === 3;
     return [ok, `ปุ่มสกิล: ${skill.match(/icon-[\w-]+/)?.[0] ?? "ไม่มี"} · การ์ดมีภาพ ${cardPics} จาก 3`, [s1, sFx, s2, s3]];
   });
+  await check(G, "God Combat FX ร่าง tier 5", "SIEGEMANE God มีวงออร่าที่พื้น effect ตอนโจมตีปกติ และท่าไม้ตายชุดใหม่ ทั้งในสนามและ battle", true, async () => {
+    await ev(p, "(() => { const s = evo.save(); for (const f of ['siegemane', 'bastion']) if (!s.forms.includes(f)) s.forms.push(f); s.active = 'siegemane'; s.grade.siegemane = 3; s.grade.bastion = 3; return 0; })()");
+    await enterQuiet(p);
+    await settle(p);
+    await ev(p, "(() => { const f = evo.field(); const a = f.hatch('brute', 0, false, f.hero.x + 120, f.hero.y); a.hp = a.max = 1e5; f.ants = [a]; return 0; })()");
+    await until(p, "evo.field().time - evo.field().hero.swing < 0.1");
+    await p.waitForTimeout(110);
+    const s1 = await shot(p, "godfx-field-attack");
+    await ev(p, "evo.field().nextSkill = 0; 0");
+    await p.keyboard.press("Space");
+    // the ultimate's impact frame
+    await p.waitForFunction("evo.stage().fxs.some((f) => f.name.includes('ultimate') && evo.stage().last >= f.at + 3 * f.ms)", null, { polling: 5 });
+    const s2 = await shot(p, "godfx-field-ultimate");
+    await startFight(p, "soldier");
+    await ev(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max = 1e5; b.ant.hp = b.ant.max = 1e5; return 0; })()");
+    await settle(p);
+    const s3 = await shot(p, "godfx-battle");
+    await p.click("[data-move=attack]");
+    await p.waitForTimeout(470);
+    const s4 = await shot(p, "godfx-battle-attack");
+    await until(p, MY_TURN);
+    await p.click("[data-move=skill]");
+    await p.waitForTimeout(470);
+    const s5 = await shot(p, "godfx-battle-ultimate");
+    await attackUntilOver(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max; b.you.power = 1e6; return 0; })()");
+    await quitRun(p);
+    // Bastion: its ultimate is drawn on the robot itself
+    await ev(p, "(() => { const s = evo.save(); s.active = 'bastion'; return 0; })()");
+    await enterQuiet(p);
+    await startFight(p, "soldier");
+    await ev(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max = 1e5; b.ant.hp = b.ant.max = 1e5; return 0; })()");
+    await p.click("[data-move=skill]");
+    await p.waitForTimeout(470);
+    const s6 = await shot(p, "godfx-bastion-ultimate");
+    await attackUntilOver(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max; b.you.power = 1e6; return 0; })()");
+    await quitRun(p);
+    const got = await ev<string[]>(p, "[...new Set(performance.getEntriesByType('resource').map((r) => r.name.match(/fx-god-[a-z-]+/)?.[0]).filter(Boolean))].sort()");
+    await ev(p, "(() => { const s = evo.save(); s.active = 'ramclaw'; return 0; })()");
+    const want = ["god-attack-siegemane", "god-aura-siegemane", "god-ultimate-siegemane", "god-aura-bastion", "god-ultimate-bastion"];
+    return [want.every((w) => got.includes(`fx-${w}`)), `โหลดภาพ God FX ${got.length} ชุด: ${got.map((x) => x.slice(7)).join(", ")}`, [s1, s2, s3, s4, s5, s6]];
+  });
   await check(G, "Danger Event: มดกลายพันธุ์", "มดกลายพันธุ์ไล่จับหุ่น ฉาก battle มืดลง แพ้แล้วเสียแค่ HP ไม่จบรอบ", true, async () => {
     await ev(p, "(() => { const s = evo.save(); s.grade.ramclaw = 0; return 0; })()");
     await enterQuiet(p);

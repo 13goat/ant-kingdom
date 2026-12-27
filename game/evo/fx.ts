@@ -8,10 +8,17 @@ import type { FormId } from "./data.ts";
 
 export interface Effect {
   frames: number; columns: number; impactFrame: number; fps: number;
-  anchor: [number, number]; attach: "caster" | "target" | "ground-target"; directional: boolean; color: string;
+  anchor: [number, number]; attach: "caster" | "target" | "ground-target" | "caster-forward" | "ground-caster"; directional: boolean; color: string;
+  /** God pack only: the cell's size against the character's, its name, and whether it loops (the aura). */
+  scale?: number; name?: string; loop?: boolean;
 }
+/** The God pack's effects for a tier 5 form: basic attack, ultimate (in place of the old one) and ground aura. */
+export interface GodFx { attack: string; ultimate: string; aura: string }
 export interface Profile { effect: string; scale: number; repeat: number; staggerMs: number; speed: number; shakePx: number }
 export const EFFECTS = fx.effects as unknown as Record<string, Effect>;
+export const GOD = fx.god as Record<string, GodFx>;
+/** The God pack's effects when this form wears the God grade (look 3), or null: only the five tier 5 forms have them. */
+export const godFx = (id: FormId, look: number): GodFx | null => (look === 3 ? GOD[id] ?? null : null);
 export const RARITY = fx.rarity as { fxScale: number; extraParticles: number; shakeMultiplier: number }[];
 
 /** A tier 5 form plays its ultimate, the others their line's skill. */

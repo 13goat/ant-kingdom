@@ -78,7 +78,21 @@ for e in fx["effects"]:
     effects[e["id"]] = {k: e[k] for k in ("frames", "columns", "impactFrame", "fps", "anchor", "attach", "directional", "color")}
 profiles = {p["character"].lower(): {k: p[k] for k in ("skill", "ultimate", "scale", "repeat", "staggerMs", "speedMultiplier", "shakePx")} for p in fx["profiles"]}
 rarity = [{k: r[k] for k in ("fxScale", "extraParticles", "shakeMultiplier")} for r in fx["rarityModifiers"]]
-(ROOT / "game/evo/config/fx.json").write_text(json.dumps({"source": "Metal-EVO-V9-Combat-FX/manifest.json", "effects": effects, "profiles": profiles, "rarity": rarity}, indent=1), encoding="utf8")
+
+# God Combat FX (2026-12-27): tier 5 forms in the God grade get their own basic attack, ultimate and a ground aura
+# that loops. Same treatment: 256 px cells (ultimates come as 3 x 2 cells of 512 px and are halved).
+# "scale" is the pack's suggested size of a cell against the character's size.
+GODFX = SRC / "Metal-EVO-V9-God-Combat-FX"
+gfx = json.loads((GODFX / "manifest.json").read_text(encoding="utf8"))
+for e in gfx["effects"]:
+    im = Image.open(GODFX / e["sheet"]).convert("RGBA")
+    if e["size"] != 256:
+        im = im.resize((im.width * 256 // e["size"], im.height * 256 // e["size"]), Image.LANCZOS)
+    save(im, f"fx-{e['id']}", 86)
+    effects[e["id"]] = {"frames": e["frameCount"], "impactFrame": e["impactFrame"] if e["impactFrame"] is not None else 0, "scale": e["suggestedWorldScale"], "name": e["name"],
+                        "loop": e["loop"], **{k: e[k] for k in ("columns", "fps", "anchor", "attach", "directional")}, "color": "#ffd94a"}
+god = {o["character"].lower(): {"attack": o["normalAttackFx"], "ultimate": o["ultimateFx"], "aura": o["auraFx"]} for o in gfx["overrides"]}
+(ROOT / "game/evo/config/fx.json").write_text(json.dumps({"source": "Metal-EVO-V9-Combat-FX/manifest.json, Metal-EVO-V9-God-Combat-FX/manifest.json", "effects": effects, "profiles": profiles, "rarity": rarity, "god": god}, indent=1), encoding="utf8")
 
 # The parts, 128 pixels each, seven to a row, in the order of ITEMS in data.ts.
 names = re.findall(r'"(\w+)"', re.search(r"export const ITEMS = \[(.*?)\] as const", (ROOT / "game/evo/data.ts").read_text(encoding="utf8"), re.S)[1])

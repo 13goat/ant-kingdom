@@ -49,6 +49,11 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
     0.56 s (the six-frame ones were 0.4 s, too quick to see) and ultimates are drawn 1.25×, not 2×, a skill.
     The pack's grade modifiers (1.25× size, more sparks) were too small to see, so God adds a golden glow and two
     rings where a skill lands (owner, 2026-12-27); drawn in code until there is art for it.
+13. **Added 2026-12-27: God Combat FX (owner's pack) for the five tier 5 forms in the God grade.** A ground aura
+    that loops at the feet (in place of the static aura), an effect on each basic attack (field swings and shots, and
+    ATTACK in battle) and the pack's ultimate in place of the old one, once, without the gold burst of item 11.
+    Pictures only. The pack's suggested sizes are against the robot; drawn at 0.75 (ultimates) and 0.9 (attacks) of
+    that on the base the other effects use, since full size covered half the battle screen. Tier 4 God keeps item 11.
 12. **Added 2026-12-27: Danger Event (owner's mutant ant pack).** With a tier 2+ form, 30% of runs plan a mutant of
     the map's tribe in wave 2 or 3 (Mad from tier 3). It chases the robot from the farthest door; outrun it for half
     the pack's seconds and it leaves; caught, it is a 1v1 battle in a darker scene. The owner chose: a loss costs HP

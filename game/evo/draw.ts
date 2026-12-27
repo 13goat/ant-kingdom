@@ -2,7 +2,7 @@
 import { DANGER, MUTANT_CLASS, MUTANT_FRAME_MS, MUTANT_PIVOT, type MutantKind } from "./mutant.ts";
 import type { Battle, Round } from "./battle.ts";
 import { FORMS, ITEMS, sheet, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
-import { EFFECTS, frameMs, profile, RARITY } from "./fx.ts";
+import { EFFECTS, frameMs, godFx, profile, RARITY } from "./fx.ts";
 import { RULES, type Ant, type Event, type Field } from "./field.ts";
 
 export const W = 1672;
@@ -58,6 +58,7 @@ export class Stage {
   private fxs: Fx[] = [];
   private glows: Glow[] = [];
   private cast = false;
+  private swung = false;
   private landed = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -77,8 +78,15 @@ export class Stage {
   event(e: Event, f: Field): void {
     const at = this.last;
     const { color } = TRIBE[f.tribe];
-    if (e.t === "swing") this.flashes.push({ k: "swing", at, for: 170, ...e });
-    else if (e.t === "lob") this.flashes.push({ k: "lob", at, for: e.s * 1000, x: e.x, y: e.y, x2: e.x2, y2: e.y2 });
+    const god = godFx(f.form, this.look);
+    if (e.t === "swing") {
+      this.flashes.push({ k: "swing", at, for: 170, ...e });
+      if (god && Math.hypot(e.x - f.hero.x, e.y - f.hero.y) < 1) this.godAttack(god.attack, e.x, e.y - 60, e.a, e.r, at + 60, 280);
+    } else if (e.t === "lob") {
+      this.flashes.push({ k: "lob", at, for: e.s * 1000, x: e.x, y: e.y, x2: e.x2, y2: e.y2 });
+      // the robot's own shot (rocket level-ups lob too, from the same spot: only the basic attack gets the effect)
+      if (god && f.hero.swing === f.time) this.godAttack(god.attack, e.x2, e.y2, 0, 0, at + e.s * 1000, 280, true);
+    }
     else if (e.t === "boom") {
       this.flashes.push({ k: "ring", at, for: 320, x: e.x, y: e.y, r: e.r, color: "#ffc04a" });
       this.spray(e.x, e.y, 14, 330, ["#ffe27a", "#ff8a2b", "#5a4a40"]);
@@ -94,7 +102,9 @@ export class Stage {
       if (e.n >= 1) this.note(f.hero.x, f.hero.y - 150, `-${Math.round(e.n)}`, "#ff7a5c", 30);
     } else if (e.t === "skill") {
       const attach = EFFECTS[profile(f.form).effect]!.attach;
-      this.skillFx(f.form, e.x, attach === "ground-target" ? e.y : e.y - 60, at + e.delay * 1000, f.hero.face > 0, 280, attach === "caster");
+      const god = godFx(f.form, this.look);
+      const where = god ? EFFECTS[god.ultimate]!.attach : attach;
+      this.skillFx(f.form, e.x, where === "ground-target" ? e.y : e.y - 60, at + e.delay * 1000, f.hero.face > 0, 280, where === "caster");
     }
   }
   /**
@@ -103,6 +113,21 @@ export class Stage {
    */
   skillFx(form: FormId, x: number, y: number, impact: number, right: boolean, size: number, follow: boolean): void {
     const p = profile(form);
+    const god = godFx(form, this.look);
+    if (god) {
+      // God pack: its own ultimate, once, no extra grade scaling or gold burst. The pack's size is against the robot;
+      // 0.75 of it on the same base as the other effects (the field draws effects larger than battle against the robot).
+      const e = EFFECTS[god.ultimate]!;
+      const ms = frameMs(e, { ...p, speed: 1 });
+      this.fxs.push({ name: `fx-${god.ultimate}`, at: impact - e.impactFrame * ms, ms, x, y, size: size * (e.scale ?? 2) * 0.75, flip: e.directional && right, follow });
+      const when = Math.max(0, impact - this.last);
+      setTimeout(() => {
+        this.shake = Math.max(this.shake, 4 + 2.4 * p.shakePx);
+        this.spray(x, y, 18, 420, ["#fff6d8", "#ffd94a", TRIBE[FORMS[form].tribe ?? "ember"].color]);
+      }, when);
+      if (this.fxs.length > 24) this.fxs.splice(0, this.fxs.length - 24);
+      return;
+    }
     const e = EFFECTS[p.effect]!;
     const r = RARITY[this.look] ?? RARITY[0]!;
     const ms = frameMs(e, p);
@@ -125,6 +150,29 @@ export class Stage {
       if (r.extraParticles) this.spray(x, y, r.extraParticles * 3, 380, [e.color, "#fff6d8", "#ffd94a"]);
     }, when);
     if (this.fxs.length > 24) this.fxs.splice(0, this.fxs.length - 24);
+  }
+  /**
+   * God pack basic attack. "caster-forward": in front of the robot along the swing, flipped when it looks right;
+   * "ground-target" (or a shot, `atTarget`): where it lands. Its impact frame on `impact` (ms).
+   */
+  private godAttack(id: string, x: number, y: number, a: number, reach: number, impact: number, size: number, atTarget = false): void {
+    const e = EFFECTS[id]!;
+    const ms = 1000 / e.fps;
+    const ground = atTarget || e.attach === "ground-target";
+    const right = Math.cos(a) > 0;
+    const [fx, fy] = ground ? (atTarget ? [x, y] : [x + Math.cos(a) * reach * 0.6, y + 60 + Math.sin(a) * reach * 0.6]) : [x + Math.cos(a) * reach * 0.45, y + Math.sin(a) * reach * 0.3];
+    this.fxs.push({ name: `fx-${id}`, at: impact - e.impactFrame * ms, ms, x: fx, y: fy, size: size * (e.scale ?? 1.25) * 0.9, flip: e.directional && right, follow: false });
+    if (this.fxs.length > 24) this.fxs.splice(0, this.fxs.length - 24);
+  }
+  /** God pack aura: a ring on the ground round the feet, looping, behind the robot. */
+  private godAura(id: string, x: number, y: number, body: number, now: number): void {
+    const e = EFFECTS[id]!;
+    const im = ready(`fx-${id}`);
+    if (!im) return;
+    const k = Math.floor(now / (1000 / e.fps)) % e.frames;
+    const c = im.width / e.columns;
+    const s = body * (e.scale ?? 1.15);
+    this.g.drawImage(im, (k % e.columns) * c, 0, c, c, x - s * e.anchor[0], y - s * e.anchor[1], s, s);
   }
   private drawFx(now: number, hero?: { x: number; y: number }): void {
     const { g } = this;
@@ -283,12 +331,17 @@ export class Stage {
     const { g } = this;
     const h = f.hero;
     const moving = h.dx !== 0 || h.dy !== 0;
-    const size = 168 + FORMS[f.form].tier * 8;
+    const size = heroSize(f.form);
     const since = f.time - h.swing;
     const frame = f.result === "loss" ? 5 : f.time - h.hurt < 0.16 ? 4 : since < 0.18 ? 3 : moving ? walk(now, 0) : 0;
     this.oval(x, y, 62, 20, "#10202870", f.time < h.safe ? "#fff" : "#85ffdb");
     if (f.time < h.safe && Math.floor(now / 70) % 2) g.globalAlpha = 0.6;
-    if (this.look === 3) this.aura(x, y + 8, size, now);
+    const god = godFx(f.form, this.look);
+    if (god) {
+      this.godAura(god.aura, x, y + 4, size, now);
+      ready(`fx-${god.attack}`); ready(`fx-${god.ultimate}`); // start loading them before the first blow
+    }
+    else if (this.look === 3) this.aura(x, y + 8, size, now);
     this.sprite(sheet(f.form, this.look), frame, x, y + 8, size, h.face > 0);
     g.globalAlpha = 1;
     if (f.time < h.shield) this.oval(x, y - 52, 98, 92, "#3ffaff30", "#95fffa");
@@ -404,6 +457,7 @@ export class Stage {
   startTurn(): void {
     this.landed = false;
     this.cast = false;
+    this.swung = false;
   }
   /** round: the turn being shown, t seconds after it began; null while the player thinks. */
   battle(b: Battle, queen: boolean, tribe: Tribe, form: FormId, round: Round | null, t: number, now: number, mutant: MutantKind | null = null): void {
@@ -441,7 +495,9 @@ export class Stage {
     const youDead = b.you.hp <= 0 && (!round || after);
     const frame = youDead ? 5 : after && round.hurtYou && t < TURN.strike + 0.35 ? 4 : round && round.you !== "guard" && t > 0.15 && t < 0.65 ? 3 : 0;
     this.oval(px, 742, 200, 30, "#1c1512a0");
-    if (this.look === 3) this.aura(px, 764, 520, now);
+    const god = godFx(form, this.look);
+    if (god) this.godAura(god.aura, px, 752, 520, now);
+    else if (this.look === 3) this.aura(px, 764, 520, now);
     this.sprite(sheet(form, this.look), frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
 
     // The ant, right, looks left.
@@ -478,9 +534,14 @@ export class Stage {
     if (round?.you === "skill" && !this.cast) {
       // The form's own effect, its impact frame on the blow; caster effects on the player, the rest on the ant.
       this.cast = true;
-      const caster = EFFECTS[profile(form).effect]!.attach === "caster";
-      const ground = EFFECTS[profile(form).effect]!.attach === "ground-target";
-      this.skillFx(form, caster ? 470 : 1210, caster ? 520 : ground ? 745 : 480, now + (TURN.strike - t) * 1000, true, 440, false);
+      const e = EFFECTS[god ? god.ultimate : profile(form).effect]!;
+      const [x, y] = e.attach === "caster" ? [470, god ? 700 : 520] : e.attach === "ground-target" ? [1210, 745] : [1210, 480];
+      this.skillFx(form, x, y, now + (TURN.strike - t) * 1000, true, 440, false);
+    }
+    if (god && round?.you === "attack" && !this.swung) {
+      // God pack basic attack on the blow, in front of the lunge (or on the ant's ground for a ground effect).
+      this.swung = true;
+      this.godAttack(god.attack, 850, 560, 0, 420, now + (TURN.strike - t) * 1000, 440);
     }
     if (round && t < TURN.strike) {
       const q = t / TURN.strike;
@@ -607,3 +668,5 @@ export class Stage {
     g.fillText(s, x, y);
   }
 }
+/** The robot's size in the field, by tier. */
+const heroSize = (form: FormId): number => 168 + FORMS[form].tier * 8;

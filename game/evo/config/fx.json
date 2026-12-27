@@ -1,5 +1,5 @@
 {
- "source": "Metal-EVO-V9-Combat-FX/manifest.json",
+ "source": "Metal-EVO-V9-Combat-FX/manifest.json, Metal-EVO-V9-God-Combat-FX/manifest.json",
  "effects": {
   "skill-roar": {
    "frames": 6,
@@ -143,6 +143,246 @@
    "attach": "target",
    "directional": false,
    "color": "#65f7eb"
+  },
+  "god-attack-siegemane": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 1.25,
+   "name": "Solar Fang",
+   "loop": false,
+   "columns": 6,
+   "fps": 18,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "caster-forward",
+   "directional": true,
+   "color": "#ffd94a"
+  },
+  "god-ultimate-siegemane": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 2,
+   "name": "Divine King Breaker",
+   "loop": false,
+   "columns": 3,
+   "fps": 12,
+   "anchor": [
+    0.5,
+    0.76
+   ],
+   "attach": "ground-target",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-aura-siegemane": {
+   "frames": 6,
+   "impactFrame": 0,
+   "scale": 1.15,
+   "name": "Solar Halo",
+   "loop": true,
+   "columns": 6,
+   "fps": 9,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "ground-caster",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-attack-stratorex": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 1.25,
+   "name": "Seraphic Talon",
+   "loop": false,
+   "columns": 6,
+   "fps": 20,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "caster-forward",
+   "directional": true,
+   "color": "#ffd94a"
+  },
+  "god-ultimate-stratorex": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 2,
+   "name": "Heaven's Dominion",
+   "loop": false,
+   "columns": 3,
+   "fps": 15,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "target",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-aura-stratorex": {
+   "frames": 6,
+   "impactFrame": 0,
+   "scale": 1.15,
+   "name": "Sky Crown",
+   "loop": true,
+   "columns": 6,
+   "fps": 9,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "ground-caster",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-attack-caldera": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 1.25,
+   "name": "Divine Magma Bite",
+   "loop": false,
+   "columns": 6,
+   "fps": 16,
+   "anchor": [
+    0.5,
+    0.78
+   ],
+   "attach": "ground-target",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-ultimate-caldera": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 2,
+   "name": "Divine Cataclysm",
+   "loop": false,
+   "columns": 3,
+   "fps": 12,
+   "anchor": [
+    0.5,
+    0.78
+   ],
+   "attach": "ground-target",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-aura-caldera": {
+   "frames": 6,
+   "impactFrame": 0,
+   "scale": 1.15,
+   "name": "Emerald Crucible",
+   "loop": true,
+   "columns": 6,
+   "fps": 9,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "ground-caster",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-attack-bastion": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 1.25,
+   "name": "Celestial Bulwark",
+   "loop": false,
+   "columns": 6,
+   "fps": 16,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "caster-forward",
+   "directional": true,
+   "color": "#ffd94a"
+  },
+  "god-ultimate-bastion": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 2.1,
+   "name": "Heavenly Fortress",
+   "loop": false,
+   "columns": 3,
+   "fps": 12,
+   "anchor": [
+    0.5,
+    0.72
+   ],
+   "attach": "caster",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-aura-bastion": {
+   "frames": 6,
+   "impactFrame": 0,
+   "scale": 1.15,
+   "name": "Titan Aegis",
+   "loop": true,
+   "columns": 6,
+   "fps": 9,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "ground-caster",
+   "directional": false,
+   "color": "#ffd94a"
+  },
+  "god-attack-abysscoil": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 1.25,
+   "name": "Tidal Crescent",
+   "loop": false,
+   "columns": 6,
+   "fps": 18,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "caster-forward",
+   "directional": true,
+   "color": "#ffd94a"
+  },
+  "god-ultimate-abysscoil": {
+   "frames": 6,
+   "impactFrame": 3,
+   "scale": 2,
+   "name": "Divine Leviathan",
+   "loop": false,
+   "columns": 3,
+   "fps": 14,
+   "anchor": [
+    0.5,
+    0.58
+   ],
+   "attach": "target",
+   "directional": true,
+   "color": "#ffd94a"
+  },
+  "god-aura-abysscoil": {
+   "frames": 6,
+   "impactFrame": 0,
+   "scale": 1.15,
+   "name": "Leviathan Halo",
+   "loop": true,
+   "columns": 6,
+   "fps": 9,
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "attach": "ground-caster",
+   "directional": false,
+   "color": "#ffd94a"
   }
  },
  "profiles": {
@@ -348,5 +588,32 @@
    "extraParticles": 9,
    "shakeMultiplier": 1.2
   }
- ]
+ ],
+ "god": {
+  "siegemane": {
+   "attack": "god-attack-siegemane",
+   "ultimate": "god-ultimate-siegemane",
+   "aura": "god-aura-siegemane"
+  },
+  "stratorex": {
+   "attack": "god-attack-stratorex",
+   "ultimate": "god-ultimate-stratorex",
+   "aura": "god-aura-stratorex"
+  },
+  "caldera": {
+   "attack": "god-attack-caldera",
+   "ultimate": "god-ultimate-caldera",
+   "aura": "god-aura-caldera"
+  },
+  "bastion": {
+   "attack": "god-attack-bastion",
+   "ultimate": "god-ultimate-bastion",
+   "aura": "god-aura-bastion"
+  },
+  "abysscoil": {
+   "attack": "god-attack-abysscoil",
+   "ultimate": "god-ultimate-abysscoil",
+   "aura": "god-aura-abysscoil"
+  }
+ }
 }
