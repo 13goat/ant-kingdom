@@ -1,6 +1,6 @@
 /** What stays between runs: parts, forms, how far each map is, and what the ants remember about the player. */
 import { emptyMemory, type Memory } from "./battle.ts";
-import { FORM_IDS, FORMS, FRAGMENTS, ITEMS, MAX_LEVEL, table, TRIBES, type Bag, type FormId, type Item, type Recipe, type Tribe } from "./data.ts";
+import { FORM_IDS, FORMS, FRAGMENTS, ITEMS, MAX_LEVEL, noTune, table, TRIBES, TUNE, TUNE_STATS, tuneParts, type Bag, type FormId, type Item, type Recipe, type Tribe, type Tune, type TuneStat } from "./data.ts";
 import { pouchProblem, TUTORIAL, utility, utilityLoot } from "./utility.ts";
 import { newOpinion, type Opinion } from "./field.ts";
 import type { Rng } from "../sim/rng.ts";
@@ -18,12 +18,13 @@ export interface Save {
   opinions: Record<Tribe, Opinion>; // each queen remembers for herself
   memory: Memory; // the soldiers share what they learned in battles
   runs: number;
+  tune: Partial<Record<FormId, Tune>>; // tune-up levels of each form
 }
 
 const perTribe = <T>(make: () => T): Record<Tribe, T> => Object.fromEntries(TRIBES.map((t) => [t, make()])) as Record<Tribe, T>;
 
 export const newSave = (): Save => ({
-  version: 2, bag: {}, frags: {}, pouch: { ...TUTORIAL }, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), beat: perTribe(() => 0), auto: false, opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0,
+  version: 2, bag: {}, frags: {}, pouch: { ...TUTORIAL }, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), beat: perTribe(() => 0), auto: false, opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0, tune: {},
 });
 
 /** A save read back from the browser. Anything that does not look right is dropped, not trusted. */
@@ -70,6 +71,13 @@ export function readSave(text: string | null): Save {
     copyNumbers(s.opinions[t] as unknown as Record<string, unknown>, raw.opinions?.[t]);
   }
   copyNumbers(s.memory as unknown as Record<string, unknown>, raw.memory);
+  for (const f of s.forms) {
+    const t = (raw.tune as Record<string, Partial<Tune>> | undefined)?.[f];
+    if (!t || typeof t !== "object") continue;
+    const levels = noTune();
+    for (const k of TUNE_STATS) levels[k] = whole(t[k], 0, TUNE.max, 0);
+    if (TUNE_STATS.some((k) => levels[k])) s.tune[f] = levels;
+  }
   return s;
 }
 
@@ -103,6 +111,42 @@ export function assemble(s: Save, item: Item): boolean {
   if (!n || has(s.frags, item) < n) return false;
   s.frags[item]! -= n;
   add(s.bag, item);
+  return true;
+}
+
+export const tuneOf = (s: Save, f: FormId): Tune => ({ ...noTune(), ...s.tune[f] });
+/** Parts that could tune a form: whole ones, and those its fragments would make. */
+export const spareParts = (s: Save, f: FormId): number =>
+  tuneParts(f).reduce((a, i) => a + has(s.bag, i) + Math.floor(has(s.frags, i) / (FRAGMENTS[i] ?? 1)), 0);
+/** What the next level of a stat costs. */
+export const tuneCost = (s: Save, f: FormId, stat: TuneStat): { parts: number; coins: number } => {
+  const n = tuneOf(s, f)[stat] + 1;
+  return { parts: n, coins: TUNE.coins * n };
+};
+export function tuneProblem(s: Save, f: FormId, stat: TuneStat): "form" | "max" | "parts" | "coins" | null {
+  if (!s.forms.includes(f) || !tuneParts(f).length) return "form";
+  if (tuneOf(s, f)[stat] >= TUNE.max) return "max";
+  const c = tuneCost(s, f, stat);
+  if (spareParts(s, f) < c.parts) return "parts";
+  if (has(s.bag, "gearCoin") < c.coins) return "coins";
+  return null;
+}
+/** One level up. Takes whole parts first, the most plentiful kind each time, then puts fragments together. */
+export function tune(s: Save, f: FormId, stat: TuneStat): boolean {
+  if (tuneProblem(s, f, stat)) return false;
+  const c = tuneCost(s, f, stat);
+  const kinds = tuneParts(f);
+  for (let n = 0; n < c.parts; n++) {
+    let pick = kinds.filter((i) => has(s.bag, i)).sort((a, b) => has(s.bag, b) - has(s.bag, a))[0];
+    if (!pick) {
+      pick = kinds.filter((i) => has(s.frags, i) >= (FRAGMENTS[i] ?? 1)).sort((a, b) => has(s.frags, b) - has(s.frags, a))[0]!;
+      assemble(s, pick);
+    }
+    s.bag[pick]! -= 1;
+    if (!s.bag[pick]) delete s.bag[pick];
+  }
+  s.bag.gearCoin! -= c.coins;
+  s.tune[f] = { ...tuneOf(s, f), [stat]: tuneOf(s, f)[stat] + 1 };
   return true;
 }
 
@@ -142,15 +186,22 @@ export function soldierLoot(t: Tribe, level: number, rng: Rng): Loot {
   return loot;
 }
 /** The crafting plan: the queen leaves a seed, heart fragments from tier 3, and Legendary Core fragments at tier 5. */
+/**
+ * What a beaten queen gives, the only source of Heart and Legendary Core. The plan said 1-3 heart fragments,
+ * 5% a whole heart and 30% a core; the owner chose slower (option D, 2026-12-27): bots took 45-114 minutes to
+ * tier 5 with the plan's numbers and 2-10.5 hours with these.
+ */
+export const QUEEN_DROP = { heart: [1, 1] as [number, number], wholeHeart: 0, core: 0.05 };
 export function queenLoot(t: Tribe, level: number, rng: Rng): Loot {
   const tb = table(t, level);
   const loot: Loot = { bag: utilityLoot("Queen", roll(rng)), frags: {} };
   add(loot.bag, tb.seed);
   if (tb.heart) {
-    add(loot.frags, tb.heart, some(rng));
-    if (rng.next() < 0.05) add(loot.bag, tb.heart);
+    const [lo, hi] = QUEEN_DROP.heart;
+    add(loot.frags, tb.heart, lo + rng.int(hi - lo + 1));
+    if (rng.next() < QUEEN_DROP.wholeHeart) add(loot.bag, tb.heart);
   }
-  if (tb.core && rng.next() < 0.3) add(loot.frags, tb.core);
+  if (tb.core && rng.next() < QUEEN_DROP.core) add(loot.frags, tb.core);
   return loot;
 }
 

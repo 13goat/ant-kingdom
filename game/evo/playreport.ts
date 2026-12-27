@@ -114,6 +114,8 @@ th { color: var(--soft); font-weight: 600; white-space: nowrap; }
 .yes, .no { font-weight: 700; white-space: nowrap; }
 .yes { color: var(--yes); }
 .no { color: var(--no); }
+.videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin: 14px 0; }
+.videos figure { margin: 0; } .videos video { width: 100%; border-radius: 8px; background: #000; } .videos figcaption { font-weight: 600; }
 .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 14px 0; }
 .pic { color: var(--soft); text-decoration: none; font-size: 14px; }
 .pic img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #14262c; border-radius: 6px; }
@@ -149,6 +151,9 @@ ${notes}
 <div class="scroll"><table><thead><tr><th>แผนที่</th><th>รอบ</th><th>ร่าง</th><th>ผล</th><th>วินาทีในสนาม</th><th>มดที่ล้ม</th><th>การ์ด</th><th>Battle</th><th>ชิ้นส่วน</th><th>วิวัฒน์เป็น</th></tr></thead><tbody>
 ${rows}
 </tbody></table></div>
+${r.videos?.length ? `<h3>วิดีโอการเล่นจริง</h3>
+<p>อัดจาก browser ระหว่างทดสอบ แผนที่ละไฟล์ ครบทั้ง 3 รอบ รวมหน้าผลรอบและการวิวัฒน์ · อัดใหม่ด้วย <code>npm run evo-play -- video</code></p>
+<div class="videos">${r.videos.map((v) => `<figure><video controls preload="none" poster="${esc(r.runs.find((x) => x.tribe === v.tribe)?.shots[0] ?? "")}" src="${esc(v.file)}"></video><figcaption>${TRIBE[v.tribe].name}</figcaption></figure>`).join("")}</div>` : ""}
 ${albums}
 <h2>ตรวจทีละอย่าง</h2>
 <p>"จัดฉาก" คือตั้งค่าบางอย่างก่อน เช่น วางมดหรือใส่ชิ้นส่วน แล้วจึงใช้ปุ่มจริง</p>

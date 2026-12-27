@@ -7,7 +7,7 @@ import { dropLevel, edge, FAMILY, FORM_IDS, FORMS, FRAGMENTS, ITEMS, stats, tabl
 import { readPlan } from "../evo/plans.ts";
 import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/utility.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
-import { assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot } from "../evo/meta.ts";
+import { assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneOf, tuneProblem } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
 
 const seconds = (f: Field, s: number): void => {
@@ -300,7 +300,7 @@ test("a save survives a round trip, and a broken one does no harm", () => {
   assert.deepEqual(odd, newSave());
 });
 
-test("battles give what the plan says: queens a seed and heart fragments, soldiers weapon fragments from tier 4, cores only at tier 5", () => {
+test("battles give what the plan says (queen drops slowed by the owner): queens a seed and a heart fragment, soldiers weapon fragments from tier 4, cores only at tier 5", () => {
   const rng = new Rng(3);
   for (const t of TRIBES) {
     for (let i = 0; i < 40; i++) {
@@ -310,14 +310,14 @@ test("battles give what the plan says: queens a seed and heart fragments, soldie
       assert.equal(q1.bag.gearCoin, 15);
       assert.equal(q1.bag.scrap, 5);
       const q2 = queenLoot(t, 2, rng).frags[table(t, 2).heart!]!;
-      assert.ok(q2 >= 1 && q2 <= 3);
+      assert.equal(q2, 1, "one heart fragment a queen (option D)");
       assert.deepEqual(soldierLoot(t, 2, rng).frags, {}, "no weapons before tier 4");
       const w = soldierLoot(t, 3, rng).frags[table(t, 3).weapon!]!;
       assert.ok(w >= 1 && w <= 3);
       assert.equal(queenLoot(t, 3, rng).frags[table(t, 4).core ?? "scrap"], undefined);
     }
-    const cores = Array.from({ length: 400 }, () => queenLoot(t, 5, rng).frags[table(t, 5).core!] ?? 0).reduce((a, b) => a + b, 0);
-    assert.ok(cores > 90 && cores < 150, `about 30% of queens leave a core fragment: ${cores}/400`);
+    const cores = Array.from({ length: 1000 }, () => queenLoot(t, 5, rng).frags[table(t, 5).core!] ?? 0).reduce((a, b) => a + b, 0);
+    assert.ok(cores > 30 && cores < 75, `about 5% of queens leave a core fragment: ${cores}/1000`);
   }
   // Utility drops: P0 gives only coins and scrap.
   assert.deepEqual(utilityLoot("Soldier", () => 0), { gearCoin: 8, scrap: 3 });
@@ -395,4 +395,32 @@ test("autoplay opens only where the player has won by hand, and old saves keep w
   assert.equal(back.beat.venom, 2);
   assert.equal(back.beat.ember, 0);
   assert.equal(back.auto, false);
+});
+
+test("tune-up spends a form's own spare parts and coins, and makes that form stronger", () => {
+  const s = newSave();
+  assert.equal(tuneProblem(s, "sprout", "hp"), "form", "SPROUT has no parts of its own");
+  assert.equal(tuneProblem(s, "blazefang", "hp"), "form", "only a form one has");
+  s.forms.push("clawkit", "blazefang");
+  assert.equal(tuneProblem(s, "blazefang", "hp"), "parts");
+  // BLAZEFANG is made of Blaze Heart and Power Claw; 2 whole hearts and 5 claw fragments (one claw).
+  Object.assign(s.bag, { blazeHeart: 2, gearCoin: 100 });
+  s.frags.powerClaw = FRAGMENTS.powerClaw!;
+  assert.equal(spareParts(s, "blazefang"), 3);
+  assert.ok(tune(s, "blazefang", "hp"));
+  assert.ok(tune(s, "blazefang", "hp"), "level 2 costs 2 parts: the last heart, then the claw put together");
+  assert.deepEqual(tuneOf(s, "blazefang"), { hp: 2, atk: 0, def: 0 });
+  assert.equal(spareParts(s, "blazefang"), 0);
+  assert.equal(s.bag.gearCoin, 70);
+  assert.equal(tune(s, "blazefang", "atk"), false, "no parts left");
+  // Saved and read back; levels outside 0-10 are dropped.
+  const back = readSave(JSON.stringify({ ...s, tune: { ...s.tune, ramclaw: { hp: 3 }, clawkit: { hp: 99, def: 2 } } }));
+  assert.deepEqual(back.tune, { blazefang: { hp: 2, atk: 0, def: 0 }, clawkit: { hp: 0, atk: 0, def: 2 } });
+  // In play: +3% HP and ATK a level, 2% less hurt a level for DEF.
+  const plain = new Field(1, "ember", 3, "blazefang");
+  const strong = new Field(1, "ember", 3, "blazefang", newOpinion(), QUEEN, { hp: 10, atk: 10, def: 10 });
+  assert.equal(strong.maxHp, Math.round(plain.stats.hp * 1.3));
+  assert.ok(Math.abs(strong.damage / plain.damage - 1.3) < 1e-9);
+  plain.duel = strong.duel = "queen";
+  assert.ok(Math.abs(duelSetup(strong).ant.power / duelSetup(plain).ant.power - 0.8) < 1e-9);
 });

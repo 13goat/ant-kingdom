@@ -4,7 +4,8 @@
  * "Played" runs come from keys only: the player reads the game, but nothing in it is changed.
  * "Staged" checks set the scene first (ants, parts, health), then use the real buttons.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
@@ -24,6 +25,8 @@ export interface Results {
   date: string; browser: string;
   perf: { ants: number; median: number; p95: number; worst: number }[];
   runs: Run[]; checks: Check[]; errors: string[];
+  /** One video for each map, all three runs; paths relative to the report. */
+  videos?: { tribe: Tribe; file: string }[];
 }
 
 const OUT = fileURLToPath(new URL("../../docs/Project/results/evo-playtest/", import.meta.url));
@@ -32,6 +35,9 @@ const HOME = `http://127.0.0.1:${PORT}/`;
 const errors: string[] = [];
 const checks: Check[] = [];
 const runs: Run[] = [];
+const videos: { tribe: Tribe; file: string }[] = [];
+/** `npm run evo-play -- video` films the map runs; without it the last videos stay in the report. */
+const FILM = process.argv.includes("video");
 
 async function open(browser: Browser, o: BrowserContextOptions = {}, before?: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...o });
@@ -140,7 +146,7 @@ async function playRun(p: Page, tribe: Tribe, n: number): Promise<Run> {
 
 /** A new player on one map: three runs, evolving as soon as the parts really found allow it. */
 async function playMap(browser: Browser, tribe: Tribe): Promise<void> {
-  const p = await open(browser);
+  const p = await open(browser, FILM ? { recordVideo: { dir: `${OUT}videos/raw`, size: { width: 960, height: 540 } } } : {});
   await ev(p, BRAIN);
   await p.click(`.tribe:nth-child(${TRIBES.indexOf(tribe) + 1})`);
   for (let n = 1; n <= 3; n++) {
@@ -160,6 +166,12 @@ async function playMap(browser: Browser, tribe: Tribe): Promise<void> {
     } else await p.locator("#resultButtons button", { hasText: "เลือกแผนที่" }).click();
   }
   await p.context().close();
+  if (!FILM) return;
+  const raw = `${OUT}videos/raw/${tribe}.webm`;
+  await p.video()!.saveAs(raw);
+  const file = `videos/play-${tribe}.mp4`;
+  execFileSync("uv", ["run", "--no-project", "--with", "imageio-ffmpeg", "python", fileURLToPath(new URL("video.py", import.meta.url)), raw, `${OUT}${file}`]);
+  videos.push({ tribe, file });
 }
 
 // -------------------------------------------------------------------- checks
@@ -172,6 +184,25 @@ async function check(group: string, name: string, expect: string, staged: boolea
   } catch (e) {
     checks.push({ group, name, expect, got: `หยุดกลางทาง: ${(e as Error).message.split("\n")[0]}`, ok: false, staged, shots: [] });
   }
+}
+/** Leave the field for the map screen: pick a card if one is offered, pause, quit. Returns why not, if it could not. */
+async function quitRun(p: Page): Promise<string> {
+  for (let i = 0; i < 20 && !(await p.locator("#quit").isVisible()); i++) {
+    if (await p.locator("#result:not([hidden])").count()) {
+      // The run is over already: its result screen leads back to the maps.
+      await p.locator("#resultButtons button", { hasText: "เลือกแผนที่" }).click();
+      return "";
+    }
+    if (await p.locator("#cards:not([hidden])").count()) { await p.waitForTimeout(400); await p.click("#choices button:nth-child(1)"); }
+    else if (!(await p.locator("#paused:not([hidden])").count())) await p.keyboard.press("KeyP");
+    await p.waitForTimeout(250);
+  }
+  if (!(await p.locator("#quit").isVisible())) {
+    const why = await ev<string>(p, "JSON.stringify({ result: evo.field() && evo.field().result, battle: !!evo.battle(), shown: [...document.querySelectorAll('section:not([hidden]), [id]:not([hidden]).on')].map((e) => e.id) })");
+    return `ปุ่มออกไม่ขึ้น ${why}`;
+  }
+  await p.click("#quit");
+  return "";
 }
 const yes = (b: boolean): string => (b ? "ใช่" : "ไม่");
 /** A field where no ants come until the check asks for them. */
@@ -322,22 +353,17 @@ async function autoChecks(b: Browser): Promise<void> {
     await startFight(p, "soldier");
     await p.waitForTimeout(1500);
     const turn = await ev<number>(p, "evo.battle().turn");
-    await attackUntilOver(p);
+    // Win the staged battle: losing it would end the run.
+    await attackUntilOver(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max; b.you.power = 1000; return 0; })()");
     return [turn === 1, `ผ่านไป 1.5 วินาที ยังอยู่เทิร์น ${turn}`];
   });
   await check(G, "ราชินีไม่จำนิสัยของ AUTO", "ออกจากรอบแล้วความจำของราชินีเท่าเดิม", true, async () => {
+    // AUTO keeps playing; a lost run would hide the quit button, so the hero cannot fall here.
+    await ev(p, "evo.field().hero.safe = 1e9; 0");
     await until(p, "!evo.battle()");
-    await ev(p, "evo.field().opinion.kinds.runner = 1.7; 0");
-    for (let i = 0; i < 20 && !(await p.locator("#quit").isVisible()); i++) {
-      if (await p.locator("#cards:not([hidden])").count()) { await p.waitForTimeout(400); await p.click("#choices button:nth-child(1)"); }
-      else if (!(await p.locator("#paused:not([hidden])").count())) await p.keyboard.press("KeyP");
-      await p.waitForTimeout(250);
-    }
-    if (!(await p.locator("#quit").isVisible())) {
-      const why = await ev<string>(p, "JSON.stringify({ result: evo.field() && evo.field().result, battle: !!evo.battle(), shown: [...document.querySelectorAll('section:not([hidden]), [id]:not([hidden]).on')].map((e) => e.id) })");
-      return [false, `ปุ่มออกไม่ขึ้น ${why}`];
-    }
-    await p.click("#quit");
+    await ev(p, "evo.field().hero.safe = 1e9; evo.field().opinion.kinds.runner = 1.7; 0");
+    const why = await quitRun(p);
+    if (why) return [false, why];
     const after = await ev<string>(p, "JSON.stringify(evo.save().opinions.ember)");
     return [after === queen, after === queen ? "เท่าเดิม" : `เปลี่ยนเป็น ${after}`];
   });
@@ -405,6 +431,25 @@ async function utilityChecks(b: Browser): Promise<void> {
     const s1 = await shot(p, "battle-item");
     await attackUntilOver(p);
     return [turn === 2 && kits === 2, `ไปเทิร์น ${turn} · Repair Kit เหลือ ${kits} จาก 3`, [s1]];
+  });
+  await check(G, "Tune-up ร่างที่มีแล้ว", "กด + ที่ HP แล้วได้ระดับ 1 เสียชิ้นส่วน 1 กับ Coin 10 และ HP ในสนามเพิ่ม 3%", true, async () => {
+    await until(p, "!evo.battle()");
+    const out = await quitRun(p);
+    if (out) return [false, out];
+    await ev(p, "(() => { const s = evo.save(); Object.assign(s, { forms: ['sprout', 'clawkit', 'blazefang'], active: 'blazefang' }); Object.assign(s.bag, { blazeHeart: 4, gearCoin: 50 }); return 0; })()");
+    await p.click("#toEvo");
+    await p.click("[aria-label=BLAZEFANG]", { force: true });
+    await settle(p);
+    await p.click(".tune [data-stat=hp] .plus");
+    await settle(p);
+    const s1 = await shot(p, "tune-up");
+    const [hp, hearts, coins] = await ev<[number, number, number]>(p, "[evo.save().tune.blazefang?.hp ?? 0, evo.save().bag.blazeHeart ?? 0, evo.save().bag.gearCoin ?? 0]");
+    await p.click("#evoBack");
+    await p.click("#enter");
+    await until(p, "evo.field()");
+    const max = await ev<number>(p, "evo.field().maxHp");
+    await quitRun(p);
+    return [hp === 1 && hearts === 3 && coins === 40 && max === 216, `ระดับ HP ${hp} · Blaze Heart เหลือ ${hearts} · Coin เหลือ ${coins} · HP สนาม ${max} (ไม่อัป 210)`, [s1]];
   });
   await p.context().close();
 }
@@ -654,20 +699,32 @@ async function speed(b: Browser): Promise<Results["perf"]> {
 
 rmSync(`${OUT}shots`, { recursive: true, force: true });
 mkdirSync(`${OUT}shots`, { recursive: true });
+if (FILM) rmSync(`${OUT}videos`, { recursive: true, force: true });
 const server = await start(PORT, "127.0.0.1");
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const perf = await speed(browser);
   // Every player and every set of checks has its own browser context, so saves never mix.
   const at = Math.min(5, Math.max(1, Math.floor(cpus().length / 3)));
-  const maps = process.argv[2] === "checks" ? [] : [...TRIBES];
+  const maps = process.argv.includes("checks") ? [] : [...TRIBES];
   await Promise.all(Array.from({ length: at }, async () => {
     for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);
   }));
   await Promise.all([fieldChecks, autoChecks, utilityChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
 
   runs.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe) || a.n - b.n);
-  const results: Results = { date: new Date().toLocaleDateString("sv"), browser: `Edge ${browser.version()}`, perf, runs, checks, errors };
+  rmSync(`${OUT}videos/raw`, { recursive: true, force: true });
+  if (!FILM) {
+    // Keep the videos of the last filmed run while their files are still there.
+    try {
+      const last = (JSON.parse(readFileSync(`${OUT}results.json`, "utf8")) as Results).videos ?? [];
+      videos.push(...last.filter((v) => existsSync(`${OUT}${v.file}`)));
+    } catch {
+      // No earlier results.
+    }
+  }
+  videos.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe));
+  const results: Results = { date: new Date().toLocaleDateString("sv"), browser: `Edge ${browser.version()}`, perf, runs, checks, errors, videos };
   writeFileSync(`${OUT}results.json`, JSON.stringify(results, null, 1));
   let notes = "";
   try {

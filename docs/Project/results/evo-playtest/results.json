@@ -1,18 +1,18 @@
 {
- "date": "2026-12-26",
+ "date": "2026-12-27",
  "browser": "Edge 159.0.4402.78",
  "perf": [
   {
    "ants": 15,
    "median": 16.699999999999818,
    "p95": 16.800000000000182,
-   "worst": 17
+   "worst": 33.30000000000018
   },
   {
    "ants": 60,
    "median": 16.69999999999891,
    "p95": 16.80000000000109,
-   "worst": 17.400000000001455
+   "worst": 17.100000000000364
   }
  ],
  "runs": [
@@ -21,19 +21,21 @@
    "n": 1,
    "form": "SPROUT",
    "won": false,
-   "wave": 1,
-   "seconds": 43,
-   "kills": 18,
-   "cards": 2,
-   "parts": 32,
-   "lesson": "ราชินี EMBER จำไว้ว่าคุณแพ้ทาง: ฝูงเร็ว และตีขนาบสองข้าง",
-   "frame": 16.69999999999891,
+   "wave": 3,
+   "seconds": 36,
+   "kills": 41,
+   "cards": 5,
+   "parts": 74,
+   "lesson": "ราชินี EMBER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
+   "frame": 16.69999999999709,
    "duels": [],
    "evolved": "clawkit",
    "shots": [
     "shots/play-ember-1-wave1.jpg",
     "shots/play-ember-1-cards.jpg",
     "shots/play-ember-1-carrier.jpg",
+    "shots/play-ember-1-wave2.jpg",
+    "shots/play-ember-1-wave3.jpg",
     "shots/play-ember-1-result.jpg",
     "shots/play-ember-1-evolved.jpg"
    ]
@@ -42,25 +44,22 @@
    "tribe": "ember",
    "n": 2,
    "form": "CLAWKIT",
-   "won": true,
+   "won": false,
    "wave": 3,
-   "seconds": 44,
-   "kills": 54,
-   "cards": 7,
-   "parts": 118,
-   "lesson": "ราชินี EMBER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
+   "seconds": 71,
+   "kills": 51,
+   "cards": 6,
+   "parts": 83,
+   "lesson": "ราชินี EMBER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
    "frame": 16.69999999999709,
-   "duels": [
-    "queen"
-   ],
+   "duels": [],
    "evolved": "",
    "shots": [
-    "shots/play-ember-2-cards.jpg",
-    "shots/play-ember-2-wave1.jpg",
-    "shots/play-ember-2-wave2.jpg",
     "shots/play-ember-2-carrier.jpg",
+    "shots/play-ember-2-wave1.jpg",
+    "shots/play-ember-2-cards.jpg",
+    "shots/play-ember-2-wave2.jpg",
     "shots/play-ember-2-wave3.jpg",
-    "shots/play-ember-2-battle-queen.jpg",
     "shots/play-ember-2-result.jpg"
    ]
   },
@@ -68,25 +67,21 @@
    "tribe": "ember",
    "n": 3,
    "form": "CLAWKIT",
-   "won": true,
+   "won": false,
    "wave": 3,
-   "seconds": 45,
-   "kills": 53,
+   "seconds": 52,
+   "kills": 51,
    "cards": 7,
-   "parts": 117,
+   "parts": 98,
    "lesson": "ราชินี EMBER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
-   "frame": 16.69999999999709,
-   "duels": [
-    "queen"
-   ],
+   "frame": 16.699999999982538,
+   "duels": [],
    "evolved": "",
    "shots": [
     "shots/play-ember-3-cards.jpg",
-    "shots/play-ember-3-wave1.jpg",
     "shots/play-ember-3-wave2.jpg",
     "shots/play-ember-3-carrier.jpg",
     "shots/play-ember-3-wave3.jpg",
-    "shots/play-ember-3-battle-queen.jpg",
     "shots/play-ember-3-result.jpg"
    ]
   },
@@ -94,15 +89,18 @@
    "tribe": "gale",
    "n": 1,
    "form": "SPROUT",
-   "won": false,
+   "won": true,
    "wave": 3,
-   "seconds": 63,
-   "kills": 59,
-   "cards": 5,
-   "parts": 99,
-   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
+   "seconds": 54,
+   "kills": 79,
+   "cards": 7,
+   "parts": 167,
+   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
    "frame": 16.69999999999709,
-   "duels": [],
+   "duels": [
+    "soldier",
+    "queen"
+   ],
    "evolved": "clawkit",
    "shots": [
     "shots/play-gale-1-wave1.jpg",
@@ -110,6 +108,8 @@
     "shots/play-gale-1-carrier.jpg",
     "shots/play-gale-1-wave2.jpg",
     "shots/play-gale-1-wave3.jpg",
+    "shots/play-gale-1-battle-soldier.jpg",
+    "shots/play-gale-1-battle-queen.jpg",
     "shots/play-gale-1-result.jpg",
     "shots/play-gale-1-evolved.jpg"
    ]
@@ -120,20 +120,20 @@
    "form": "CLAWKIT",
    "won": true,
    "wave": 3,
-   "seconds": 40,
-   "kills": 56,
+   "seconds": 44,
+   "kills": 53,
    "cards": 7,
-   "parts": 119,
-   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
-   "frame": 16.69999999999709,
+   "parts": 112,
+   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
+   "frame": 16.699999999982538,
    "duels": [
     "queen"
    ],
    "evolved": "",
    "shots": [
-    "shots/play-gale-2-cards.jpg",
-    "shots/play-gale-2-wave1.jpg",
     "shots/play-gale-2-carrier.jpg",
+    "shots/play-gale-2-wave1.jpg",
+    "shots/play-gale-2-cards.jpg",
     "shots/play-gale-2-wave2.jpg",
     "shots/play-gale-2-wave3.jpg",
     "shots/play-gale-2-battle-queen.jpg",
@@ -146,21 +146,23 @@
    "form": "CLAWKIT",
    "won": true,
    "wave": 3,
-   "seconds": 37,
-   "kills": 54,
+   "seconds": 46,
+   "kills": 65,
    "cards": 7,
-   "parts": 114,
-   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวพ่นกรด และล้อมทุกทาง",
+   "parts": 145,
+   "lesson": "ราชินี GALE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
    "frame": 16.699999999982538,
    "duels": [
+    "soldier",
     "queen"
    ],
    "evolved": "",
    "shots": [
-    "shots/play-gale-3-carrier.jpg",
     "shots/play-gale-3-cards.jpg",
     "shots/play-gale-3-wave1.jpg",
+    "shots/play-gale-3-carrier.jpg",
     "shots/play-gale-3-wave2.jpg",
+    "shots/play-gale-3-battle-soldier.jpg",
     "shots/play-gale-3-wave3.jpg",
     "shots/play-gale-3-battle-queen.jpg",
     "shots/play-gale-3-result.jpg"
@@ -171,24 +173,20 @@
    "n": 1,
    "form": "SPROUT",
    "won": false,
-   "wave": 3,
-   "seconds": 85,
-   "kills": 69,
-   "cards": 7,
-   "parts": 114,
-   "lesson": "ราชินี VENOM จำไว้ว่าคุณแพ้ทาง: ตัวพ่นกรด และบุกตรงเข้ามา",
-   "frame": 16.69999999999709,
-   "duels": [
-    "queen"
-   ],
+   "wave": 2,
+   "seconds": 32,
+   "kills": 32,
+   "cards": 4,
+   "parts": 58,
+   "lesson": "ราชินี VENOM จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
+   "frame": 16.69999999999891,
+   "duels": [],
    "evolved": "pebblepop",
    "shots": [
     "shots/play-venom-1-wave1.jpg",
     "shots/play-venom-1-cards.jpg",
     "shots/play-venom-1-wave2.jpg",
     "shots/play-venom-1-carrier.jpg",
-    "shots/play-venom-1-wave3.jpg",
-    "shots/play-venom-1-battle-queen.jpg",
     "shots/play-venom-1-result.jpg",
     "shots/play-venom-1-evolved.jpg"
    ]
@@ -199,10 +197,10 @@
    "form": "PEBBLEPOP",
    "won": true,
    "wave": 3,
-   "seconds": 44,
-   "kills": 76,
-   "cards": 7,
-   "parts": 154,
+   "seconds": 42,
+   "kills": 59,
+   "cards": 8,
+   "parts": 121,
    "lesson": "ราชินี VENOM จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
    "frame": 16.69999999999709,
    "duels": [
@@ -211,8 +209,8 @@
    "evolved": "",
    "shots": [
     "shots/play-venom-2-wave1.jpg",
-    "shots/play-venom-2-cards.jpg",
     "shots/play-venom-2-carrier.jpg",
+    "shots/play-venom-2-cards.jpg",
     "shots/play-venom-2-wave2.jpg",
     "shots/play-venom-2-wave3.jpg",
     "shots/play-venom-2-battle-queen.jpg",
@@ -225,22 +223,24 @@
    "form": "PEBBLEPOP",
    "won": true,
    "wave": 3,
-   "seconds": 46,
-   "kills": 78,
+   "seconds": 59,
+   "kills": 68,
    "cards": 7,
-   "parts": 151,
+   "parts": 154,
    "lesson": "ราชินี VENOM จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
    "frame": 16.699999999982538,
    "duels": [
+    "soldier",
     "queen"
    ],
    "evolved": "",
    "shots": [
-    "shots/play-venom-3-wave1.jpg",
     "shots/play-venom-3-cards.jpg",
+    "shots/play-venom-3-wave1.jpg",
     "shots/play-venom-3-carrier.jpg",
     "shots/play-venom-3-wave2.jpg",
     "shots/play-venom-3-wave3.jpg",
+    "shots/play-venom-3-battle-soldier.jpg",
     "shots/play-venom-3-battle-queen.jpg",
     "shots/play-venom-3-result.jpg"
    ]
@@ -249,25 +249,22 @@
    "tribe": "boulder",
    "n": 1,
    "form": "SPROUT",
-   "won": true,
+   "won": false,
    "wave": 3,
-   "seconds": 69,
-   "kills": 73,
-   "cards": 7,
-   "parts": 151,
-   "lesson": "ราชินี BOULDER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
+   "seconds": 59,
+   "kills": 44,
+   "cards": 5,
+   "parts": 76,
+   "lesson": "ราชินี BOULDER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
    "frame": 16.69999999999709,
-   "duels": [
-    "queen"
-   ],
+   "duels": [],
    "evolved": "tuskbud",
    "shots": [
-    "shots/play-boulder-1-carrier.jpg",
     "shots/play-boulder-1-wave1.jpg",
     "shots/play-boulder-1-cards.jpg",
+    "shots/play-boulder-1-carrier.jpg",
     "shots/play-boulder-1-wave2.jpg",
     "shots/play-boulder-1-wave3.jpg",
-    "shots/play-boulder-1-battle-queen.jpg",
     "shots/play-boulder-1-result.jpg",
     "shots/play-boulder-1-evolved.jpg"
    ]
@@ -276,25 +273,22 @@
    "tribe": "boulder",
    "n": 2,
    "form": "TUSKBUD",
-   "won": true,
+   "won": false,
    "wave": 3,
-   "seconds": 68,
-   "kills": 52,
-   "cards": 8,
-   "parts": 117,
+   "seconds": 69,
+   "kills": 54,
+   "cards": 7,
+   "parts": 98,
    "lesson": "ราชินี BOULDER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
    "frame": 16.69999999999709,
-   "duels": [
-    "queen"
-   ],
+   "duels": [],
    "evolved": "",
    "shots": [
+    "shots/play-boulder-2-carrier.jpg",
     "shots/play-boulder-2-wave1.jpg",
     "shots/play-boulder-2-cards.jpg",
     "shots/play-boulder-2-wave2.jpg",
-    "shots/play-boulder-2-carrier.jpg",
     "shots/play-boulder-2-wave3.jpg",
-    "shots/play-boulder-2-battle-queen.jpg",
     "shots/play-boulder-2-result.jpg"
    ]
   },
@@ -304,10 +298,10 @@
    "form": "TUSKBUD",
    "won": true,
    "wave": 3,
-   "seconds": 57,
-   "kills": 61,
+   "seconds": 77,
+   "kills": 52,
    "cards": 7,
-   "parts": 128,
+   "parts": 103,
    "lesson": "ราชินี BOULDER จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
    "frame": 16.699999999982538,
    "duels": [
@@ -315,10 +309,10 @@
    ],
    "evolved": "",
    "shots": [
-    "shots/play-boulder-3-carrier.jpg",
     "shots/play-boulder-3-wave1.jpg",
     "shots/play-boulder-3-cards.jpg",
     "shots/play-boulder-3-wave2.jpg",
+    "shots/play-boulder-3-carrier.jpg",
     "shots/play-boulder-3-wave3.jpg",
     "shots/play-boulder-3-battle-queen.jpg",
     "shots/play-boulder-3-result.jpg"
@@ -330,43 +324,47 @@
    "form": "SPROUT",
    "won": false,
    "wave": 2,
-   "seconds": 29,
-   "kills": 25,
-   "cards": 3,
-   "parts": 37,
+   "seconds": 48,
+   "kills": 33,
+   "cards": 4,
+   "parts": 56,
    "lesson": "ราชินี TIDE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
-   "frame": 16.699999999999818,
+   "frame": 16.69999999999709,
    "duels": [],
-   "evolved": "",
+   "evolved": "finbit",
    "shots": [
-    "shots/play-tide-1-wave1.jpg",
     "shots/play-tide-1-cards.jpg",
+    "shots/play-tide-1-wave1.jpg",
     "shots/play-tide-1-carrier.jpg",
     "shots/play-tide-1-wave2.jpg",
-    "shots/play-tide-1-result.jpg"
+    "shots/play-tide-1-result.jpg",
+    "shots/play-tide-1-evolved.jpg"
    ]
   },
   {
    "tribe": "tide",
    "n": 2,
-   "form": "SPROUT",
-   "won": false,
-   "wave": 2,
-   "seconds": 41,
-   "kills": 39,
-   "cards": 4,
-   "parts": 63,
-   "lesson": "ราชินี TIDE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และล้อมทุกทาง",
-   "frame": 16.69999999999709,
-   "duels": [],
-   "evolved": "finbit",
+   "form": "FINBIT",
+   "won": true,
+   "wave": 3,
+   "seconds": 126,
+   "kills": 56,
+   "cards": 6,
+   "parts": 105,
+   "lesson": "ราชินี TIDE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
+   "frame": 16.699999999982538,
+   "duels": [
+    "queen"
+   ],
+   "evolved": "",
    "shots": [
     "shots/play-tide-2-wave1.jpg",
     "shots/play-tide-2-cards.jpg",
-    "shots/play-tide-2-wave2.jpg",
     "shots/play-tide-2-carrier.jpg",
-    "shots/play-tide-2-result.jpg",
-    "shots/play-tide-2-evolved.jpg"
+    "shots/play-tide-2-wave2.jpg",
+    "shots/play-tide-2-wave3.jpg",
+    "shots/play-tide-2-battle-queen.jpg",
+    "shots/play-tide-2-result.jpg"
    ]
   },
   {
@@ -375,12 +373,12 @@
    "form": "FINBIT",
    "won": true,
    "wave": 3,
-   "seconds": 57,
-   "kills": 60,
+   "seconds": 38,
+   "kills": 58,
    "cards": 7,
-   "parts": 123,
-   "lesson": "ราชินี TIDE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และตีขนาบสองข้าง",
-   "frame": 16.69999999999709,
+   "parts": 124,
+   "lesson": "ราชินี TIDE จำไว้ว่าคุณแพ้ทาง: ตัวใหญ่ และบุกตรงเข้ามา",
+   "frame": 16.699999999982538,
    "duels": [
     "queen"
    ],
@@ -388,8 +386,8 @@
    "shots": [
     "shots/play-tide-3-wave1.jpg",
     "shots/play-tide-3-cards.jpg",
-    "shots/play-tide-3-carrier.jpg",
     "shots/play-tide-3-wave2.jpg",
+    "shots/play-tide-3-carrier.jpg",
     "shots/play-tide-3-wave3.jpg",
     "shots/play-tide-3-battle-queen.jpg",
     "shots/play-tide-3-result.jpg"
@@ -478,17 +476,6 @@
    ]
   },
   {
-   "group": "AUTO",
-   "name": "ชนะระดับนั้นแล้ว AUTO เดินและเก็บของเอง",
-   "expect": "ไม่กดอะไร หุ่นเดินไปเก็บชิ้นส่วน",
-   "got": "เดินไปเก็บ Crimson Seed ได้เอง",
-   "ok": true,
-   "staged": true,
-   "shots": [
-    "shots/auto-on.jpg"
-   ]
-  },
-  {
    "group": "หน้าเลือกแผนที่",
    "name": "เปลี่ยนแผนที่ได้ครบ 5 เผ่า",
    "expect": "ชื่อเปลี่ยนตามเผ่าที่เลือก",
@@ -510,6 +497,28 @@
    "shots": []
   },
   {
+   "group": "เศษ Workshop และกระเป๋า",
+   "name": "Workshop ประกอบ Repair Kit",
+   "expect": "Scrap 3 และ Gear Coin 6 หายไป ได้ Repair Kit 1",
+   "got": "Scrap 2 · Gear Coin 4 · Repair Kit 1",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/shop.jpg"
+   ]
+  },
+  {
+   "group": "AUTO",
+   "name": "ชนะระดับนั้นแล้ว AUTO เดินและเก็บของเอง",
+   "expect": "ไม่กดอะไร หุ่นเดินไปเก็บชิ้นส่วน",
+   "got": "เดินไปเก็บ Crimson Seed ได้เอง",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/auto-on.jpg"
+   ]
+  },
+  {
    "group": "ปุ่มกดถึงจริง",
    "name": "หน้า battle",
    "expect": "ไม่มีอะไรบังปุ่ม",
@@ -522,21 +531,10 @@
    "group": "AUTO",
    "name": "กดปุ่มเดินแล้วคุมเองได้ทันที",
    "expect": "กด A ค้าง หุ่นไปทางซ้าย",
-   "got": "ไปทางซ้าย 124 หน่วย",
+   "got": "ไปทางซ้าย 141 หน่วย",
    "ok": true,
    "staged": false,
    "shots": []
-  },
-  {
-   "group": "เศษ Workshop และกระเป๋า",
-   "name": "Workshop ประกอบ Repair Kit",
-   "expect": "Scrap 3 และ Gear Coin 6 หายไป ได้ Repair Kit 1",
-   "got": "Scrap 2 · Gear Coin 4 · Repair Kit 1",
-   "ok": true,
-   "staged": true,
-   "shots": [
-    "shots/shop.jpg"
-   ]
   },
   {
    "group": "Battle",
@@ -545,6 +543,15 @@
    "got": "เราเสีย 20 · มดเสีย 20",
    "ok": true,
    "staged": true,
+   "shots": []
+  },
+  {
+   "group": "สนาม",
+   "name": "เดินด้วยปุ่มและหยุดเมื่อปล่อย",
+   "expect": "กด D แล้วไปทางขวา ปล่อยแล้วหยุด",
+   "got": "ไปทางขวา 115 หน่วย · หยุดนิ่ง: ใช่",
+   "ok": true,
+   "staged": false,
    "shots": []
   },
   {
@@ -557,15 +564,6 @@
    "shots": [
     "shots/shop-pouch.jpg"
    ]
-  },
-  {
-   "group": "สนาม",
-   "name": "เดินด้วยปุ่มและหยุดเมื่อปล่อย",
-   "expect": "กด D แล้วไปทางขวา ปล่อยแล้วหยุด",
-   "got": "ไปทางขวา 124 หน่วย · หยุดนิ่ง: ใช่",
-   "ok": true,
-   "staged": false,
-   "shots": []
   },
   {
    "group": "สนาม",
@@ -621,6 +619,17 @@
    ]
   },
   {
+   "group": "Battle",
+   "name": "ATTACK เจอ SKILL",
+   "expect": "มดเสียเลือดมากกว่าเรา",
+   "got": "เราเสีย 6 · มดเสีย 26",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/battle-attack-skill.jpg"
+   ]
+  },
+  {
    "group": "สนาม",
    "name": "พักเกมด้วย P",
    "expect": "เวลาหยุด และกดเล่นต่อได้",
@@ -632,15 +641,13 @@
    ]
   },
   {
-   "group": "Battle",
-   "name": "ATTACK เจอ SKILL",
-   "expect": "มดเสียเลือดมากกว่าเรา",
-   "got": "เราเสีย 6 · มดเสีย 26",
+   "group": "AUTO",
+   "name": "การต่อสู้ยังต้องเล่นเอง",
+   "expect": "AUTO ไม่กดท่าแทน เทิร์นไม่เดินเอง",
+   "got": "ผ่านไป 1.5 วินาที ยังอยู่เทิร์น 1",
    "ok": true,
    "staged": true,
-   "shots": [
-    "shots/battle-attack-skill.jpg"
-   ]
+   "shots": []
   },
   {
    "group": "Battle",
@@ -663,17 +670,6 @@
    "shots": []
   },
   {
-   "group": "มือถือและหน้าจอ",
-   "name": "แตะค้างเป็นคันโยก",
-   "expect": "ลากขวาแล้วไปขวา ปล่อยแล้วหยุด",
-   "got": "เห็นคันโยก: ใช่ · ไปขวา 133 หน่วย · หยุดนิ่ง: ใช่",
-   "ok": true,
-   "staged": false,
-   "shots": [
-    "shots/phone-stick.jpg"
-   ]
-  },
-  {
    "group": "Battle",
    "name": "GUARD เจอ GUARD",
    "expect": "เสียเลือดเท่ากัน",
@@ -684,9 +680,20 @@
   },
   {
    "group": "มือถือและหน้าจอ",
+   "name": "แตะค้างเป็นคันโยก",
+   "expect": "ลากขวาแล้วไปขวา ปล่อยแล้วหยุด",
+   "got": "เห็นคันโยก: ใช่ · ไปขวา 168 หน่วย · หยุดนิ่ง: ใช่",
+   "ok": true,
+   "staged": false,
+   "shots": [
+    "shots/phone-stick.jpg"
+   ]
+  },
+  {
+   "group": "มือถือและหน้าจอ",
    "name": "ปุ่มใหญ่พอสำหรับนิ้ว",
    "expect": "ด้านที่แคบที่สุดไม่ต่ำกว่า 44 px",
-   "got": "เรียกมด 73 · สกิล 77 · พัก 46 · การ์ด 124",
+   "got": "เรียกมด 75 · สกิล 77 · พัก 46 · การ์ด 124",
    "ok": true,
    "staged": true,
    "shots": [
@@ -694,27 +701,13 @@
    ]
   },
   {
-   "group": "เศษ Workshop และกระเป๋า",
-   "name": "Repair Kit ใน battle",
-   "expect": "ใช้แทนท่า 1 เทิร์น เลือดเพิ่ม และหักของ 1",
-   "got": "ไปเทิร์น 2 · Repair Kit เหลือ 2 จาก 3",
+   "group": "AUTO",
+   "name": "ราชินีไม่จำนิสัยของ AUTO",
+   "expect": "ออกจากรอบแล้วความจำของราชินีเท่าเดิม",
+   "got": "เท่าเดิม",
    "ok": true,
    "staged": true,
-   "shots": [
-    "shots/battle-item.jpg"
-   ]
-  },
-  {
-   "group": "สนาม",
-   "name": "ตี Carrier ครบ 3 ครั้ง",
-   "expect": "ได้ชิ้นส่วนที่มันแบกทั้งชิ้น แล้วเข้า battle กับทหาร",
-   "got": "ได้ finRing 1 ชิ้น แล้วเข้า battle",
-   "ok": true,
-   "staged": true,
-   "shots": [
-    "shots/field-carrier.jpg",
-    "shots/field-ambush.jpg"
-   ]
+   "shots": []
   },
   {
    "group": "มือถือและหน้าจอ",
@@ -737,13 +730,27 @@
    "shots": []
   },
   {
-   "group": "AUTO",
-   "name": "การต่อสู้ยังต้องเล่นเอง",
-   "expect": "AUTO ไม่กดท่าแทน เทิร์นไม่เดินเอง",
-   "got": "ผ่านไป 1.5 วินาที ยังอยู่เทิร์น 1",
+   "group": "สนาม",
+   "name": "ตี Carrier ครบ 3 ครั้ง",
+   "expect": "ได้ชิ้นส่วนที่มันแบกทั้งชิ้น แล้วเข้า battle กับทหาร",
+   "got": "ได้ finRing 1 ชิ้น แล้วเข้า battle",
    "ok": true,
    "staged": true,
-   "shots": []
+   "shots": [
+    "shots/field-carrier.jpg",
+    "shots/field-ambush.jpg"
+   ]
+  },
+  {
+   "group": "เศษ Workshop และกระเป๋า",
+   "name": "Repair Kit ใน battle",
+   "expect": "ใช้แทนท่า 1 เทิร์น เลือดเพิ่ม และหักของ 1",
+   "got": "ไปเทิร์น 2 · Repair Kit เหลือ 2 จาก 3",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/battle-item.jpg"
+   ]
   },
   {
    "group": "Battle",
@@ -797,13 +804,15 @@
    ]
   },
   {
-   "group": "AUTO",
-   "name": "ราชินีไม่จำนิสัยของ AUTO",
-   "expect": "ออกจากรอบแล้วความจำของราชินีเท่าเดิม",
-   "got": "เท่าเดิม",
+   "group": "เศษ Workshop และกระเป๋า",
+   "name": "Tune-up ร่างที่มีแล้ว",
+   "expect": "กด + ที่ HP แล้วได้ระดับ 1 เสียชิ้นส่วน 1 กับ Coin 10 และ HP ในสนามเพิ่ม 3%",
+   "got": "ระดับ HP 1 · Blaze Heart เหลือ 3 · Coin เหลือ 40 · HP สนาม 216 (ไม่อัป 210)",
    "ok": true,
    "staged": true,
-   "shots": []
+   "shots": [
+    "shots/tune-up.jpg"
+   ]
   },
   {
    "group": "วิวัฒน์และ save",
@@ -828,15 +837,6 @@
    "shots": []
   },
   {
-   "group": "วิวัฒน์และ save",
-   "name": "เปิดหน้าใหม่แล้ว save ยังอยู่",
-   "expect": "ร่างและชิ้นส่วนเท่าเดิม",
-   "got": "เท่าเดิม: ใช่",
-   "ok": true,
-   "staged": false,
-   "shots": []
-  },
-  {
    "group": "เกมก่อนหน้า",
    "name": "/kingdom ยังเล่นได้",
    "expect": "กดเริ่มแล้วเวลาเดิน",
@@ -845,17 +845,6 @@
    "staged": false,
    "shots": [
     "shots/old-kingdom.jpg"
-   ]
-  },
-  {
-   "group": "ร่าง tier 5",
-   "name": "สกิลของ SIEGEMANE",
-   "expect": "มดเสียเลือด หรือโล่ทำงาน",
-   "got": "ดาเมจรวม 890",
-   "ok": true,
-   "staged": true,
-   "shots": [
-    "shots/form-siegemane.jpg"
    ]
   },
   {
@@ -870,6 +859,26 @@
    ]
   },
   {
+   "group": "วิวัฒน์และ save",
+   "name": "เปิดหน้าใหม่แล้ว save ยังอยู่",
+   "expect": "ร่างและชิ้นส่วนเท่าเดิม",
+   "got": "เท่าเดิม: ใช่",
+   "ok": true,
+   "staged": false,
+   "shots": []
+  },
+  {
+   "group": "ร่าง tier 5",
+   "name": "สกิลของ SIEGEMANE",
+   "expect": "มดเสียเลือด หรือโล่ทำงาน",
+   "got": "ดาเมจรวม 890",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/form-siegemane.jpg"
+   ]
+  },
+  {
    "group": "ร่าง tier 5",
    "name": "สกิลของ STRATOREX",
    "expect": "มดเสียเลือด หรือโล่ทำงาน",
@@ -881,10 +890,21 @@
    ]
   },
   {
+   "group": "Battle",
+   "name": "ชนะทหารแล้วกลับสนาม",
+   "expect": "ได้ชิ้นส่วนและเล่นต่อได้",
+   "got": "ได้ Gear Coin ×8, Scrap ×3 · กลับไปสู้ต่อ",
+   "ok": true,
+   "staged": true,
+   "shots": [
+    "shots/battle-won.jpg"
+   ]
+  },
+  {
    "group": "ร่าง tier 5",
    "name": "สกิลของ CALDERA",
    "expect": "มดเสียเลือด หรือโล่ทำงาน",
-   "got": "ดาเมจรวม 989",
+   "got": "ดาเมจรวม 1040",
    "ok": true,
    "staged": true,
    "shots": [
@@ -903,17 +923,6 @@
    ]
   },
   {
-   "group": "Battle",
-   "name": "ชนะทหารแล้วกลับสนาม",
-   "expect": "ได้ชิ้นส่วนและเล่นต่อได้",
-   "got": "ได้ Gear Coin ×8, Scrap ×3 · กลับไปสู้ต่อ",
-   "ok": true,
-   "staged": true,
-   "shots": [
-    "shots/battle-won.jpg"
-   ]
-  },
-  {
    "group": "ร่าง tier 5",
    "name": "สกิลของ ABYSSCOIL",
    "expect": "มดเสียเลือด หรือโล่ทำงาน",
@@ -923,15 +932,6 @@
    "shots": [
     "shots/form-abysscoil.jpg"
    ]
-  },
-  {
-   "group": "วิวัฒน์และ save",
-   "name": "save เสียหาย",
-   "expect": "เกมยังเปิดได้ด้วย save ใหม่",
-   "got": "เริ่มใหม่ที่ SPROUT",
-   "ok": true,
-   "staged": true,
-   "shots": []
   },
   {
    "group": "Battle",
@@ -944,7 +944,38 @@
     "shots/battle-queen.jpg",
     "shots/battle-lost.jpg"
    ]
+  },
+  {
+   "group": "วิวัฒน์และ save",
+   "name": "save เสียหาย",
+   "expect": "เกมยังเปิดได้ด้วย save ใหม่",
+   "got": "เริ่มใหม่ที่ SPROUT",
+   "ok": true,
+   "staged": true,
+   "shots": []
   }
  ],
- "errors": []
+ "errors": [],
+ "videos": [
+  {
+   "tribe": "ember",
+   "file": "videos/play-ember.mp4"
+  },
+  {
+   "tribe": "gale",
+   "file": "videos/play-gale.mp4"
+  },
+  {
+   "tribe": "venom",
+   "file": "videos/play-venom.mp4"
+  },
+  {
+   "tribe": "boulder",
+   "file": "videos/play-boulder.mp4"
+  },
+  {
+   "tribe": "tide",
+   "file": "videos/play-tide.mp4"
+  }
+ ]
 }

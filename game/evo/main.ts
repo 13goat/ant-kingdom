@@ -2,11 +2,11 @@
 import { mute, play as sound, wake } from "../fort/sound.ts";
 import { Rng } from "../sim/rng.ts";
 import { Battle, type BattleItem, type Move, type Round } from "./battle.ts";
-import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL, stats, table, tierName, TRIBE, TRIBES, whereFrom, type Bag, type Category, type FormId, type Item, type Tribe } from "./data.ts";
+import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL, stats, table, tierName, TRIBE, TRIBES, TUNE, TUNE_STATS, tuned, tuneParts, whereFrom, type Bag, type TuneStat, type Category, type FormId, type Item, type Tribe } from "./data.ts";
 import { POUCH, pouchProblem, utility, UTILITIES } from "./utility.ts";
 import { load, Stage, TURN } from "./draw.ts";
-import { CARD_MAX, CARDS, duelSetup, Field, HZ, RULES, type Event } from "./field.ts";
-import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, type Loot } from "./meta.ts";
+import { CARD_MAX, CARDS, duelSetup, Field, HZ, QUEEN, RULES, type Event } from "./field.ts";
+import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCost, tuneOf, tuneProblem, type Loot } from "./meta.ts";
 import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -147,7 +147,7 @@ function showSelect(): void {
 function enter(): void {
   wake();
   const seed = asked && /^\d{1,9}$/.test(asked) ? Number(asked) : rng.int(1e9);
-  const f = new Field(seed, tribe, danger, save.active, save.opinions[tribe]);
+  const f = new Field(seed, tribe, danger, save.active, save.opinions[tribe], QUEEN, tuneOf(save, save.active));
   stage.reset();
   [paused, late, held, finger] = [false, 0, 0, null];
   keys.clear();
@@ -591,7 +591,7 @@ function showEvo(picked: FormId = save.active): void {
 function about(id: FormId): void {
   const f = FORMS[id];
   const own = save.forms.includes(id);
-  const s = stats(id);
+  const s = tuned(stats(id), tuneOf(save, id));
   const box = $("about");
   const pic = make("div", "bot");
   bot(pic, id);
@@ -605,8 +605,9 @@ function about(id: FormId): void {
   box.replaceChildren(pic, line(f.name, 40), line(`T${f.tier} ${tierName(f.tier)} · ${l.name}${f.tribe ? ` · ธาตุ${ELEMENT[f.tribe]}` : ""}`, 22),
     line(`HP ${s.hp} · พลังโจมตี ${Math.round(s.damage)} · ความเร็ว ${s.speed}`, 21), line(l.hit, 21), line(`${skillName(id)}: ${l.what}`, 21));
   if (own) {
+    box.append(tunePanel(id));
     const b = make("button", "big", id === save.active ? "กำลังใช้อยู่" : "ใช้ร่างนี้") as HTMLButtonElement;
-    b.style.cssText = "display:block;margin:26px auto";
+    b.style.cssText = "display:block;margin:18px auto 0";
     b.disabled = id === save.active;
     b.onclick = () => {
       save.active = id;
@@ -670,12 +671,52 @@ function about(id: FormId): void {
   });
 }
 
+const TUNE_TEXT: Record<TuneStat, { name: string; what: (n: number) => string }> = {
+  hp: { name: "HP", what: (n) => `+${Math.round(100 * TUNE.hp * n)}%` },
+  atk: { name: "ATK", what: (n) => `+${Math.round(100 * TUNE.atk * n)}%` },
+  def: { name: "DEF", what: (n) => `เจ็บน้อยลง ${Math.round(100 * TUNE.def * n)}%` },
+};
+/** Tune-up: spare parts of a form one has make that form stronger. */
+function tunePanel(id: FormId): HTMLElement {
+  const box = make("div", "tune");
+  const head = make("div", "head", "TUNE-UP");
+  box.append(head);
+  if (!tuneParts(id).length) {
+    box.append(make("p", "", `${FORMS[id].name} ไม่มีชิ้นส่วนของตัวเอง จึงอัปเกรดไม่ได้ · วิวัฒน์เป็นร่างอื่นก่อน`));
+    return box;
+  }
+  head.append(make("small", "", `ชิ้นส่วนของร่างนี้ ${spareParts(save, id)} · Gear Coin ${save.bag.gearCoin ?? 0}`));
+  const t = tuneOf(save, id);
+  for (const k of TUNE_STATS) {
+    const row = make("div", "stat");
+    row.dataset.stat = k;
+    const why = tuneProblem(save, id, k);
+    const c = tuneCost(save, id, k);
+    const name = make("b", "", TUNE_TEXT[k].name);
+    const now = make("span", "now", t[k] ? TUNE_TEXT[k].what(t[k]) : "-");
+    const pips = make("span", "pips", "●".repeat(t[k]) + "○".repeat(TUNE.max - t[k]));
+    const cost = make("small", why === "parts" || why === "coins" ? "no" : "", why === "max" ? "เต็มแล้ว" : `ชิ้นส่วน ${c.parts} · Coin ${c.coins}`);
+    const plus = make("button", "plus", "+") as HTMLButtonElement;
+    plus.disabled = !!why;
+    plus.title = `${TUNE_TEXT[k].name} ระดับ ${t[k] + 1}`;
+    plus.onclick = () => {
+      if (!tune(save, id, k)) return;
+      keep();
+      sound("card");
+      showEvo(id);
+    };
+    row.append(name, now, pips, cost, plus);
+    box.append(row);
+  }
+  return box;
+}
+
 /** Where each kind of part comes from, as in the crafting plan. */
 const SOURCE: Record<Category, string> = {
   Signature: "เศษจากมดงาน 15% · Carrier ให้ทั้งชิ้น",
-  Heart: "เศษจากราชินี 1–3",
+  Heart: "เศษจากราชินี 1 · เฉพาะตอนชนะ",
   Weapon: "เศษจากทหาร 1–3 · มดงาน 5%",
-  "Legendary Core": "เศษจากราชินี 30%",
+  "Legendary Core": "เศษจากราชินี 5% · เฉพาะตอนชนะ",
 };
 
 // -------------------------------------------------------------------- the workshop

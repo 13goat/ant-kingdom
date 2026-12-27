@@ -32,6 +32,12 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
    Coin, a workshop of four recipes, a pouch of three kinds and six items. Battles still come from the run
    (carrier → soldier, wave 3 → queen), not from kill counts, because that loop was already tested.
    The pouch stays packed between runs instead of emptying at the end of each.
+   **Changed 2026-12-27 (owner, option D):** a beaten queen gives 1 heart fragment (not 1–3, no whole heart) and a
+   core fragment 5% of the time (not 30%). Bots then take 2–10.5 hours to tier 5 instead of 45–114 minutes.
+9. **Added 2026-12-27: Tune-up (owner).** Parts of a form one already has are useless for its recipe, so they tune
+   that form: HP and ATK +3% a level, DEF 2% less hurt a level, 10 levels each; level n costs n of the form's own
+   parts and 10n Gear Coin. Levels belong to the form and are kept in the save (`tune`). The owner's next idea,
+   cosplay sets earned by fusing a form again (Normal/High/Special/God), is not built yet.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

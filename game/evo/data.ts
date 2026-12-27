@@ -161,6 +161,21 @@ export function stats(id: FormId): Stats {
   return { ...l, hp: Math.round(l.hp * [0, 110, 145, 200, 275, 380][f.tier]!), damage: l.damage * [0, 11, 15, 21, 30, 43][f.tier]! };
 }
 
+/**
+ * Tune-up (owner, 2026-12-27): parts of a form one already has are spent to make that form stronger.
+ * Each stat goes up to 10 levels; level n costs n of the form's own parts and 10n Gear Coin.
+ */
+export const TUNE = { max: 10, hp: 0.03, atk: 0.03, def: 0.02, coins: 10 } as const;
+export const TUNE_STATS = ["hp", "atk", "def"] as const;
+export type TuneStat = (typeof TUNE_STATS)[number];
+export type Tune = Record<TuneStat, number>;
+export const noTune = (): Tune => ({ hp: 0, atk: 0, def: 0 });
+/** The parts that tune a form: those of its own recipes. SPROUT has none. */
+export const tuneParts = (id: FormId): Item[] => [...new Set(FORMS[id].recipes.flatMap((r) => r.parts.map((p) => p.item)))];
+export const tuned = (s: Stats, t: Tune): Stats => ({ ...s, hp: Math.round(s.hp * (1 + TUNE.hp * t.hp)), damage: s.damage * (1 + TUNE.atk * t.atk) });
+/** What is left of a blow after DEF. */
+export const guarded = (t: Tune): number => 1 - TUNE.def * t.def;
+
 /** A map can be fought at five levels; winning opens the next. Ants get tougher and rare hearts more common. */
 export const MAX_LEVEL = 5;
 export const levelPower = (level: number): number => [0, 1, 1.5, 2.2, 3.2, 4.6][level]!;

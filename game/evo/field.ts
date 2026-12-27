@@ -3,7 +3,7 @@
  * the same seed and input replay exactly. The player walks, calls the next ants early, and has one skill.
  */
 import { Rng } from "../sim/rng.ts";
-import { edge, FORMS, FRAGMENTS, levelPower, stats, table, TRIBE, type Bag, type FormId, type Item, type Stats, type Table, type Tribe } from "./data.ts";
+import { edge, FORMS, FRAGMENTS, guarded, levelPower, noTune, stats, table, TRIBE, tuned, type Bag, type Tune, type FormId, type Item, type Stats, type Table, type Tribe } from "./data.ts";
 import { utility, utilityLoot } from "./utility.ts";
 
 export const HZ = 30;
@@ -128,10 +128,12 @@ export class Field {
     /** Changed while playing: it is what she takes into the next run. */
     readonly opinion: Opinion = newOpinion(),
     readonly queen: QueenParams = QUEEN,
+    /** The player's tune-up of this form. */
+    readonly tune: Tune = noTune(),
   ) {
     this.rng = new Rng(seed);
     this.prizes = table(tribe, danger);
-    this.stats = stats(form);
+    this.stats = tuned(stats(form), tune);
     this.hero.hp = this.stats.hp;
     const { left, right, top, bottom } = RULES.edge;
     this.doors = [[836, top + 8], [right - 8, 500], [836, bottom - 8], [left + 8, 500]].map(([x, y]) => {
@@ -591,7 +593,7 @@ export class Field {
   private hurt(amount: number, by: Kind, squad: number): void {
     const h = this.hero;
     if (this.result || this.time < h.safe) return;
-    const real = amount * (this.time < h.shield ? 0.15 : 1) * 0.92 ** this.level.armor * edge(this.tribe, FORMS[this.form].tribe);
+    const real = amount * (this.time < h.shield ? 0.15 : 1) * 0.92 ** this.level.armor * guarded(this.tune) * edge(this.tribe, FORMS[this.form].tribe);
     h.hp -= real;
     h.hurt = this.time;
     const t = this.tallies.get(squad);
@@ -789,7 +791,7 @@ export class Field {
 export function duelSetup(f: Field): { you: { hp: number; max: number; power: number }; ant: { hp: number; power: number }; sharp: number } {
   const queen = f.duel === "queen";
   const level = levelPower(f.danger);
-  const guard = edge(f.tribe, FORMS[f.form].tribe) * 0.92 ** f.level.armor;
+  const guard = edge(f.tribe, FORMS[f.form].tribe) * 0.92 ** f.level.armor * guarded(f.tune);
   return {
     you: { hp: Math.ceil(f.hero.hp), max: f.maxHp, power: 2 * f.stats.damage * edge(FORMS[f.form].tribe, f.tribe) * (1 + 0.08 * f.cards) },
     ant: { hp: Math.round((queen ? 170 : 100) * level), power: (queen ? 19 : 15) * level ** 0.85 * guard },
