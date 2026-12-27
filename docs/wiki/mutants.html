@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal EVO Wiki · มดกลายพันธุ์</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+a{color:#79c0ff}h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid #30363d;padding-bottom:.3em}
+header{position:sticky;top:0;z-index:5;background:#0d1117ee;border-bottom:1px solid #30363d}
+header div{max-width:1100px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{padding:4px 12px;border-radius:6px;text-decoration:none}header a.on{background:#1f6feb;color:#fff}
+header b{margin-right:12px}
+.lead{color:#9da7b3}
+.note{background:#1c2430;border-left:4px solid #d29922;padding:10px 14px;border-radius:6px}
+.bot{display:inline-block;width:44px;height:44px;background-size:600% 100%;background-position:0 0;vertical-align:middle}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0 8px 0 0;margin:2px;text-decoration:none;color:#e6edf3}
+.item{display:inline-block;width:30px;height:30px;background:url(../play/evo/items.webp);background-size:700% 1100%;vertical-align:middle}
+.part{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #30363d;padding:4px 8px;text-align:left;vertical-align:middle}th{color:#9da7b3;font-weight:600}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:.5em 0 0}dt{color:#9da7b3}dd{margin:0}
+.effect,.form{background:#161b22;border:1px solid #30363d;border-left:4px solid var(--c);border-radius:10px;padding:16px;margin:16px 0}
+.effect{display:flex;gap:20px}
+.show{flex:0 0 220px;height:220px;border-radius:8px;background:radial-gradient(circle,#2a3240,#10151c);display:grid;place-items:center}
+.fx{background-repeat:no-repeat}
+.text{flex:1}h3{margin:0 0 .3em;display:flex;align-items:center;gap:10px;color:var(--c)}
+h3 img{width:44px;height:44px}
+.users{display:flex;flex-wrap:wrap;gap:4px}
+.grades{display:flex;gap:16px;flex-wrap:wrap}.grades figure{margin:0;text-align:center;background:#161b22;border-radius:8px;padding:8px}.grades .bot{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:block;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-decoration:none;color:#e6edf3}
+.card b{font-size:1.2em;color:#79c0ff}
+.tree td{text-align:center}.tree .chip{flex-direction:column;padding:4px 8px}.tree .bot{width:64px;height:64px}
+.form{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;scroll-margin-top:60px}
+.form h2{grid-column:1/-1;margin:0;border:0;display:flex;align-items:center;gap:12px;color:var(--c)}
+.form h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.stage canvas{width:100%;aspect-ratio:2/1;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);display:block}
+.stage .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.stage button.on{background:#1f6feb;border-color:#1f6feb}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+.godrow{display:flex;gap:18px;flex-wrap:wrap}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fx{margin:auto;background-color:#0b1018;border-radius:10px}
+.mutants td{text-align:center;vertical-align:top}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
+.items td .item{width:36px;height:36px}
+.utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
+.util.later{border-top-color:#6e7681;opacity:.8}.util h3{color:#e6edf3;flex-wrap:wrap}.util h3 .item{width:40px;height:40px}
+.util p{margin:.2em 0}.tag{font-size:.65em;padding:1px 8px;border-radius:10px;background:#30363d;color:#c9d1d9;font-weight:400}.tag.on{background:#238636;color:#fff}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
+@media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="mutants.html" class="on">มดกลายพันธุ์</a><a href="items.html">ไอเทม</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<main>
+<h1>⚠ มดกลายพันธุ์ <small>Danger Event</small></h1>
+<p class="lead">มดกลายพันธุ์ 4 แบบ × 5 เผ่า โผล่มากลางด่านแล้ววิ่งไล่หุ่น หนีพ้นก็หายไป โดนจับก็ต้องสู้ 1 ต่อ 1 ในฉากที่มืดกว่าราชินี</p>
+<p><a class="chip" href="#dark" style="padding:2px 10px;color:#b698f3">DARK ANT</a><a class="chip" href="#death" style="padding:2px 10px;color:#f2767e">DEATH ANT</a><a class="chip" href="#mad" style="padding:2px 10px;color:#f5ce61">MAD ANT</a><a class="chip" href="#berserk" style="padding:2px 10px;color:#f58949">BERSERK ANT</a><a class="chip" href="#all" style="padding:2px 10px">ทั้ง 20 ตัว</a><a class="chip" href="#loot" style="padding:2px 10px">ของรางวัล</a></p>
+<h2>เกิดอะไรขึ้น</h2>
+<ol class="steps">
+<li><b>เมื่อไร:</b> ใช้ร่าง tier 2 ขึ้นไป แต่ละรอบมีโอกาส 30% · ออกใน wave 2 หรือ 3 หลังเริ่ม wave 6–16 วินาที · เป็นมดเผ่าของด่านนั้น</li>
+<li><b>ไล่:</b> ขึ้นป้าย ⚠ DANGER มันออกจากประตูที่ไกลจากหุ่นที่สุด แล้ววิ่งตามหาทางมาหาหุ่น · เหนือหัวมีวงนับเวลา ขอบจอมืดลงเมื่อมันเข้าใกล้</li>
+<li><b>หนีพ้น:</b> หมดเวลาแล้วมันหายไปเอง · ราชินีมาเมื่อไรมันก็หายไป</li>
+<li><b>โดนจับ:</b> เข้า battle 1 ต่อ 1 กติกาเดียวกับทหารและราชินี (ATTACK ชนะ SKILL, SKILL ชนะ GUARD, GUARD ชนะ ATTACK)</li>
+<li><b>แพ้:</b> รอบไม่จบ กลับสนามด้วย HP 15% ของที่เก็บมายังอยู่ครบ</li>
+<li><b>ชนะ:</b> ได้ชิ้นส่วนหายาก 1 ชิ้นเต็ม และ Gear Coin 20 · ไม่ให้ Legendary Core</li>
+</ol>
+<p class="note">รอบที่ไม่มีมดกลายพันธุ์เล่นเหมือนเดิมทุกอย่าง การสุ่มของ event แยกจากการสุ่มอื่นในเกม · หลังจบ battle หุ่นอยู่ยงคงกระพันสั้นๆ ไม่โดนจับซ้ำทันที</p>
+<div class="shots"><figure><img src="../Project/results/evo-playtest/shots/danger-field.jpg" alt="ในสนาม: มันไล่หุ่น" loading="lazy"><figcaption>ในสนาม: มันไล่หุ่น</figcaption></figure><figure><img src="../Project/results/evo-playtest/shots/danger-battle.jpg" alt="battle: ฉากมืดและแถบ HP สีม่วง" loading="lazy"><figcaption>battle: ฉากมืดและแถบ HP สีม่วง</figcaption></figure><figure><img src="../Project/results/evo-playtest/shots/danger-strike.jpg" alt="ท่าโจมตีของมัน" loading="lazy"><figcaption>ท่าโจมตีของมัน</figcaption></figure></div>
+<article class="mcard" id="dark" style="--c:#b698f3">
+<h2 style="color:#b698f3">DARK ANT <small>DEF TANK</small></h2>
+<div class="mrow"><div class="antstage"><canvas width="300" height="240" data-sheet="mutant-ember-dark"></canvas><small class="pose"></small></div>
+<div><p>เกราะหนา เดินช้า ตีเข้ายากที่สุด</p>
+<dl class="mstats"><dt>ไล่ด้วยความเร็ว</dt><dd>104 px/วิ · หุ่นเดิน 235–325</dd>
+<dt>ไล่นาน</dt><dd>23 วินาที แล้วหายไป</dd>
+<dt>เกราะ</dt><dd>ดาเมจที่เราทำ ÷1.8</dd>
+
+<dt>ค่าในชุดภาพ</dt><dd>HP 3 · ATK 1.5 · DEF 4 · SPD 0.8</dd></dl>
+<p class="note">ตีเข้าน้อย แต่ตีเราเบา · ไล่ช้าที่สุด เดินหนีพ้นได้ง่าย ถ้าโดนจับให้เตรียมสู้ยาว</p></div>
+<table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง</th></tr></thead><tbody><tr><td>1</td><td>150</td><td>12.8</td></tr><tr><td>2</td><td>225</td><td>18</td></tr><tr><td>3</td><td>330</td><td>24.9</td></tr><tr><td>4</td><td>480</td><td>34.3</td></tr><tr><td>5</td><td>690</td><td>46.7</td></tr></tbody></table></div>
+</article>
+<article class="mcard" id="death" style="--c:#f2767e">
+<h2 style="color:#f2767e">DEATH ANT <small>HIGH ATK</small></h2>
+<div class="mrow"><div class="antstage"><canvas width="300" height="240" data-sheet="mutant-ember-death"></canvas><small class="pose"></small></div>
+<div><p>โจมตีแรงที่สุด เคียวคู่ฟันหนัก</p>
+<dl class="mstats"><dt>ไล่ด้วยความเร็ว</dt><dd>130 px/วิ · หุ่นเดิน 235–325</dd>
+<dt>ไล่นาน</dt><dd>15 วินาที แล้วหายไป</dd>
+<dt>เกราะ</dt><dd>ดาเมจที่เราทำ ÷1.1</dd>
+
+<dt>ค่าในชุดภาพ</dt><dd>HP 2 · ATK 4 · DEF 1.5 · SPD 1</dd></dl>
+<p class="note">ตีแรงที่สุด อย่าให้มันอ่านทางได้ · ไล่ด้วยความเร็วพอๆ กับหุ่นช้า หลบเข้าทางโล่งแล้วหนีพ้น</p></div>
+<table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง</th></tr></thead><tbody><tr><td>1</td><td>100</td><td>34</td></tr><tr><td>2</td><td>150</td><td>48</td></tr><tr><td>3</td><td>220</td><td>66.5</td></tr><tr><td>4</td><td>320</td><td>91.4</td></tr><tr><td>5</td><td>460</td><td>124.4</td></tr></tbody></table></div>
+</article>
+<article class="mcard" id="mad" style="--c:#f5ce61">
+<h2 style="color:#f5ce61">MAD ANT <small>HIGH SPD</small></h2>
+<div class="mrow"><div class="antstage"><canvas width="300" height="240" data-sheet="mutant-ember-mad"></canvas><small class="pose"></small></div>
+<div><p>เร็วมาก พุ่งไปมาไม่เป็นทาง (มาตั้งแต่ร่าง tier 3)</p>
+<dl class="mstats"><dt>ไล่ด้วยความเร็ว</dt><dd>260 px/วิ (พุ่งเป็นช่วง) · หุ่นเดิน 235–325</dd>
+<dt>ไล่นาน</dt><dd>13 วินาที แล้วหายไป</dd>
+<dt>เกราะ</dt><dd>ไม่มี</dd>
+<dt>ออกเมื่อ</dt><dd>ใช้ร่าง tier 3 ขึ้นไป</dd>
+<dt>ค่าในชุดภาพ</dt><dd>HP 1.5 · ATK 2 · DEF 1 · SPD 2</dd></dl>
+<p class="note">เร็วกว่าหุ่นทุกร่าง หนียาก แต่พุ่งไม่เป็นทาง เบี่ยงหลบตอนมันพุ่ง · ใน battle HP น้อยที่สุด จบเร็ว</p></div>
+<table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง</th></tr></thead><tbody><tr><td>1</td><td>75</td><td>17</td></tr><tr><td>2</td><td>113</td><td>24</td></tr><tr><td>3</td><td>165</td><td>33.2</td></tr><tr><td>4</td><td>240</td><td>45.7</td></tr><tr><td>5</td><td>345</td><td>62.2</td></tr></tbody></table></div>
+</article>
+<article class="mcard" id="berserk" style="--c:#f58949">
+<h2 style="color:#f58949">BERSERK ANT <small>RAGE BRUISER</small></h2>
+<div class="mrow"><div class="antstage"><canvas width="300" height="240" data-sheet="mutant-ember-berserk"></canvas><small class="pose"></small></div>
+<div><p>ยิ่งเจ็บยิ่งแรง พลังโจมตีจาก ×2 ไปถึง ×5</p>
+<dl class="mstats"><dt>ไล่ด้วยความเร็ว</dt><dd>195 px/วิ · หุ่นเดิน 235–325</dd>
+<dt>ไล่นาน</dt><dd>20 วินาที แล้วหายไป</dd>
+<dt>เกราะ</dt><dd>ดาเมจที่เราทำ ÷1.3</dd>
+
+<dt>ค่าในชุดภาพ</dt><dd>HP 3 · ATK 2–5 · DEF 2 · SPD 1.5</dd></dl>
+<p class="note">ยิ่ง HP เหลือน้อยยิ่งแรง ช่วงท้ายอันตรายที่สุด · ไล่เร็ว ใช้ Rocket Boost ช่วยหนีได้</p></div>
+<table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง (เต็ม → ใกล้ตาย)</th></tr></thead><tbody><tr><td>1</td><td>150</td><td>17 → 42.5</td></tr><tr><td>2</td><td>225</td><td>24 → 60</td></tr><tr><td>3</td><td>330</td><td>33.2 → 83.1</td></tr><tr><td>4</td><td>480</td><td>45.7 → 114.2</td></tr><tr><td>5</td><td>690</td><td>62.2 → 155.5</td></tr></tbody></table></div>
+</article>
+<h2 id="all">ทั้ง 20 ตัว และชื่อท่าโจมตี</h2>
+<table class="mutants"><thead><tr><th></th><th style="color:#b698f3">DARK ANT</th><th style="color:#f2767e">DEATH ANT</th><th style="color:#f5ce61">MAD ANT</th><th style="color:#f58949">BERSERK ANT</th></tr></thead><tbody><tr><th style="color:#ff9563">EMBER<br><small>Foundry</small></th><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-ember-dark"></canvas><small class="pose"></small></div><small>Flame Hex Ram</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-ember-death"></canvas><small class="pose"></small></div><small>Flame Scythe</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-ember-mad"></canvas><small class="pose"></small></div><small>Rocket Rush</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-ember-berserk"></canvas><small class="pose"></small></div><small>Flame Crusher</small></td></tr><tr><th style="color:#89c9ff">GALE<br><small>Sky Station</small></th><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-gale-dark"></canvas><small class="pose"></small></div><small>Cyclone Shield Ram</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-gale-death"></canvas><small class="pose"></small></div><small>Wind Scythe</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-gale-mad"></canvas><small class="pose"></small></div><small>Sonic Jet Rush</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-gale-berserk"></canvas><small class="pose"></small></div><small>Storm Crusher</small></td></tr><tr><th style="color:#c2e97a">VENOM<br><small>Bio Garden</small></th><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-venom-dark"></canvas><small class="pose"></small></div><small>Acid Hex Ram</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-venom-death"></canvas><small class="pose"></small></div><small>Acid Scythe</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-venom-mad"></canvas><small class="pose"></small></div><small>Toxic Boost</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-venom-berserk"></canvas><small class="pose"></small></div><small>Caustic Crusher</small></td></tr><tr><th style="color:#cf9ffa">BOULDER<br><small>Crystal Mine</small></th><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-boulder-dark"></canvas><small class="pose"></small></div><small>Crystal Hex Ram</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-boulder-death"></canvas><small class="pose"></small></div><small>Crystal Scythe</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-boulder-mad"></canvas><small class="pose"></small></div><small>Crystal Turbo</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-boulder-berserk"></canvas><small class="pose"></small></div><small>Crystal Quake</small></td></tr><tr><th style="color:#6bedd9">TIDE<br><small>Coral Dome</small></th><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-tide-dark"></canvas><small class="pose"></small></div><small>Hydro Hex Ram</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-tide-death"></canvas><small class="pose"></small></div><small>Tidal Scythe</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-tide-mad"></canvas><small class="pose"></small></div><small>Hydrojet Rush</small></td><td><div class="antstage"><canvas width="240" height="190" data-sheet="mutant-tide-berserk"></canvas><small class="pose"></small></div><small>Tidal Crusher</small></td></tr></tbody></table>
+<h2 id="loot">ของรางวัลเมื่อชนะ</h2>
+<p>ชิ้นส่วนเต็ม 1 ชิ้นของด่านและระดับนั้น: Heart ถ้าระดับนั้นมี ไม่มีก็ Weapon ไม่มีก็ Signature · บวก Gear Coin 20 ทุกครั้ง</p>
+<table class="mutants"><thead><tr><th>ด่าน</th><th>ระดับ 1</th><th>ระดับ 2</th><th>ระดับ 3</th><th>ระดับ 4</th><th>ระดับ 5</th></tr></thead><tbody><tr><th style="color:#ff9563">EMBER</th><td><span class="part"><span class="item" title="Feather Claw" style="background-position:100% 0%"></span>Feather Claw</span></td><td><span class="part"><span class="item" title="Blaze Heart" style="background-position:50% 10%"></span>Blaze Heart</span></td><td><span class="part"><span class="item" title="Piston Heart" style="background-position:100% 20%"></span>Piston Heart</span></td><td><span class="part"><span class="item" title="Lion Heart" style="background-position:0% 50%"></span>Lion Heart</span></td><td><span class="part"><span class="item" title="Lion Heart" style="background-position:0% 50%"></span>Lion Heart</span></td></tr><tr><th style="color:#89c9ff">GALE</th><td><span class="part"><span class="item" title="Feather Claw" style="background-position:100% 0%"></span>Feather Claw</span></td><td><span class="part"><span class="item" title="Aero Heart" style="background-position:83.33333333333334% 10%"></span>Aero Heart</span></td><td><span class="part"><span class="item" title="Turbine Heart" style="background-position:33.33333333333333% 30%"></span>Turbine Heart</span></td><td><span class="part"><span class="item" title="Strato Heart" style="background-position:66.66666666666666% 50%"></span>Strato Heart</span></td><td><span class="part"><span class="item" title="Strato Heart" style="background-position:66.66666666666666% 50%"></span>Strato Heart</span></td></tr><tr><th style="color:#c2e97a">VENOM</th><td><span class="part"><span class="item" title="Bronze Jaw" style="background-position:0% 10%"></span>Bronze Jaw</span></td><td><span class="part"><span class="item" title="Mortar Heart" style="background-position:0% 20%"></span>Mortar Heart</span></td><td><span class="part"><span class="item" title="Siege Heart" style="background-position:83.33333333333334% 30%"></span>Siege Heart</span></td><td><span class="part"><span class="item" title="Magma Heart" style="background-position:16.666666666666664% 60%"></span>Magma Heart</span></td><td><span class="part"><span class="item" title="Magma Heart" style="background-position:16.666666666666664% 60%"></span>Magma Heart</span></td></tr><tr><th style="color:#cf9ffa">BOULDER</th><td><span class="part"><span class="item" title="Furry Plate" style="background-position:16.666666666666664% 10%"></span>Furry Plate</span></td><td><span class="part"><span class="item" title="Titan Heart" style="background-position:33.33333333333333% 20%"></span>Titan Heart</span></td><td><span class="part"><span class="item" title="Bunker Heart" style="background-position:16.666666666666664% 40%"></span>Bunker Heart</span></td><td><span class="part"><span class="item" title="Citadel Heart" style="background-position:83.33333333333334% 60%"></span>Citadel Heart</span></td><td><span class="part"><span class="item" title="Citadel Heart" style="background-position:83.33333333333334% 60%"></span>Citadel Heart</span></td></tr><tr><th style="color:#6bedd9">TIDE</th><td><span class="part"><span class="item" title="Fin Ring" style="background-position:33.33333333333333% 10%"></span>Fin Ring</span></td><td><span class="part"><span class="item" title="Marine Heart" style="background-position:66.66666666666666% 20%"></span>Marine Heart</span></td><td><span class="part"><span class="item" title="Abyss Heart" style="background-position:66.66666666666666% 40%"></span>Abyss Heart</span></td><td><span class="part"><span class="item" title="Dragon Heart" style="background-position:33.33333333333333% 70%"></span>Dragon Heart</span></td><td><span class="part"><span class="item" title="Dragon Heart" style="background-position:33.33333333333333% 70%"></span>Dragon Heart</span></td></tr></tbody></table>
+<p class="lead">สร้างจากข้อมูลของเกมด้วย <code>npm run evo-wiki</code> · ภาพจากงานศิลป์ของเจ้าของเกม</p>
+</main><script>
+const ART = "../play/evo/", POSES = ["ยืน","เดิน A","เดิน B","โจมตี","โดนตี","ล้ม"];
+// idle, three steps, attack, idle, hurt, idle, fall: 160 ms a beat
+const SEQ = [0,0,0,1,2,1,2,1,2,3,3,3,0,0,4,4,0,0,5,5,5,5,5];
+// mutants: breathe (0, 1), then strike: wind-up, impact, follow-through, recover
+const MSEQ = [0,1,0,1,0,1,2,3,3,4,5,0,1,0,1];
+const MPOSE = ["ยืน", "ยืน", "ง้าง", "ปะทะ", "ตามแรง", "กลับท่า"];
+const items = [...document.querySelectorAll(".antstage")].map((el) => {
+  const c = el.querySelector("canvas"); const im = new Image(); im.src = ART + c.dataset.sheet + ".webp";
+  return { el, c, g: c.getContext("2d"), im, label: el.querySelector(".pose"), last: -1 };
+});
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const s of items) io.observe(s.c);
+(function frame(now) {
+  const beat = Math.floor(now / 160) % SEQ.length;
+  for (const s of items) {
+    const mutant = s.c.dataset.sheet.startsWith("mutant-");
+    const k = mutant ? MSEQ[beat % MSEQ.length] : SEQ[beat];
+    if (!seen.has(s.c) || !s.im.complete || !s.im.naturalWidth || s.last === beat) continue;
+    s.last = beat;
+    const { g, c, im } = s, W = c.width, H = c.height, size = H * 1.05, cell = im.naturalWidth / 6;
+    const lunge = k === 3 ? -14 : k === 4 ? 8 : 0;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(W / 2, H - 14, W * 0.28, 9, 0, 0, 6.29); g.fill();
+    if (mutant) g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size * 0.5, H - 10 - size * 0.84375, size, size);
+    else g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + lunge, H - 10 - size * 0.97, size, size);
+    s.label.textContent = (mutant ? MPOSE : POSES)[k];
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
+</script></body></html>

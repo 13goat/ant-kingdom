@@ -53,7 +53,7 @@ const item = (i: Item, n: string): string => {
 const formLink = (id: FormId): string => `<a class="chip" href="forms.html#${id}">${bot(id)}${FORMS[id].name}</a>`;
 
 function page(file: string, title: string, body: string, script = ""): void {
-  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["items.html", "ไอเทม"], ["effects.html", "Effect โจมตี"]]
+  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["mutants.html", "มดกลายพันธุ์"], ["items.html", "ไอเทม"], ["effects.html", "Effect โจมตี"]]
     .map(([href, name]) => `<a href="${href}"${href === file ? ' class="on"' : ""}>${name}</a>`).join("");
   writeFileSync(`${out}${file}`, `<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,7 +102,7 @@ h3 img{width:44px;height:44px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
 .godrow{display:flex;gap:18px;flex-wrap:wrap}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fx{margin:auto;background-color:#0b1018;border-radius:10px}
-.mutants td{text-align:center;vertical-align:top}.mutants .antstage canvas{width:150px;margin:auto}
+.mutants td{text-align:center;vertical-align:top}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
@@ -383,22 +383,56 @@ ${card(`ant-${t}-queen`, "ราชินี · Queen", "บอสท้าย�
 }
 
 const MUT_ROLE: Record<string, string> = { dark: "เกราะหนา เดินช้า ตีเข้ายากที่สุด", death: "โจมตีแรงที่สุด เคียวคู่ฟันหนัก", mad: "เร็วมาก พุ่งไปมาไม่เป็นทาง (มาตั้งแต่ร่าง tier 3)", berserk: "ยิ่งเจ็บยิ่งแรง พลังโจมตีจาก ×2 ไปถึง ×5" };
-function mutantSection(): string {
-  const cls = MUTANTS.map((k) => {
-    const c = MUTANT_CLASS[k];
-    const b3 = mutantBattle(k, 3);
-    return `<tr><td><b style="color:${c.color}">${c.label}</b><br><small>${esc(MUT_ROLE[k]!)}</small></td><td>${Math.round(DANGER.speed * c.spd)} px/วิ${k === "mad" ? " (พุ่งเป็นช่วง)" : ""}</td><td>${Math.round(c.seconds * DANGER.time)} วินาที</td><td>${mutantBattle(k, 1).hp} / ${b3.hp}</td><td>${num(mutantBattle(k, 1).power)} / ${num(b3.power)}${b3.rage > 1 ? ` → ×${b3.rage}` : ""}</td><td>${b3.guard > 1 ? `ดาเมจที่โดน ÷${num(b3.guard)}` : "—"}</td></tr>`;
+const MUT_TIP: Record<string, string> = {
+  dark: "ตีเข้าน้อย แต่ตีเราเบา · ไล่ช้าที่สุด เดินหนีพ้นได้ง่าย ถ้าโดนจับให้เตรียมสู้ยาว",
+  death: "ตีแรงที่สุด อย่าให้มันอ่านทางได้ · ไล่ด้วยความเร็วพอๆ กับหุ่นช้า หลบเข้าทางโล่งแล้วหนีพ้น",
+  mad: "เร็วกว่าหุ่นทุกร่าง หนียาก แต่พุ่งไม่เป็นทาง เบี่ยงหลบตอนมันพุ่ง · ใน battle HP น้อยที่สุด จบเร็ว",
+  berserk: "ยิ่ง HP เหลือน้อยยิ่งแรง ช่วงท้ายอันตรายที่สุด · ไล่เร็ว ใช้ Rocket Boost ช่วยหนีได้",
+};
+const mutantCard = (k: (typeof MUTANTS)[number]): string => {
+  const c = MUTANT_CLASS[k];
+  const rows = Array.from({ length: 5 }, (_, i) => {
+    const b = mutantBattle(k, i + 1);
+    return `<tr><td>${i + 1}</td><td>${b.hp}</td><td>${num(b.power)}${b.rage > 1 ? ` → ${num(b.power * b.rage)}` : ""}</td></tr>`;
   }).join("");
-  const grid = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${MUTANTS.map((k) => `<td>${antStage(`mutant-${t}-${k}`)}<small>${esc(attackName(t, k))}</small></td>`).join("")}</tr>`).join("");
-  const loot = [1, 3, 5].map((L) => `ระดับ ${L}: ${Object.entries(mutantLoot("ember", L).bag).map(([i]) => itemName(i as Item)).join(" + ")} ×${DANGER.coins}`).join(" · ");
-  return `<section class="tribe" id="mutant" style="--c:#ff4d6d">
-<h2>⚠ มดกลายพันธุ์ <small>Danger Event</small></h2>
-<p>ถ้าใช้ร่าง tier 2 ขึ้นไป แต่ละรอบมีโอกาส ${DANGER.chance * 100}% ที่มดกลายพันธุ์ของเผ่าในด่านจะออกมาใน wave 2 หรือ 3 มันออกจากประตูที่ไกลที่สุดแล้ว<b>ไล่จับหุ่น</b> ถ้าหนีพ้นจนหมดเวลา มันจะหายไปเอง ถ้าโดนจับ จะเข้า battle 1 ต่อ 1 ในฉากที่มืดกว่าราชินี</p>
-<p class="note">แพ้: ไม่จบรอบ กลับสนามด้วย HP ${DANGER.lostHp * 100}% ของที่เก็บมายังอยู่ครบ · ชนะ: ได้ชิ้นส่วนหายากทั้งชิ้น และ Gear Coin ${DANGER.coins} (${loot} · ด่าน EMBER) · ไม่ให้ Legendary Core</p>
-<table><thead><tr><th>แบบ</th><th>ความเร็วไล่</th><th>ไล่นาน</th><th>HP ระดับ 1 / 3</th><th>พลัง ระดับ 1 / 3</th><th>เกราะ</th></tr></thead><tbody>${cls}</tbody></table>
-<p class="lead">หุ่นเดิน 235–325 px/วิ · Rocket Boost ช่วยหนีได้ · หลังจบ battle หุ่นอยู่ยงคงกระพันสั้นๆ</p>
+  const g = mutantBattle(k, 1).guard;
+  return `<article class="mcard" id="${k}" style="--c:${c.color}">
+<h2 style="color:${c.color}">${c.label} <small>${esc(c.role)}</small></h2>
+<div class="mrow">${antStage(`mutant-ember-${k}`, true)}
+<div><p>${esc(MUT_ROLE[k]!)}</p>
+<dl class="mstats"><dt>ไล่ด้วยความเร็ว</dt><dd>${Math.round(DANGER.speed * c.spd)} px/วิ${k === "mad" ? " (พุ่งเป็นช่วง)" : ""} · หุ่นเดิน 235–325</dd>
+<dt>ไล่นาน</dt><dd>${Math.round(c.seconds * DANGER.time)} วินาที แล้วหายไป</dd>
+<dt>เกราะ</dt><dd>${g > 1 ? `ดาเมจที่เราทำ ÷${num(g)}` : "ไม่มี"}</dd>
+${k === "mad" ? `<dt>ออกเมื่อ</dt><dd>ใช้ร่าง tier ${DANGER.madTier} ขึ้นไป</dd>` : ""}
+<dt>ค่าในชุดภาพ</dt><dd>HP ${c.hp} · ATK ${Array.isArray(c.atk) ? c.atk.join("–") : c.atk} · DEF ${c.def} · SPD ${c.spd}</dd></dl>
+<p class="note">${esc(MUT_TIP[k]!)}</p></div>
+<table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง${k === "berserk" ? " (เต็ม → ใกล้ตาย)" : ""}</th></tr></thead><tbody>${rows}</tbody></table></div>
+</article>`;
+};
+function mutantPage(): string {
+  const grid = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}<br><small>${TRIBE[t].place}</small></th>${MUTANTS.map((k) => `<td>${antStage(`mutant-${t}-${k}`)}<small>${esc(attackName(t, k))}</small></td>`).join("")}</tr>`).join("");
+  const loot = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${Array.from({ length: 5 }, (_, i) => `<td>${Object.keys(mutantLoot(t, i + 1).bag).filter((x) => x !== "gearCoin").map((x) => item(x as Item, "")).join("")}</td>`).join("")}</tr>`).join("");
+  const shot = (f: string, cap: string): string => `<figure><img src="../Project/results/evo-playtest/shots/${f}.jpg" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
+  return `<h1>⚠ มดกลายพันธุ์ <small>Danger Event</small></h1>
+<p class="lead">มดกลายพันธุ์ 4 แบบ × 5 เผ่า โผล่มากลางด่านแล้ววิ่งไล่หุ่น หนีพ้นก็หายไป โดนจับก็ต้องสู้ 1 ต่อ 1 ในฉากที่มืดกว่าราชินี</p>
+<p>${MUTANTS.map((k) => `<a class="chip" href="#${k}" style="padding:2px 10px;color:${MUTANT_CLASS[k].color}">${MUTANT_CLASS[k].label}</a>`).join("")}<a class="chip" href="#all" style="padding:2px 10px">ทั้ง 20 ตัว</a><a class="chip" href="#loot" style="padding:2px 10px">ของรางวัล</a></p>
+<h2>เกิดอะไรขึ้น</h2>
+<ol class="steps">
+<li><b>เมื่อไร:</b> ใช้ร่าง tier ${DANGER.minTier} ขึ้นไป แต่ละรอบมีโอกาส ${DANGER.chance * 100}% · ออกใน wave 2 หรือ 3 หลังเริ่ม wave ${DANGER.delay[0]}–${DANGER.delay[1]} วินาที · เป็นมดเผ่าของด่านนั้น</li>
+<li><b>ไล่:</b> ขึ้นป้าย ⚠ DANGER มันออกจากประตูที่ไกลจากหุ่นที่สุด แล้ววิ่งตามหาทางมาหาหุ่น · เหนือหัวมีวงนับเวลา ขอบจอมืดลงเมื่อมันเข้าใกล้</li>
+<li><b>หนีพ้น:</b> หมดเวลาแล้วมันหายไปเอง · ราชินีมาเมื่อไรมันก็หายไป</li>
+<li><b>โดนจับ:</b> เข้า battle 1 ต่อ 1 กติกาเดียวกับทหารและราชินี (ATTACK ชนะ SKILL, SKILL ชนะ GUARD, GUARD ชนะ ATTACK)</li>
+<li><b>แพ้:</b> รอบไม่จบ กลับสนามด้วย HP ${DANGER.lostHp * 100}% ของที่เก็บมายังอยู่ครบ</li>
+<li><b>ชนะ:</b> ได้ชิ้นส่วนหายาก 1 ชิ้นเต็ม และ Gear Coin ${DANGER.coins} · ไม่ให้ Legendary Core</li>
+</ol>
+<p class="note">รอบที่ไม่มีมดกลายพันธุ์เล่นเหมือนเดิมทุกอย่าง การสุ่มของ event แยกจากการสุ่มอื่นในเกม · หลังจบ battle หุ่นอยู่ยงคงกระพันสั้นๆ ไม่โดนจับซ้ำทันที</p>
+<div class="shots">${shot("danger-field", "ในสนาม: มันไล่หุ่น")}${shot("danger-battle", "battle: ฉากมืดและแถบ HP สีม่วง")}${shot("danger-strike", "ท่าโจมตีของมัน")}</div>
+${MUTANTS.map(mutantCard).join("\n")}
+<h2 id="all">ทั้ง 20 ตัว และชื่อท่าโจมตี</h2>
 <table class="mutants"><thead><tr><th></th>${MUTANTS.map((k) => `<th style="color:${MUTANT_CLASS[k].color}">${MUTANT_CLASS[k].label}</th>`).join("")}</tr></thead><tbody>${grid}</tbody></table>
-</section>`;
+<h2 id="loot">ของรางวัลเมื่อชนะ</h2>
+<p>ชิ้นส่วนเต็ม 1 ชิ้นของด่านและระดับนั้น: Heart ถ้าระดับนั้นมี ไม่มีก็ Weapon ไม่มีก็ Signature · บวก Gear Coin ${DANGER.coins} ทุกครั้ง</p>
+<table class="mutants"><thead><tr><th>ด่าน</th>${Array.from({ length: 5 }, (_, i) => `<th>ระดับ ${i + 1}</th>`).join("")}</tr></thead><tbody>${loot}</tbody></table>`;
 }
 
 const MUTANT_PIVOT_Y = MUTANT_PIVOT[1];
@@ -513,7 +547,8 @@ page("index.html", "หน้าแรก", `<h1>Metal EVO Wiki</h1>
 <p class="lead">เกมหุ่นยนต์วิวัฒนาการ: ล้มมด เก็บชิ้นส่วน แล้วแปลงร่างหุ่นของคุณ ข้อมูลทุกหน้าสร้างจากตัวเกมโดยตรง</p>
 <div class="cards">
 <a class="card" href="forms.html"><b>ร่างทั้ง 20</b><p>ทุกร่างโจมตีให้ดูพร้อม effect สกิล ค่าพลัง สูตรวิวัฒน์ และเกรด</p></a>
-<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป ราชินีที่เรียนรู้ และมดกลายพันธุ์ 20 ตัว (Danger Event)</p></a>
+<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป และราชินีที่เรียนรู้</p></a>
+<a class="card" href="mutants.html"><b>⚠ มดกลายพันธุ์</b><p>Danger Event: มด 20 ตัวที่ไล่จับหุ่น ค่าพลังแต่ละระดับ วิธีรับมือ และของรางวัล</p></a>
 <a class="card" href="items.html"><b>ไอเทม</b><p>Seed ชิ้นส่วนวิวัฒน์ทุกชิ้น และ Utility ทั้ง 16 ชนิด ได้จากไหน ใช้กับอะไร</p></a>
 <a class="card" href="effects.html"><b>Effect โจมตี</b><p>สกิล 6 สาย และท่าไม้ตาย 5 ร่าง ตกที่ไหน ยาวเท่าไร ร่างไหนใช้</p></a>
 <a class="card" href="../play/"><b>▶ เล่นเกม</b><p>เล่นใน browser ได้ทั้งคอมและมือถือ (แนวนอน)</p></a>
@@ -532,9 +567,10 @@ ${ids.map(formCard).join("\n")}`, stageScript);
 page("ants.html", "มดทุกตัว", `<h1>มดทุกตัว</h1>
 <p class="lead">แต่ละด่านมีมดเผ่าของตัวเอง 4 แบบ ภาพแสดงท่าทั้ง 6 ท่าที่ใช้ในเกม ค่าในตารางเป็นระดับ 1 และ wave 1 · wave หลังแรงขึ้น และระดับที่สูงขึ้นคูณค่าตามตารางท้ายแต่ละเผ่า</p>
 <p>${TRIBES.map((t) => `<a class="chip" href="#${t}" style="padding:2px 10px">${TRIBE[t].name}</a>`).join("")}</p>
-<p><a class="chip" href="#mutant" style="padding:2px 10px;color:#ff4d6d">⚠ มดกลายพันธุ์</a></p>
-${TRIBES.map(tribeSection).join("\n")}
-${mutantSection()}`, antScript);
+<p><a class="chip" href="mutants.html" style="padding:2px 10px;color:#ff4d6d">⚠ มดกลายพันธุ์ (Danger Event) มีหน้าของตัวเอง</a></p>
+${TRIBES.map(tribeSection).join("\n")}`, antScript);
+
+page("mutants.html", "มดกลายพันธุ์", mutantPage(), antScript);
 
 page("items.html", "ไอเทม", `<h1>ไอเทม</h1>
 <p class="lead">ของมี 3 กลุ่ม: Seed และชิ้นส่วนสำหรับวิวัฒน์ร่าง, Utility ที่ใช้ระหว่างเล่น และวัตถุดิบสำหรับสร้าง Utility · ชิ้นส่วนส่วนใหญ่ดรอปเป็นเศษ เศษครบแล้วประกอบเป็นชิ้นเต็มให้อัตโนมัติ</p>
@@ -573,4 +609,4 @@ ${fxRows}
 ${gradeRows}
 </tbody></table>`, flipbook);
 
-console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets)`);
+console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), mutants.html (${TRIBES.length * MUTANTS.length} mutants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets)`);
