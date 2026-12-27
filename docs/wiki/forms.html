@@ -38,12 +38,19 @@ h3 img{width:44px;height:44px}
 .stage button.on{background:#1f6feb;border-color:#1f6feb}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
 @media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html" class="on">ร่างทั้ง 20</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html" class="on">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
 <main>
 <h1>ร่างทั้ง 20</h1>
-<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่า)</p>
+<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่าและแสงทองตอนกระทบ)</p>
 <p><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></p>
 <article class="form" id="sprout" style="--c:#e3cd85">
 <h2><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span> SPROUT <small>Tier 1 · Origin · สาย Origin</small></h2>
@@ -567,6 +574,21 @@ class Stage {
       const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet] : [ax, feet - 70];
       g.save(); g.translate(x + jit, y - (i ? 16 : 0)); if (d.dir) g.scale(-1, 1);
       g.drawImage(fx, (k % d.cols) * c, Math.floor(k / d.cols) * c, c, c, -s * d.anchor[0], -s * d.anchor[1], s, s); g.restore();
+    }
+    // God grade: a golden glow and two rings where the skill lands (the same as draw.ts goldBurst)
+    if (this.grade === 3 && since >= 0 && since < 520) {
+      const u0 = since / 520, s = 280 * 0.9 * d.scale * r.fxScale, fade = (1 - u0) * (1 - u0);
+      const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet - s * 0.3] : [ax, feet - 70];
+      g.save(); g.globalCompositeOperation = "lighter";
+      const rr = s * (0.35 + 0.3 * u0), gl = g.createRadialGradient(x, y, 0, x, y, rr);
+      gl.addColorStop(0, "rgba(255,246,200," + 0.9 * fade + ")"); gl.addColorStop(0.4, "rgba(255,205,70," + 0.55 * fade + ")"); gl.addColorStop(1, "rgba(255,170,30,0)");
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
+      for (const [delay, k, c] of [[0, 0.75, "255,217,74"], [0.18, 0.55, "255,250,225"]]) {
+        const u = (u0 - delay) / (1 - delay); if (u <= 0) continue;
+        g.strokeStyle = "rgba(" + c + "," + (1 - u) * 0.95 + ")"; g.lineWidth = Math.max(1, s * 0.05 * (1 - u));
+        g.beginPath(); g.arc(x, y, s * (0.15 + k * u), 0, 6.29); g.stroke();
+      }
+      g.restore();
     }
     this.bits = this.bits.filter((b) => (b.life -= 0.025) > 0);
     for (const b of this.bits) { b.x += b.vx / 60; b.y += b.vy / 60; b.vy += 5; g.globalAlpha = b.life; g.fillStyle = b.c; g.fillRect(b.x - 2, b.y - 2, 4, 4); }

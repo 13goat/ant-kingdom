@@ -38,14 +38,22 @@ h3 img{width:44px;height:44px}
 .stage button.on{background:#1f6feb;border-color:#1f6feb}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
 @media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div><b>Metal EVO Wiki</b><a href="index.html" class="on">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<header><div><b>Metal EVO Wiki</b><a href="index.html" class="on">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
 <main>
 <h1>Metal EVO Wiki</h1>
 <p class="lead">เกมหุ่นยนต์วิวัฒนาการ: ล้มมด เก็บชิ้นส่วน แล้วแปลงร่างหุ่นของคุณ ข้อมูลทุกหน้าสร้างจากตัวเกมโดยตรง</p>
 <div class="cards">
 <a class="card" href="forms.html"><b>ร่างทั้ง 20</b><p>ทุกร่างโจมตีให้ดูพร้อม effect สกิล ค่าพลัง สูตรวิวัฒน์ และเกรด</p></a>
+<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป และราชินีที่เรียนรู้</p></a>
 <a class="card" href="effects.html"><b>Effect โจมตี</b><p>สกิล 6 สาย และท่าไม้ตาย 5 ร่าง ตกที่ไหน ยาวเท่าไร ร่างไหนใช้</p></a>
 <a class="card" href="../play/"><b>▶ เล่นเกม</b><p>เล่นใน browser ได้ทั้งคอมและมือถือ (แนวนอน)</p></a>
 </div>

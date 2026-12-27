@@ -3,15 +3,18 @@
  * so it says what the game does:
  *   docs/wiki/index.html    the start page
  *   docs/wiki/forms.html    all 20 forms, each attacking with its own skill effect
+ *   docs/wiki/ants.html     the ants of all five maps: worker, carrier, soldier, queen
  *   docs/wiki/effects.html  every skill and ultimate effect
  * Pictures come from docs/play/evo/, so run `npm run evo-site` first when the art changes.
  *   npm run evo-wiki
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE_CAP, itemName, stats, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
+import utilityPlan from "./config/utility.json";
+import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE_CAP, edge, itemId, itemName, levelPower, stats, table, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
+import { KINDS, RULES, TACTICS } from "./field.ts";
 import { EFFECTS, RARITY, frameMs, profile } from "./fx.ts";
-import { ELEMENT, LINE, ULTIMATE } from "./text.ts";
+import { ELEMENT, KIND, LINE, TACTIC, ULTIMATE } from "./text.ts";
 
 const out = fileURLToPath(new URL("../../docs/wiki/", import.meta.url));
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -48,7 +51,7 @@ const item = (i: Item, n: string): string => {
 const formLink = (id: FormId): string => `<a class="chip" href="forms.html#${id}">${bot(id)}${FORMS[id].name}</a>`;
 
 function page(file: string, title: string, body: string, script = ""): void {
-  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["effects.html", "Effect โจมตี"]]
+  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["effects.html", "Effect โจมตี"]]
     .map(([href, name]) => `<a href="${href}"${href === file ? ' class="on"' : ""}>${name}</a>`).join("");
   writeFileSync(`${out}${file}`, `<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,6 +93,13 @@ h3 img{width:44px;height:44px}
 .stage button.on{background:#1f6feb;border-color:#1f6feb}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
 @media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
 </style></head><body>
 <header><div><b>Metal EVO Wiki</b>${nav}<a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
@@ -260,6 +270,21 @@ class Stage {
       g.save(); g.translate(x + jit, y - (i ? 16 : 0)); if (d.dir) g.scale(-1, 1);
       g.drawImage(fx, (k % d.cols) * c, Math.floor(k / d.cols) * c, c, c, -s * d.anchor[0], -s * d.anchor[1], s, s); g.restore();
     }
+    // God grade: a golden glow and two rings where the skill lands (the same as draw.ts goldBurst)
+    if (this.grade === 3 && since >= 0 && since < 520) {
+      const u0 = since / 520, s = 280 * 0.9 * d.scale * r.fxScale, fade = (1 - u0) * (1 - u0);
+      const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet - s * 0.3] : [ax, feet - 70];
+      g.save(); g.globalCompositeOperation = "lighter";
+      const rr = s * (0.35 + 0.3 * u0), gl = g.createRadialGradient(x, y, 0, x, y, rr);
+      gl.addColorStop(0, "rgba(255,246,200," + 0.9 * fade + ")"); gl.addColorStop(0.4, "rgba(255,205,70," + 0.55 * fade + ")"); gl.addColorStop(1, "rgba(255,170,30,0)");
+      g.fillStyle = gl; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
+      for (const [delay, k, c] of [[0, 0.75, "255,217,74"], [0.18, 0.55, "255,250,225"]]) {
+        const u = (u0 - delay) / (1 - delay); if (u <= 0) continue;
+        g.strokeStyle = "rgba(" + c + "," + (1 - u) * 0.95 + ")"; g.lineWidth = Math.max(1, s * 0.05 * (1 - u));
+        g.beginPath(); g.arc(x, y, s * (0.15 + k * u), 0, 6.29); g.stroke();
+      }
+      g.restore();
+    }
     this.bits = this.bits.filter((b) => (b.life -= 0.025) > 0);
     for (const b of this.bits) { b.x += b.vx / 60; b.y += b.vy / 60; b.vy += 5; g.globalAlpha = b.life; g.fillStyle = b.c; g.fillRect(b.x - 2, b.y - 2, 4, 4); }
     g.globalAlpha = 1;
@@ -272,6 +297,91 @@ for (const s of stages) { s.el = s.g.canvas; io.observe(s.el); }
 (function frame(now) { for (const s of stages) if (seen.has(s.el)) s.draw(now); requestAnimationFrame(frame); })(performance.now());
 </script>`;
 
+// ---------- ants.html ----------
+const ON = (phase?: string): boolean => phase !== "P1"; // the game runs utility phase P0 only
+const UDROP = (utilityPlan as { drops: { enemy: string; base: Record<string, number>; rolls: { id: string; chance: number; qty: number; phase?: string }[] }[] }).drops;
+function coins(enemy: string): string {
+  const d = UDROP.find((x) => x.enemy === enemy)!;
+  const base = Object.entries(d.base).map(([id, n]) => [itemId(id), n] as const).filter(([i]) => ["gearCoin", "scrap"].includes(i));
+  return [...base.map(([i, n]) => item(i, ` ×${n}`)), ...d.rolls.filter((r) => ON(r.phase)).map((r) => item(itemId(r.id), ` ${r.chance}%`))].join("");
+}
+const POSES = ["ยืน", "เดิน A", "เดิน B", "โจมตี", "โดนตี", "ล้ม"];
+const antStage = (sheet: string, big = false): string =>
+  `<div class="antstage"><canvas width="${big ? 300 : 240}" height="${big ? 240 : 190}" data-sheet="${sheet}"></canvas><small class="pose"></small></div>`;
+const num = (x: number): string => (Math.round(x * 10) / 10).toString();
+
+function tribeSection(t: Tribe): string {
+  const T = TRIBE[t];
+  const m = T.ants;
+  const beats = TRIBES.find((u) => edge(t, u) > 1)!;
+  const weak = TRIBES.find((u) => edge(u, t) > 1)!;
+  const r = RULES.ants;
+  const mods = [["HP", m.hp], ["ความเร็ว", m.speed], ["กัด", m.bite], ["กรด", m.spit]].filter(([, v]) => v !== 1).map(([k, v]) => `${k} ×${v}`).join(" · ") || "ไม่มีจุดเด่น";
+  const lv = [1, 2, 3, 4, 5];
+  const levels = lv.map((L) => {
+    const tb = table(t, L);
+    const p = levelPower(L);
+    const parts = [tb.seed, tb.signature, tb.heart, tb.weapon, tb.core].filter((x): x is Item => !!x).map((i) => item(i, "")).join("");
+    return `<tr><td>${L}</td><td>×${num(p)}</td><td>${Math.round(100 * p)} / ${Math.round(15 * p ** 0.85)}</td><td>${Math.round(170 * p)} / ${Math.round(19 * p ** 0.85)}</td><td>${formLink(tb.form)}</td><td>${parts}</td></tr>`;
+  }).join("");
+  const card = (sheet: string, title: string, role: string, body: string, big = false): string =>
+    `<article class="ant">${antStage(sheet, big)}<div><h3>${title}</h3><p>${role}</p>${body}</div></article>`;
+  return `<section class="tribe" id="${t}" style="--c:${T.color}">
+<h2>${T.name} <small>${T.place} · ธาตุ${ELEMENT[t]} · สาย ${LINE[T.line].name}</small></h2>
+<p>จุดเด่นของมด: <b>${mods}</b> · ชนะทาง ${TRIBE[beats].name} (ธาตุ${ELEMENT[beats]}) · แพ้ทาง ${TRIBE[weak].name} (ธาตุ${ELEMENT[weak]}) <small>(ดาเมจ ×1.3 เมื่อได้เปรียบ ×0.8 เมื่อเสียเปรียบ)</small></p>
+<div class="ants">
+${card(`ant-${t}-worker`, "มดงาน · Worker", "มาเป็นฝูงในสนาม ทั้งแบบวิ่งเร็วกัดระยะใกล้ และแบบพ่นกรดจากไกล", `<table>
+<tr><th></th><th>HP</th><th>ดาเมจ</th><th>ความเร็ว</th><th>ระยะ</th><th>ตีทุก</th></tr>
+<tr><td>${esc(KIND.runner)}</td><td>${num(r.runner.hp * m.hp)}</td><td>${num(r.runner.damage * m.bite)}</td><td>${num(r.runner.speed * m.speed)}</td><td>${r.runner.reach}</td><td>${r.runner.every} วิ</td></tr>
+<tr><td>${esc(KIND.spitter)}</td><td>${num(r.spitter.hp * m.hp)}</td><td>${num(r.spitter.damage * m.spit)}</td><td>${num(r.spitter.speed * m.speed)}</td><td>${r.spitter.reach}</td><td>${r.spitter.every} วิ</td></tr>
+</table><dl><dt>ดรอป</dt><dd>${coins("Worker")}<br>Seed ${RULES.drop.seed * 100}% · เศษ Signature ${RULES.drop.signature * 100}% · เศษ Weapon ${RULES.drop.weapon * 100}% (ระดับ 3 ขึ้นไป)</dd></dl>`)}
+${card(`ant-${t}-bonus`, "มดแบก · Carrier", `โผล่มาแบกชิ้นส่วน (ทุกด่านมี 1 ตัวใน wave 2 และอาจมีเพิ่ม ${RULES.carrier.chance * 100}% ต่อฝูง) เห็นผู้เล่นแล้ววิ่งหนี`, `<dl>
+<dt>ล้มได้</dt><dd>โดน ${RULES.carrier.hits} ครั้งก็ล้ม ไม่ว่าแรงแค่ไหน</dd>
+<dt>วิ่ง</dt><dd>${RULES.carrier.speed} px/วิ แล้วค่อยๆ ช้าลง · มองเห็นในระยะ ${RULES.carrier.sight} px · หนีกลับรังหลัง ${RULES.carrier.stay} วินาที</dd>
+<dt>ดรอป</dt><dd>Signature ทั้งชิ้นที่แบกอยู่ ${coins("Bonus")}</dd>
+<dt>ระวัง</dt><dd>จับได้แล้วทหารที่คุ้มกันจะซุ่มโจมตี (battle กับ Soldier) · Radar ชี้ตำแหน่งมดแบกได้</dd></dl>`)}
+${card(`ant-${t}-soldier`, "ทหาร · Soldier", "ในสนามคือมดตัวใหญ่ที่เดินช้าแต่กัดแรง และเป็นศัตรูใน battle เมื่อจับมดแบกได้", `<table>
+<tr><th></th><th>HP</th><th>ดาเมจ</th><th>ความเร็ว</th><th>ตีทุก</th></tr>
+<tr><td>${esc(KIND.brute)} (สนาม)</td><td>${num(r.brute.hp * m.hp)}</td><td>${num(r.brute.damage * m.bite)}</td><td>${num(r.brute.speed * m.speed)}</td><td>${r.brute.every} วิ</td></tr>
+</table><dl><dt>battle</dt><dd>HP 100 · พลัง 15 (ระดับ 1) · เดาท่าผู้เล่นได้ปานกลาง</dd>
+<dt>ดรอป</dt><dd>ในสนาม: ชุดซ่อม ${RULES.kit.chance * 100}% · ชนะ battle: ${coins("Soldier")} · เศษ Weapon 1–3 และ Weapon ทั้งชิ้น 5% (ระดับ 3 ขึ้นไป)</dd></dl>`)}
+${card(`ant-${t}-queen`, "ราชินี · Queen", "บอสท้ายด่าน มาหลัง wave 3 เมื่อเก็บของบนพื้นหมดแล้ว", `<dl>
+<dt>battle</dt><dd>HP 170 · พลัง 19 (ระดับ 1) · เดาท่าผู้เล่นแม่นที่สุด</dd>
+<dt>เรียนรู้</dt><dd>ระหว่างเล่น ราชินีจดว่ามดแบบไหน (${KINDS.map((k) => KIND[k]).join(", ")}) และกลยุทธ์ไหน (${TACTICS.map((k) => TACTIC[k]).join(", ")}) ทำให้คุณเจ็บที่สุด แล้วส่งฝูงต่อไปแบบนั้น · ใน battle มดจำท่าที่คุณชอบกด</dd>
+<dt>ดรอป</dt><dd>เฉพาะตอนชนะ: ${coins("Queen")} · Seed ×1 · เศษ Heart 1 (ระดับ 2 ขึ้นไป) · เศษ Legendary Core 5% (ระดับ 4 ขึ้นไป)</dd></dl>`, true)}
+</div>
+<h3>ตามระดับของด่าน</h3>
+<table><thead><tr><th>ระดับ</th><th>มดแรงขึ้น</th><th>Soldier HP / พลัง</th><th>Queen HP / พลัง</th><th>ของสำหรับร่าง</th><th>ชิ้นส่วนที่ดรอป</th></tr></thead><tbody>${levels}</tbody></table>
+</section>`;
+}
+
+const antScript = `<script>
+const ART = ${JSON.stringify(ART)}, POSES = ${JSON.stringify(POSES)};
+// idle, three steps, attack, idle, hurt, idle, fall: 160 ms a beat
+const SEQ = [0,0,0,1,2,1,2,1,2,3,3,3,0,0,4,4,0,0,5,5,5,5,5];
+const items = [...document.querySelectorAll(".antstage")].map((el) => {
+  const c = el.querySelector("canvas"); const im = new Image(); im.src = ART + c.dataset.sheet + ".webp";
+  return { el, c, g: c.getContext("2d"), im, label: el.querySelector(".pose"), last: -1 };
+});
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const s of items) io.observe(s.c);
+(function frame(now) {
+  const beat = Math.floor(now / 160) % SEQ.length, k = SEQ[beat];
+  for (const s of items) {
+    if (!seen.has(s.c) || !s.im.complete || !s.im.naturalWidth || s.last === beat) continue;
+    s.last = beat;
+    const { g, c, im } = s, W = c.width, H = c.height, size = H * 1.05, cell = im.naturalWidth / 6;
+    const lunge = k === 3 ? -14 : k === 4 ? 8 : 0;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(W / 2, H - 14, W * 0.28, 9, 0, 0, 6.29); g.fill();
+    g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + lunge, H - 10 - size * 0.97, size, size);
+    s.label.textContent = POSES[k];
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
+</script>`;
+
 // ---------- index.html ----------
 const tree = TRIBES.map((t) => `<tr><th>${TRIBE[t].name}<br><small>${TRIBE[t].place} · ธาตุ${ELEMENT[t]}</small></th><td>${formLink("sprout")}</td>${FAMILY[t].map((id) => `<td>${formLink(id)}</td>`).join("")}</tr>`).join("\n");
 
@@ -280,6 +390,7 @@ page("index.html", "หน้าแรก", `<h1>Metal EVO Wiki</h1>
 <p class="lead">เกมหุ่นยนต์วิวัฒนาการ: ล้มมด เก็บชิ้นส่วน แล้วแปลงร่างหุ่นของคุณ ข้อมูลทุกหน้าสร้างจากตัวเกมโดยตรง</p>
 <div class="cards">
 <a class="card" href="forms.html"><b>ร่างทั้ง 20</b><p>ทุกร่างโจมตีให้ดูพร้อม effect สกิล ค่าพลัง สูตรวิวัฒน์ และเกรด</p></a>
+<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป และราชินีที่เรียนรู้</p></a>
 <a class="card" href="effects.html"><b>Effect โจมตี</b><p>สกิล 6 สาย และท่าไม้ตาย 5 ร่าง ตกที่ไหน ยาวเท่าไร ร่างไหนใช้</p></a>
 <a class="card" href="../play/"><b>▶ เล่นเกม</b><p>เล่นใน browser ได้ทั้งคอมและมือถือ (แนวนอน)</p></a>
 </div>
@@ -290,9 +401,14 @@ ${tree}
 </tbody></table>`);
 
 page("forms.html", "ร่างทั้ง 20", `<h1>ร่างทั้ง 20</h1>
-<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่า)</p>
+<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่าและแสงทองตอนกระทบ)</p>
 <p>${ids.map(formLink).join("")}</p>
 ${ids.map(formCard).join("\n")}`, stageScript);
+
+page("ants.html", "มดทุกตัว", `<h1>มดทุกตัว</h1>
+<p class="lead">แต่ละด่านมีมดเผ่าของตัวเอง 4 แบบ ภาพแสดงท่าทั้ง 6 ท่าที่ใช้ในเกม ค่าในตารางเป็นระดับ 1 และ wave 1 · wave หลังแรงขึ้น และระดับที่สูงขึ้นคูณค่าตามตารางท้ายแต่ละเผ่า</p>
+<p>${TRIBES.map((t) => `<a class="chip" href="#${t}" style="padding:2px 10px">${TRIBE[t].name}</a>`).join("")}</p>
+${TRIBES.map(tribeSection).join("\n")}`, antScript);
 
 page("effects.html", "Effect โจมตี", `<h1>Effect โจมตี</h1>
 <p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
@@ -306,10 +422,10 @@ ${ultCards}
 ${fxRows}
 </tbody></table>
 <h2>เกรด (Set Cosplay)</h2>
-<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัวด้วย</p>
+<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัว และแสงทองกับวงคลื่นทองตรงจุดที่สกิลกระทบ (ดูได้ที่ปุ่ม God ในหน้า <a href="forms.html">ร่างทั้ง 20</a>)</p>
 <div class="grades">${[0, 1, 2, 3].map((g) => `<figure>${bot("ramclaw", g)}<figcaption>RAMCLAW ${GRADE_NAME[g]}</figcaption></figure>`).join("")}</div>
 <table><thead><tr><th>เกรด</th><th>ขนาด effect</th><th>ประกายเพิ่ม</th><th>แรงสั่น</th></tr></thead><tbody>
 ${gradeRows}
 </tbody></table>`, flipbook);
 
-console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates)`);
+console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates)`);

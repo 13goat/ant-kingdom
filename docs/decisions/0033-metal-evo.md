@@ -47,6 +47,8 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
     with the pack's per-form profile (scale, repeats, shake) and grade sizes; `art.py` copies them to
     `config/fx.json`. Pictures only: damage stays in the rules. Changed from the pack: each effect lasts at least
     0.56 s (the six-frame ones were 0.4 s, too quick to see) and ultimates are drawn 1.25×, not 2×, a skill.
+    The pack's grade modifiers (1.25× size, more sparks) were too small to see, so God adds a golden glow and two
+    rings where a skill lands (owner, 2026-12-27); drawn in code until there is art for it.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

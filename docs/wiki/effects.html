@@ -38,9 +38,16 @@ h3 img{width:44px;height:44px}
 .stage button.on{background:#1f6feb;border-color:#1f6feb}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
 @media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
 </style></head><body>
-<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="effects.html" class="on">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="effects.html" class="on">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
 <main>
 <h1>Effect โจมตี</h1>
 <p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
@@ -214,7 +221,7 @@ h3 img{width:44px;height:44px}
 <tr><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>T5</td><td>Leviathan Vortex</td><td>1.25×</td><td>3 (ห่าง 70 ms)</td><td>4 px</td></tr>
 </tbody></table>
 <h2>เกรด (Set Cosplay)</h2>
-<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัวด้วย</p>
+<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัว และแสงทองกับวงคลื่นทองตรงจุดที่สกิลกระทบ (ดูได้ที่ปุ่ม God ในหน้า <a href="forms.html">ร่างทั้ง 20</a>)</p>
 <div class="grades"><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span><figcaption>RAMCLAW Normal</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-high.webp)"></span><figcaption>RAMCLAW High</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-special.webp)"></span><figcaption>RAMCLAW Special</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-god.webp)"></span><figcaption>RAMCLAW God</figcaption></figure></div>
 <table><thead><tr><th>เกรด</th><th>ขนาด effect</th><th>ประกายเพิ่ม</th><th>แรงสั่น</th></tr></thead><tbody>
 <tr><td>Normal</td><td>1×</td><td>+0</td><td>1×</td></tr>

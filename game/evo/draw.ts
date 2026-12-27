@@ -30,6 +30,9 @@ const ready = (n: string): HTMLImageElement | null => {
 
 /** One playing combat effect. `follow`: stays on the hero while it moves (dashes). */
 interface Fx { name: string; at: number; ms: number; x: number; y: number; size: number; flip: boolean; follow: boolean }
+/** God grade (owner, 2026-12-27): a golden burst where a skill lands, so the top grade looks different, not just bigger. */
+interface Glow { at: number; x: number; y: number; size: number; follow: boolean }
+const GLOW_MS = 520;
 
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; full: number; size: number; color: string }
 interface Note { x: number; y: number; at: number; text: string; color: string; size: number }
@@ -52,6 +55,7 @@ export class Stage {
   /** The grade the player's form wears: its picture, God's aura and the size of its effects. */
   look = 0;
   private fxs: Fx[] = [];
+  private glows: Glow[] = [];
   private cast = false;
   private landed = false;
 
@@ -65,6 +69,7 @@ export class Stage {
     this.notes = [];
     this.flashes = [];
     this.fxs = [];
+    this.glows = [];
     this.shake = 0;
   }
 
@@ -108,6 +113,11 @@ export class Stage {
         size: size * p.scale * r.fxScale * big, flip: e.directional && right, follow: follow && !i,
       });
     }
+    if (this.look === 3) {
+      const s = size * p.scale * r.fxScale * big;
+      this.glows.push({ at: impact, x, y: e.anchor[1] > 0.7 ? y - s * 0.3 : y, size: s, follow });
+      if (this.glows.length > 8) this.glows.shift();
+    }
     const when = Math.max(0, impact - this.last);
     setTimeout(() => {
       this.shake = Math.max(this.shake, (4 + 2.4 * p.shakePx) * r.shakeMultiplier);
@@ -133,6 +143,35 @@ export class Stage {
       g.restore();
       return true;
     });
+    this.goldBurst(now, hero);
+  }
+  /** God grade: a golden glow and two rings where each skill lands. */
+  private goldBurst(now: number, hero?: { x: number; y: number }): void {
+    const { g } = this;
+    this.glows = this.glows.filter((w) => now - w.at < GLOW_MS);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    for (const w of this.glows) {
+      const t = (now - w.at) / GLOW_MS;
+      if (t < 0) continue;
+      const [x, y] = w.follow && hero ? [hero.x, hero.y] : [w.x, w.y];
+      const fade = (1 - t) * (1 - t);
+      const r = w.size * (0.35 + 0.3 * t);
+      const glow = g.createRadialGradient(x, y, 0, x, y, r);
+      glow.addColorStop(0, `rgba(255,246,200,${0.9 * fade})`);
+      glow.addColorStop(0.4, `rgba(255,205,70,${0.55 * fade})`);
+      glow.addColorStop(1, "rgba(255,170,30,0)");
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      for (const [delay, k, color] of [[0, 0.75, "255,217,74"], [0.18, 0.55, "255,250,225"]] as const) {
+        const u = (t - delay) / (1 - delay);
+        if (u <= 0) continue;
+        g.strokeStyle = `rgba(${color},${(1 - u) * 0.95})`;
+        g.lineWidth = Math.max(1, w.size * 0.05 * (1 - u));
+        g.beginPath(); g.arc(x, y, w.size * (0.15 + k * u), 0, Math.PI * 2); g.stroke();
+      }
+    }
+    g.restore();
   }
   note(x: number, y: number, text: string, color: string, size: number): void {
     if (this.notes.length > 60) this.notes.shift();

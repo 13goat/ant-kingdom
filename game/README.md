@@ -56,7 +56,7 @@ npm run evo-bots     # สมดุลของ Metal EVO
 npm run evo-play     # เล่นใน Edge จริงด้วย Playwright แล้วเขียนรายงานพร้อมภาพ (ราว 6 นาที)
 npm run evo-play -- video   # เหมือนกัน และอัดวิดีโอแผนที่ละไฟล์ (ครั้งแรก: npx playwright-core install ffmpeg · ต้องมี uv)
 npm run evo-site     # สร้าง docs/play/ ใหม่ สำหรับ GitHub Pages (รันทุกครั้งที่แก้เกม แล้ว commit)
-npm run evo-wiki     # สร้าง docs/wiki/ (หน้าแรก, ร่างทั้ง 20, Effect โจมตี) จากข้อมูลของเกม · รันหลัง evo-site
+npm run evo-wiki     # สร้าง docs/wiki/ (หน้าแรก, ร่างทั้ง 20, มดทุกตัว, Effect โจมตี) จากข้อมูลของเกม · รันหลัง evo-site
 npm run fort-bots    # เทียบวิธีเรียกมดบน 40 รอบ
 npm run bots         # bot ของเกมรุ่นก่อน
 ```
