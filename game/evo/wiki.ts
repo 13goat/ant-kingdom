@@ -102,7 +102,7 @@ h3 img{width:44px;height:44px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
 .godrow{display:flex;gap:18px;flex-wrap:wrap}.godform{margin:14px 0;padding:10px 14px;border:1px solid #ffd94a55;border-radius:10px;background:#ffd94a0c}.godform h4{margin:0 0 8px;color:#ffd94a}.godform .godrow{gap:10px}.godform .godrow figure{width:118px}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fxbox{width:max-content;margin:auto;background:#0b1018;border-radius:10px}
-.mutants td{text-align:center;vertical-align:top}.mstrike{border-radius:10px;display:block;margin:auto}.mutants .mstrike{margin-bottom:4px}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
+.mutants td{text-align:center;vertical-align:top}.mutsrc{color:#ff4d6d;white-space:nowrap}.mstrike{border-radius:10px;display:block;margin:auto}.mutants .mstrike{margin-bottom:4px}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
@@ -438,9 +438,19 @@ ${k === "mad" ? `<dt>ออกเมื่อ</dt><dd>ใช้ร่าง tier
 <table class="mlv"><thead><tr><th>ระดับ</th><th>HP</th><th>พลัง${k === "berserk" ? " (เต็ม → ใกล้ตาย)" : ""}</th></tr></thead><tbody>${rows}</tbody></table></div>
 </article>`;
 };
+/** One row a map: the whole part a beaten mutant of each level leaves (the coins are the same everywhere). */
+const mutantPart = (t: Tribe, lv: number): Item => Object.keys(mutantLoot(t, lv).bag).find((x) => x !== "gearCoin") as Item;
+const mutantLootRows = (): string => TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${Array.from({ length: 5 }, (_, i) => `<td>${item(mutantPart(t, i + 1), "")}</td>`).join("")}</tr>`).join("");
+/** Which maps and levels a mutant leaves this part on. */
+const MUT_LOOT = new Map<Item, string[]>();
+for (const t of TRIBES) for (let lv = 1; lv <= 5; lv++) {
+  const p = mutantPart(t, lv);
+  MUT_LOOT.set(p, [...(MUT_LOOT.get(p) ?? []), `${TRIBE[t].name} ระดับ ${lv}`]);
+}
+
 function mutantPage(): string {
   const grid = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}<br><small>${TRIBE[t].place}</small></th>${MUTANTS.map((k) => `<td>${antStage(`mutant-${t}-${k}`)}<small>${esc(attackName(t, k))}</small></td>`).join("")}</tr>`).join("");
-  const loot = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${Array.from({ length: 5 }, (_, i) => `<td>${Object.keys(mutantLoot(t, i + 1).bag).filter((x) => x !== "gearCoin").map((x) => item(x as Item, "")).join("")}</td>`).join("")}</tr>`).join("");
+  const loot = mutantLootRows();
   const shot = (f: string, cap: string): string => `<figure><img src="../Project/results/evo-playtest/shots/${f}.jpg" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
   return `<h1>⚠ มดกลายพันธุ์ <small>Danger Event</small></h1>
 <p class="lead">มดกลายพันธุ์ 4 แบบ × 5 เผ่า โผล่มากลางด่านแล้ววิ่งไล่หุ่น หนีพ้นก็หายไป โดนจับก็ต้องสู้ 1 ต่อ 1 ในฉากที่มืดกว่าราชินี</p>
@@ -522,7 +532,7 @@ function partRows(tier: number): string {
   for (const id of ids.filter((x) => FORMS[x].tier === tier)) {
     const r = FORMS[id].recipes.find((x) => !x.cross)!;
     for (const p of r.parts) {
-      rows.push(`<tr><td>${item(p.item, "")}</td><td>${CAT_TH[p.category]}</td><td>${p.fragments}</td><td>${users(p.item).map(formLink).join("")}</td><td>${SOURCE[p.category]}</td><td>${mapsFor(p.item)}</td></tr>`);
+      rows.push(`<tr><td>${item(p.item, "")}</td><td>${CAT_TH[p.category]}</td><td>${p.fragments}</td><td>${users(p.item).map(formLink).join("")}</td><td>${SOURCE[p.category]}${MUT_LOOT.has(p.item) ? ` · <a class="mutsrc" href="#mutant">⚠ มดกลายพันธุ์: ทั้งชิ้น</a>` : ""}</td><td>${mapsFor(p.item)}</td></tr>`);
     }
   }
   return rows.join("\n");
@@ -545,6 +555,7 @@ function gameSource(u: PlanItemW): string {
   const start = UITEMS.tutorial[u.id];
   if (start) out.push(`เริ่มเกม ×${start}`);
   if (u.cost) out.push("สร้างที่ Workshop");
+  if (itemId(u.id) === "gearCoin") out.push(`มดกลายพันธุ์ ×${DANGER.coins}`);
   for (const d of UDROP) {
     const n = d.base[u.id];
     if (n) out.push(`${ENEMY_TH[d.enemy]} ×${n}`);
@@ -603,13 +614,16 @@ page("mutants.html", "มดกลายพันธุ์", mutantPage(), antSc
 
 page("items.html", "ไอเทม", `<h1>ไอเทม</h1>
 <p class="lead">ของมี 3 กลุ่ม: Seed และชิ้นส่วนสำหรับวิวัฒน์ร่าง, Utility ที่ใช้ระหว่างเล่น และวัตถุดิบสำหรับสร้าง Utility · ชิ้นส่วนส่วนใหญ่ดรอปเป็นเศษ เศษครบแล้วประกอบเป็นชิ้นเต็มให้อัตโนมัติ</p>
-<p>${["seeds", "t2", "t3", "t4", "t5", "utility", "materials"].map((a, i) => `<a class="chip" style="padding:2px 10px" href="#${a}">${["Seed", "ชิ้นส่วน T2", "ชิ้นส่วน T3", "ชิ้นส่วน T4", "ชิ้นส่วน T5", "Utility", "วัตถุดิบ"][i]}</a>`).join("")}</p>
+<p>${["seeds", "t2", "t3", "t4", "t5", "mutant", "utility", "materials"].map((a, i) => `<a class="chip" style="padding:2px 10px${a === "mutant" ? ";color:#ff4d6d" : ""}" href="#${a}">${["Seed", "ชิ้นส่วน T2", "ชิ้นส่วน T3", "ชิ้นส่วน T4", "ชิ้นส่วน T5", "⚠ ของจากมดกลายพันธุ์", "Utility", "วัตถุดิบ"][i]}</a>`).join("")}</p>
 <p class="note">สูตรวิวัฒน์ = Seed + ชิ้นส่วนเต็มของร่างนั้นอย่างละ 1 · ผสมสำเร็จ 100% เมื่อของครบ · ชิ้นส่วนของร่างที่มีแล้วใช้ Tune-up ร่างนั้น (เลเวล n ใช้ n ชิ้น + Gear Coin ${TUNE.coins}n) หรือผสมซ้ำเพื่อเลื่อนเกรด</p>
 <h2 id="seeds">Seed</h2>
 <p>ทุกสูตรใช้ Seed ของสายร่างปลายทาง: ${seedCount} · ทางข้ามสายตอนขึ้น T4 ใช้ Seed ของร่างปลายทางมากขึ้น (จำนวนปกติ + 4) · ได้จากมดงาน ${RULES.drop.seed * 100}% และราชินี 1 เมล็ดทุกครั้งที่ชนะ</p>
 <table class="items"><thead><tr><th>Seed</th><th>ใช้วิวัฒน์เป็น</th><th>ด่านที่ดรอปได้ตั้งแต่</th></tr></thead><tbody>${seedRows}</tbody></table>
 ${[2, 3, 4, 5].map((t) => `<h2 id="t${t}">ชิ้นส่วน Tier ${t}</h2>
 <table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody>${partRows(t)}</tbody></table>`).join("\n")}
+<h2 id="mutant">⚠ ของจากมดกลายพันธุ์</h2>
+<p>ชนะมดกลายพันธุ์ใน <a href="mutants.html">Danger Event</a> (ใช้ร่าง tier ${DANGER.minTier} ขึ้นไป โอกาส ${DANGER.chance * 100}% ต่อรอบ) ได้ชิ้นส่วนหายาก <b>1 ชิ้นเต็ม</b> ไม่ต้องสะสมเศษ และ Gear Coin ${DANGER.coins} ทุกครั้ง · ชิ้นที่ได้คือ Heart ของด่านและระดับนั้น ถ้าระดับนั้นไม่มี Heart ได้ Weapon ไม่มีก็ได้ Signature · ไม่ให้ Legendary Core · ในตารางชิ้นส่วนด้านบน ชิ้นที่ได้จากทางนี้มีป้าย <span class="mutsrc">⚠ มดกลายพันธุ์</span></p>
+<table class="mutants"><thead><tr><th>ด่าน</th>${Array.from({ length: 5 }, (_, i) => `<th>ระดับ ${i + 1}</th>`).join("")}</tr></thead><tbody>${mutantLootRows()}</tbody></table>
 <h2 id="utility">Utility</h2>
 <p>จัดใส่กระเป๋าภารกิจที่ Lab ก่อนออกเล่น: ไม่เกิน ${UITEMS.pouch.slots} ชนิด รวม ${UITEMS.pouch.maxTotal} ชิ้น · ของในกระเป๋าเก็บไว้ข้ามรอบ · เริ่มเกมได้ ${Object.entries(UITEMS.tutorial).map(([k, n]) => `${itemName(itemId(k))} ×${n}`).join(" และ ")} · กดใช้ด้วยปุ่ม 4 5 6 หรือแตะไอคอน · ใน battle การใช้ไอเทมนับเป็น 1 เทิร์น</p>
 <div class="utils">${actives.map(utilCard).join("")}</div>
