@@ -101,7 +101,7 @@ h3 img{width:44px;height:44px}
 .ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
-.godrow{display:flex;gap:18px;flex-wrap:wrap}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fx{margin:auto;background-color:#0b1018;border-radius:10px}
+.godrow{display:flex;gap:18px;flex-wrap:wrap}.godform{margin:14px 0;padding:10px 14px;border:1px solid #ffd94a55;border-radius:10px;background:#ffd94a0c}.godform h4{margin:0 0 8px;color:#ffd94a}.godform .godrow{gap:10px}.godform .godrow figure{width:118px}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fxbox{width:max-content;margin:auto;background:#0b1018;border-radius:10px}
 .mutants td{text-align:center;vertical-align:top}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
@@ -120,8 +120,8 @@ ${body}
 }
 
 // ---------- effects.html ----------
-const sprite = (file: string, e: { frames: number; columns: number }, ms: number, size: number): string =>
-  `<div class="fx" style="width:${size}px;height:${size}px;background-image:url(${ART}${file}.webp);background-size:${e.columns * 100}% ${Math.ceil(e.frames / e.columns) * 100}%" data-frames="${e.frames}" data-cols="${e.columns}" data-ms="${Math.round(ms)}"></div>`;
+const sprite = (file: string, e: { frames: number; columns: number; loop?: boolean }, ms: number, size: number): string =>
+  `<div class="fx" style="width:${size}px;height:${size}px;background-image:url(${ART}${file}.webp);background-size:${e.columns * 100}% ${Math.ceil(e.frames / e.columns) * 100}%" data-frames="${e.frames}" data-cols="${e.columns}" data-ms="${Math.round(ms)}"${e.loop ? " data-loop" : ""}></div>`;
 
 function effectCard(key: string, title: string, icon: string, what: string, users: FormId[]): string {
   const e = EFFECTS[key]!;
@@ -158,7 +158,7 @@ const godCards = Object.entries(GOD).map(([id, gfx]) => {
   const cell = (key: string, what: string): string => {
     const e = EFFECTS[key]!;
     const ms = key === gfx.ultimate ? frameMs(e, { ...profile(id as FormId), speed: 1 }) : 1000 / e.fps;
-    return `<figure>${sprite(`fx-${key}`, e, ms, 200)}<figcaption><b>${esc(e.name ?? key)}</b><br><small>${what} · ${godWhere[e.attach] ?? e.attach} · ${e.frames} เฟรม${e.loop ? "" : ` · ยาว ${((ms * e.frames) / 1000).toFixed(2)} วินาที`}</small></figcaption></figure>`;
+    return `<figure><div class="fxbox">${sprite(`fx-${key}`, e, ms, 200)}</div><figcaption><b>${esc(e.name ?? key)}</b><br><small>${what} · ${godWhere[e.attach] ?? e.attach} · ${e.frames} เฟรม${e.loop ? "" : ` · ยาว ${((ms * e.frames) / 1000).toFixed(2)} วินาที`}</small></figcaption></figure>`;
   };
   return `<article class="godfx" id="god-${id}"><h3>${formLink(id as FormId)} <small>God</small></h3><div class="godrow">${cell(gfx.attack, "โจมตีปกติ")}${cell(gfx.ultimate, "ท่าไม้ตาย (แทนของเดิม)")}${cell(gfx.aura, "ออร่า")}</div></article>`;
 }).join("\n");
@@ -172,7 +172,7 @@ for (const el of document.querySelectorAll(".fx")) {
     const c = i % cols, r = Math.floor(i / cols);
     el.style.backgroundPosition = (cols > 1 ? c / (cols - 1) * 100 : 0) + "% " + (rows > 1 ? r / (rows - 1) * 100 : 0) + "%";
     el.style.opacity = i < n ? "1" : "0";
-    i = (i + 1) % (n + 4); // a short rest after each play
+    i = (i + 1) % (n + ("loop" in el.dataset ? 0 : 4)); // a short rest after each play, unless it loops (auras)
   };
   step(); setInterval(step, +el.dataset.ms);
 }
@@ -191,10 +191,24 @@ const STAGE = Object.fromEntries(ids.map((id) => {
     god: GOD[id] ? (() => {
       const u = EFFECTS[GOD[id]!.ultimate]!, a = EFFECTS[GOD[id]!.aura]!;
       return { fx: `fx-${GOD[id]!.ultimate}`, frames: u.frames, cols: u.columns, impact: u.impactFrame, ms: Math.round(frameMs(u, { ...p, speed: 1 })), anchor: u.anchor, attach: u.attach, scale: u.scale, dir: u.directional,
-        aura: `fx-${GOD[id]!.aura}`, auraFrames: a.frames, auraMs: Math.round(1000 / a.fps), auraScale: a.scale };
+        aura: `fx-${GOD[id]!.aura}`, auraFrames: a.frames, auraMs: Math.round(1000 / a.fps), auraScale: a.scale,
+        atk: (() => { const k = EFFECTS[GOD[id]!.attack]!; return { fx: `fx-${GOD[id]!.attack}`, frames: k.frames, impact: k.impactFrame, ms: Math.round(1000 / k.fps), anchor: k.anchor, attach: k.attach, scale: k.scale, dir: k.directional }; })() };
     })() : null,
   }];
 }));
+
+/** Tier 5 forms: the God pack's three effects, playing, with names and where they go. */
+function godBlock(id: FormId): string {
+  const gfx = GOD[id]!;
+  const fig = (key: string, what: string): string => {
+    const e = EFFECTS[key]!;
+    const ms = key === gfx.ultimate ? frameMs(e, { ...profile(id), speed: 1 }) : 1000 / e.fps;
+    return `<figure><div class="fxbox">${sprite(`fx-${key}`, e, ms, 110)}</div><figcaption><b>${esc(e.name ?? key)}</b><br><small>${what}</small></figcaption></figure>`;
+  };
+  return `<div class="godform"><h4>✦ God Combat FX <small>เมื่อใส่ชุด God · กดปุ่ม God ที่ฉากด้านซ้ายเพื่อดูในฉาก</small></h4>
+<div class="godrow">${fig(gfx.attack, "ทุกการโจมตีปกติ")}${fig(gfx.ultimate, "ท่าไม้ตาย (แทนของเดิม)")}${fig(gfx.aura, "วงออร่าที่พื้น")}</div>
+<p class="lead">ภาพอย่างเดียว ดาเมจเท่าเดิม · <a href="effects.html#god-${id}">รายละเอียดใน Effect โจมตี</a></p></div>`;
+}
 
 function formCard(id: FormId): string {
   const f = FORMS[id];
@@ -226,6 +240,7 @@ function formCard(id: FormId): string {
     ${maps.length ? `<dt>ฟาร์มของ</dt><dd>ด่าน ${maps.map((t) => TRIBE[t].name).join(" หรือ ")} ระดับ ${f.tier - 1} ให้ชิ้นส่วนของร่างนี้</dd>` : ""}
     <dt>วิวัฒน์ต่อเป็น</dt><dd>${next.length ? next.map(formLink).join("") : "ร่างสุดท้ายของสาย"}</dd>
   </dl>
+  ${GOD[id] ? godBlock(id) : ""}
   ${recipes ? `<table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody>${recipes}</tbody></table>` : "<p class=\"lead\">ร่างเริ่มต้นของทุกคน</p>"}
 </div>
 </article>`;
@@ -253,7 +268,7 @@ class Stage {
     const p = el.querySelector("[data-pause]");
     p.onclick = () => { this.paused = !this.paused; p.textContent = this.paused ? "▶ เล่น" : "⏸ หยุด"; if (!this.paused) this.t0 = performance.now(); };
     img(this.d.fx); img(this.d.ant); img("fx-aura");
-    if (this.d.god) { img(this.d.god.fx); img(this.d.god.aura); }
+    if (this.d.god) { img(this.d.god.fx); img(this.d.god.aura); img(this.d.god.atk.fx); }
     for (let i = 0; i <= this.d.top; i++) img(this.sheet(i));
   }
   sheet(g = this.grade) { return "bot-" + this.id() + (g ? "-" + GRADES[g] : ""); }
@@ -264,13 +279,16 @@ class Stage {
     const G = this.grade === 3 && this.d.god;
     const d = G ? { ...this.d, ...G, repeat: 1, color: "#ffd94a" } : this.d, g = this.g, r = G ? { fxScale: 1, extraParticles: 4, shakeMultiplier: 1 } : RARITY[this.grade];
     const W = 640, feet = 288, size = (168 + d.tier * 8) * 0.9, hx = 165, ax = 470;
-    const start = 900, fxLen = d.frames * d.ms + (d.repeat - 1) * d.stagger, hit = start + d.impact * d.ms;
+    // God (tier 5): a basic attack with the God pack's effect first, then the ultimate
+    const A = G ? G.atk : null, aStart = 700, aLen = A ? A.frames * A.ms : 0, aHit = aStart + (A ? A.impact * A.ms : 0);
+    const start = G ? aStart + aLen + 650 : 900, fxLen = d.frames * d.ms + (d.repeat - 1) * d.stagger, hit = start + d.impact * d.ms;
     const loop = start + fxLen + 900;
     if (!this.t0) this.t0 = now;
     const t = (now - this.t0) % loop;
     // the robot: idle, two steps, then the attack pose while the effect plays
-    const frame = t < 300 ? 0 : t < start ? (Math.floor(t / 150) % 2 ? 2 : 1) : t < start + fxLen + 150 ? 3 : 0;
-    const lunge = frame === 3 ? Math.min(1, (t - start) / 80) * 18 : 0;
+    const attacking = A && t >= aStart && t < aStart + aLen + 100;
+    const frame = t < 300 ? 0 : attacking ? 3 : t < start ? (Math.floor(t / 150) % 2 ? 2 : 1) : t < start + fxLen + 150 ? 3 : 0;
+    const lunge = frame === 3 ? Math.max(0, Math.min(1, (t - (attacking ? aStart : start)) / 80)) * 18 : 0;
     // a hit shakes the stage and makes the ant flinch
     const since = t - hit, shook = since >= 0 && since < 220;
     const amp = shook ? (4 + 2.4 * d.shake) * r.shakeMultiplier * 0.5 * (1 - since / 220) : 0;
@@ -285,8 +303,19 @@ class Stage {
     if (G) { const im = img(G.aura); if (im.complete && im.naturalWidth) { const c = im.naturalWidth / 6, k = Math.floor(now / G.auraMs) % G.auraFrames, s = size * G.auraScale; g.drawImage(im, k * c, 0, c, c, hx - s / 2, feet - 4 - s / 2, s, s); } }
     else if (this.grade === 3) { const im = img("fx-aura"); if (im.complete) { const s = size * (1.08 + 0.03 * Math.sin(now / 380)); g.globalAlpha = 0.85; g.drawImage(im, hx - s / 2, feet + 8 - s * 0.9, s, s); g.globalAlpha = 1; } }
     cell(g, this.sheet(), frame, hx + lunge, feet, size, true);
-    const flinch = since >= 0 && since < 320;
+    const aSince = A ? t - aHit : -1;
+    const flinch = (since >= 0 && since < 320) || (aSince >= 0 && aSince < 260);
     cell(g, d.ant, flinch ? 4 : Math.floor(now / 400) % 2 ? 0 : 0, ax + (flinch ? 10 : 0), feet, 150, false);
+    // God basic attack: in front of the robot (or on the ant's ground), as the game draws it
+    if (A) {
+      const im = img(A.fx), k = Math.floor((t - aStart) / A.ms);
+      if (im.complete && im.naturalWidth && k >= 0 && k < A.frames) {
+        const s = 280 * 0.9 * A.scale * 0.9, c = im.naturalWidth / A.frames;
+        const [x, y] = A.attach === "ground-target" ? [ax, feet] : [hx + 150, feet - size * 0.4];
+        g.save(); g.translate(x, y); if (A.dir) g.scale(-1, 1);
+        g.drawImage(im, k * c, 0, c, c, -s * A.anchor[0], -s * A.anchor[1], s, s); g.restore();
+      }
+    }
     // the effect, in the same place the game draws it: on the robot, or on the ant
     const fx = img(d.fx);
     if (fx.complete && fx.naturalWidth) for (let i = 0; i < d.repeat; i++) {
@@ -560,9 +589,9 @@ ${tree}
 </tbody></table>`);
 
 page("forms.html", "ร่างทั้ง 20", `<h1>ร่างทั้ง 20</h1>
-<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่าและแสงทองตอนกระทบ)</p>
+<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่าและแสงทองตอนกระทบ · ร่าง tier 5 เกรด God ตีปกติด้วย God Combat FX ก่อน แล้วตามด้วยท่าไม้ตายชุด God)</p>
 <p>${ids.map(formLink).join("")}</p>
-${ids.map(formCard).join("\n")}`, stageScript);
+${ids.map(formCard).join("\n")}`, stageScript + flipbook);
 
 page("ants.html", "มดทุกตัว", `<h1>มดทุกตัว</h1>
 <p class="lead">แต่ละด่านมีมดเผ่าของตัวเอง 4 แบบ ภาพแสดงท่าทั้ง 6 ท่าที่ใช้ในเกม ค่าในตารางเป็นระดับ 1 และ wave 1 · wave หลังแรงขึ้น และระดับที่สูงขึ้นคูณค่าตามตารางท้ายแต่ละเผ่า</p>
