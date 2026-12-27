@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import utilityPlan from "./config/utility.json";
 import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE, TUNE_CAP, dropLevel, edge, whereFrom, itemId, itemName, levelPower, stats, table, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
 import { KINDS, RULES, TACTICS } from "./field.ts";
-import { DANGER, MUTANT_CLASS, MUTANT_PIVOT, MUTANTS, attackName, mutantBattle, mutantLoot } from "./mutant.ts";
+import { DANGER, MUTANT_CLASS, MUTANT_FRAME_MS, MUTANT_PIVOT, MUTANTS, attackName, mutantBattle, mutantLoot } from "./mutant.ts";
 import { EFFECTS, GOD, RARITY, frameMs, profile } from "./fx.ts";
 import { ELEMENT, KIND, LINE, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -102,7 +102,7 @@ h3 img{width:44px;height:44px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
 .godrow{display:flex;gap:18px;flex-wrap:wrap}.godform{margin:14px 0;padding:10px 14px;border:1px solid #ffd94a55;border-radius:10px;background:#ffd94a0c}.godform h4{margin:0 0 8px;color:#ffd94a}.godform .godrow{gap:10px}.godform .godrow figure{width:118px}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fxbox{width:max-content;margin:auto;background:#0b1018;border-radius:10px}
-.mutants td{text-align:center;vertical-align:top}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
+.mutants td{text-align:center;vertical-align:top}.mstrike{border-radius:10px;display:block;margin:auto}.mutants .mstrike{margin-bottom:4px}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
@@ -617,8 +617,60 @@ ${[2, 3, 4, 5].map((t) => `<h2 id="t${t}">ชิ้นส่วน Tier ${t}</h2
 <p>Gear Coin ใช้สร้าง Utility และจ่ายค่า Tune-up · Scrap ใช้สร้าง Utility · ดูจำนวนที่มดแต่ละแบบให้ได้ใน <a href="ants.html">มดทุกตัว</a></p>
 <div class="utils">${others.map(utilCard).join("")}</div>`);
 
+// ---------- effects.html: mutant strikes ----------
+/** A mutant's strike at the game's frame timings, in the dark battle tone. */
+const strike = (sheet: string, w: number, h: number): string => `<canvas class="mstrike" width="${w}" height="${h}" data-sheet="${sheet}"></canvas>`;
+const STRIKE_TH = ["ยืน", "ยืน", "ง้าง", "ปะทะ", "ตามแรง", "กลับท่า"];
+const mutantFx = MUTANTS.map((k) => {
+  const c = MUTANT_CLASS[k];
+  return `<article class="effect" id="m-${k}" style="--c:${c.color}">
+  <div class="show">${strike(`mutant-ember-${k}`, 260, 220)}</div>
+  <div class="text">
+    <h3 style="color:${c.color}">${c.label} <small>${esc(c.role)}</small></h3>
+    <p>${esc(MUT_ROLE[k]!)}</p>
+    <dl>
+      <dt>ท่าโจมตี</dt><dd>${TRIBES.map((t) => `<span class="chip" style="color:${TRIBE[t].color}">${esc(attackName(t, k))}</span>`).join(" ")}</dd>
+      <dt>ใน battle</dt><dd>เล่นท่าฟาดทุกครั้งที่มันเลือก ATTACK หรือ SKILL (ท่า SKILL มีสายฟ้าสีเผ่าพุ่งเข้าหาด้วย) · ตอน GUARD มันยืนหายใจ · ตัวใหญ่ ${c.renderScale}× ของภาพ</dd>
+      <dt>ในสนาม</dt><dd>วิ่งไล่ในท่ายืน มีวงแดงกะพริบใต้ตัวและวงนับเวลาเหนือหัว · ไม่มีท่าโจมตีในสนาม จับได้แล้วเข้า battle</dd>
+    </dl>
+  </div>
+</article>`;
+}).join("\n");
+const mutantGrid = `<table class="mutants"><thead><tr><th></th>${MUTANTS.map((k) => `<th style="color:${MUTANT_CLASS[k].color}">${MUTANT_CLASS[k].label}</th>`).join("")}</tr></thead><tbody>${TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${MUTANTS.map((k) => `<td>${strike(`mutant-${t}-${k}`, 170, 140)}<small>${esc(attackName(t, k))}</small></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+const strikeScript = `<script>
+{
+const ART = ${JSON.stringify(ART)}, MS = ${JSON.stringify(MUTANT_FRAME_MS)}, PIVOT = ${MUTANT_PIVOT[1]}, TH = ${JSON.stringify(STRIKE_TH)};
+// idle twice, then the strike frames at the game's timings, then a rest
+const SEQ = [0, 1, 0, 1, 2, 3, 4, 5, 0, 1];
+const total = SEQ.reduce((a, k) => a + MS[k], 0);
+const els = [...document.querySelectorAll(".mstrike")].map((c, i) => ({ c, g: c.getContext("2d"), im: Object.assign(new Image(), { src: ART + c.dataset.sheet + ".webp" }), off: i * 137 }));
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const s of els) io.observe(s.c);
+(function frame(now) {
+  for (const s of els) {
+    if (!seen.has(s.c) || !s.im.complete || !s.im.naturalWidth) continue;
+    let t = (now + s.off) % total, i = 0;
+    while (t >= MS[SEQ[i]]) { t -= MS[SEQ[i]]; i++; }
+    const k = SEQ[i], { g, c, im } = s, W = c.width, H = c.height, size = H * 1.15, cell = im.naturalWidth / 6;
+    // the dark battle tone: a dim stage, red at the edges
+    g.fillStyle = "#0a0410"; g.fillRect(0, 0, W, H);
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
+    v.addColorStop(0, "#d0201000"); v.addColorStop(1, "rgba(150,10,40,0.55)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#00000088"; g.beginPath(); g.ellipse(W / 2, H - 12, W * 0.3, 8, 0, 0, 6.29); g.fill();
+    const shake = k === 3 ? (Math.random() - 0.5) * 6 : 0;
+    g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + shake, H - 8 - size * PIVOT, size, size);
+    if (k === 3) { g.strokeStyle = "rgba(255,240,220," + (1 - t / MS[3]) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(W * 0.22, H * 0.62, 10 + 30 * t / MS[3], 0, 6.29); g.stroke(); }
+    g.fillStyle = "#ffffffaa"; g.font = "12px sans-serif"; g.fillText(TH[k], 8, 16);
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
+}
+</script>`;
+
 page("effects.html", "Effect โจมตี", `<h1>Effect โจมตี</h1>
 <p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
+<p><a class="chip" href="#god" style="padding:2px 10px">God Combat FX</a><a class="chip" href="#mutant" style="padding:2px 10px;color:#ff4d6d">⚠ มดกลายพันธุ์</a></p>
 <p class="note">Effect เป็นภาพอย่างเดียว ดาเมจ ระยะ และจังหวะโดนมาจากกติกาของเกม ใน battle เฟรมกระทบตรงกับจังหวะที่ดาเมจเข้า</p>
 <h2>สกิล 6 สาย</h2>
 ${lineCards}
@@ -627,6 +679,11 @@ ${ultCards}
 <h2 id="god">God Combat FX · ร่าง tier 5 เกรด God</h2>
 <p>ร่าง tier 5 ทั้ง 5 ร่างเมื่อสวมชุด God ได้ effect ชุดใหม่: ทุกการโจมตีปกติ (ในสนามและท่า ATTACK ใน battle) มี effect ของตัวเอง ท่าไม้ตายเปลี่ยนเป็นภาพใหม่ และมีวงออร่าที่พื้นรอบเท้าแทนออร่าทองแบบเดิม · ร่าง tier 4 เกรด God ยังใช้ออร่าและแสงทองแบบเดิม</p>
 ${godCards}
+<h2 id="mutant">⚠ มดกลายพันธุ์ · ท่าโจมตี</h2>
+<p>มดกลายพันธุ์ไม่มี effect แยก ท่าโจมตีคือภาพ 4 จังหวะของตัวมันเองจากชุดภาพ: ง้าง ${MUTANT_FRAME_MS[2]} ms → ปะทะ ${MUTANT_FRAME_MS[3]} ms → ตามแรง ${MUTANT_FRAME_MS[4]} ms → กลับท่า ${MUTANT_FRAME_MS[5]} ms · ใน battle ฉากมืดลงและขอบจอแดงเต้นเป็นจังหวะ ภาพด้านล่างเล่นด้วยความเร็วเดียวกับในเกม · ค่าพลังและของรางวัลอยู่ในหน้า <a href="mutants.html">มดกลายพันธุ์</a></p>
+${mutantFx}
+<h3>ทั้ง 20 ตัว</h3>
+${mutantGrid}
 <h2>ขนาดและแรงสั่นของแต่ละร่าง</h2>
 <table><thead><tr><th>ร่าง</th><th>Tier</th><th>สกิล</th><th>ขนาด</th><th>จำนวนครั้ง</th><th>จอสั่น</th></tr></thead><tbody>
 ${fxRows}
@@ -636,6 +693,6 @@ ${fxRows}
 <div class="grades">${[0, 1, 2, 3].map((g) => `<figure>${bot("ramclaw", g)}<figcaption>RAMCLAW ${GRADE_NAME[g]}</figcaption></figure>`).join("")}</div>
 <table><thead><tr><th>เกรด</th><th>ขนาด effect</th><th>ประกายเพิ่ม</th><th>แรงสั่น</th></tr></thead><tbody>
 ${gradeRows}
-</tbody></table>`, flipbook);
+</tbody></table>`, flipbook + strikeScript);
 
-console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), mutants.html (${TRIBES.length * MUTANTS.length} mutants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets)`);
+console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), mutants.html (${TRIBES.length * MUTANTS.length} mutants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets, ${MUTANTS.length} mutant strikes)`);

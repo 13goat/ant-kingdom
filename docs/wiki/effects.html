@@ -45,7 +45,7 @@ h3 img{width:44px;height:44px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
 .godrow{display:flex;gap:18px;flex-wrap:wrap}.godform{margin:14px 0;padding:10px 14px;border:1px solid #ffd94a55;border-radius:10px;background:#ffd94a0c}.godform h4{margin:0 0 8px;color:#ffd94a}.godform .godrow{gap:10px}.godform .godrow figure{width:118px}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fxbox{width:max-content;margin:auto;background:#0b1018;border-radius:10px}
-.mutants td{text-align:center;vertical-align:top}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
+.mutants td{text-align:center;vertical-align:top}.mstrike{border-radius:10px;display:block;margin:auto}.mutants .mstrike{margin-bottom:4px}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
 .items td .item{width:36px;height:36px}
 .utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
@@ -58,6 +58,7 @@ h3 img{width:44px;height:44px}
 <main>
 <h1>Effect โจมตี</h1>
 <p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
+<p><a class="chip" href="#god" style="padding:2px 10px">God Combat FX</a><a class="chip" href="#mutant" style="padding:2px 10px;color:#ff4d6d">⚠ มดกลายพันธุ์</a></p>
 <p class="note">Effect เป็นภาพอย่างเดียว ดาเมจ ระยะ และจังหวะโดนมาจากกติกาของเกม ใน battle เฟรมกระทบตรงกับจังหวะที่ดาเมจเข้า</p>
 <h2>สกิล 6 สาย</h2>
 <article class="effect" style="--c:#e3cd85">
@@ -211,6 +212,58 @@ h3 img{width:44px;height:44px}
 <article class="godfx" id="god-caldera"><h3><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a> <small>God</small></h3><div class="godrow"><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-attack-caldera.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="63"></div></div><figcaption><b>Divine Magma Bite</b><br><small>โจมตีปกติ · ที่พื้นตรงจุดที่โดน · 6 เฟรม · ยาว 0.38 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-ultimate-caldera.webp);background-size:300% 200%" data-frames="6" data-cols="3" data-ms="93"></div></div><figcaption><b>Divine Cataclysm</b><br><small>ท่าไม้ตาย (แทนของเดิม) · ที่พื้นตรงจุดที่โดน · 6 เฟรม · ยาว 0.56 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-aura-caldera.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="111" data-loop></div></div><figcaption><b>Emerald Crucible</b><br><small>ออร่า · วงที่พื้นรอบเท้า วนตลอด · 6 เฟรม</small></figcaption></figure></div></article>
 <article class="godfx" id="god-bastion"><h3><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a> <small>God</small></h3><div class="godrow"><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-attack-bastion.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="63"></div></div><figcaption><b>Celestial Bulwark</b><br><small>โจมตีปกติ · ด้านหน้าหุ่น ตามทิศที่ฟัน · 6 เฟรม · ยาว 0.38 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-ultimate-bastion.webp);background-size:300% 200%" data-frames="6" data-cols="3" data-ms="93"></div></div><figcaption><b>Heavenly Fortress</b><br><small>ท่าไม้ตาย (แทนของเดิม) · ที่ตัวหุ่น · 6 เฟรม · ยาว 0.56 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-aura-bastion.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="111" data-loop></div></div><figcaption><b>Titan Aegis</b><br><small>ออร่า · วงที่พื้นรอบเท้า วนตลอด · 6 เฟรม</small></figcaption></figure></div></article>
 <article class="godfx" id="god-abysscoil"><h3><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a> <small>God</small></h3><div class="godrow"><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-attack-abysscoil.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="56"></div></div><figcaption><b>Tidal Crescent</b><br><small>โจมตีปกติ · ด้านหน้าหุ่น ตามทิศที่ฟัน · 6 เฟรม · ยาว 0.33 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-ultimate-abysscoil.webp);background-size:300% 200%" data-frames="6" data-cols="3" data-ms="93"></div></div><figcaption><b>Divine Leviathan</b><br><small>ท่าไม้ตาย (แทนของเดิม) · ที่มดที่โดน · 6 เฟรม · ยาว 0.56 วินาที</small></figcaption></figure><figure><div class="fxbox"><div class="fx" style="width:200px;height:200px;background-image:url(../play/evo/fx-god-aura-abysscoil.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="111" data-loop></div></div><figcaption><b>Leviathan Halo</b><br><small>ออร่า · วงที่พื้นรอบเท้า วนตลอด · 6 เฟรม</small></figcaption></figure></div></article>
+<h2 id="mutant">⚠ มดกลายพันธุ์ · ท่าโจมตี</h2>
+<p>มดกลายพันธุ์ไม่มี effect แยก ท่าโจมตีคือภาพ 4 จังหวะของตัวมันเองจากชุดภาพ: ง้าง 180 ms → ปะทะ 100 ms → ตามแรง 120 ms → กลับท่า 160 ms · ใน battle ฉากมืดลงและขอบจอแดงเต้นเป็นจังหวะ ภาพด้านล่างเล่นด้วยความเร็วเดียวกับในเกม · ค่าพลังและของรางวัลอยู่ในหน้า <a href="mutants.html">มดกลายพันธุ์</a></p>
+<article class="effect" id="m-dark" style="--c:#b698f3">
+  <div class="show"><canvas class="mstrike" width="260" height="220" data-sheet="mutant-ember-dark"></canvas></div>
+  <div class="text">
+    <h3 style="color:#b698f3">DARK ANT <small>DEF TANK</small></h3>
+    <p>เกราะหนา เดินช้า ตีเข้ายากที่สุด</p>
+    <dl>
+      <dt>ท่าโจมตี</dt><dd><span class="chip" style="color:#ff9563">Flame Hex Ram</span> <span class="chip" style="color:#89c9ff">Cyclone Shield Ram</span> <span class="chip" style="color:#c2e97a">Acid Hex Ram</span> <span class="chip" style="color:#cf9ffa">Crystal Hex Ram</span> <span class="chip" style="color:#6bedd9">Hydro Hex Ram</span></dd>
+      <dt>ใน battle</dt><dd>เล่นท่าฟาดทุกครั้งที่มันเลือก ATTACK หรือ SKILL (ท่า SKILL มีสายฟ้าสีเผ่าพุ่งเข้าหาด้วย) · ตอน GUARD มันยืนหายใจ · ตัวใหญ่ 1.28× ของภาพ</dd>
+      <dt>ในสนาม</dt><dd>วิ่งไล่ในท่ายืน มีวงแดงกะพริบใต้ตัวและวงนับเวลาเหนือหัว · ไม่มีท่าโจมตีในสนาม จับได้แล้วเข้า battle</dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" id="m-death" style="--c:#f2767e">
+  <div class="show"><canvas class="mstrike" width="260" height="220" data-sheet="mutant-ember-death"></canvas></div>
+  <div class="text">
+    <h3 style="color:#f2767e">DEATH ANT <small>HIGH ATK</small></h3>
+    <p>โจมตีแรงที่สุด เคียวคู่ฟันหนัก</p>
+    <dl>
+      <dt>ท่าโจมตี</dt><dd><span class="chip" style="color:#ff9563">Flame Scythe</span> <span class="chip" style="color:#89c9ff">Wind Scythe</span> <span class="chip" style="color:#c2e97a">Acid Scythe</span> <span class="chip" style="color:#cf9ffa">Crystal Scythe</span> <span class="chip" style="color:#6bedd9">Tidal Scythe</span></dd>
+      <dt>ใน battle</dt><dd>เล่นท่าฟาดทุกครั้งที่มันเลือก ATTACK หรือ SKILL (ท่า SKILL มีสายฟ้าสีเผ่าพุ่งเข้าหาด้วย) · ตอน GUARD มันยืนหายใจ · ตัวใหญ่ 1.16× ของภาพ</dd>
+      <dt>ในสนาม</dt><dd>วิ่งไล่ในท่ายืน มีวงแดงกะพริบใต้ตัวและวงนับเวลาเหนือหัว · ไม่มีท่าโจมตีในสนาม จับได้แล้วเข้า battle</dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" id="m-mad" style="--c:#f5ce61">
+  <div class="show"><canvas class="mstrike" width="260" height="220" data-sheet="mutant-ember-mad"></canvas></div>
+  <div class="text">
+    <h3 style="color:#f5ce61">MAD ANT <small>HIGH SPD</small></h3>
+    <p>เร็วมาก พุ่งไปมาไม่เป็นทาง (มาตั้งแต่ร่าง tier 3)</p>
+    <dl>
+      <dt>ท่าโจมตี</dt><dd><span class="chip" style="color:#ff9563">Rocket Rush</span> <span class="chip" style="color:#89c9ff">Sonic Jet Rush</span> <span class="chip" style="color:#c2e97a">Toxic Boost</span> <span class="chip" style="color:#cf9ffa">Crystal Turbo</span> <span class="chip" style="color:#6bedd9">Hydrojet Rush</span></dd>
+      <dt>ใน battle</dt><dd>เล่นท่าฟาดทุกครั้งที่มันเลือก ATTACK หรือ SKILL (ท่า SKILL มีสายฟ้าสีเผ่าพุ่งเข้าหาด้วย) · ตอน GUARD มันยืนหายใจ · ตัวใหญ่ 1.08× ของภาพ</dd>
+      <dt>ในสนาม</dt><dd>วิ่งไล่ในท่ายืน มีวงแดงกะพริบใต้ตัวและวงนับเวลาเหนือหัว · ไม่มีท่าโจมตีในสนาม จับได้แล้วเข้า battle</dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" id="m-berserk" style="--c:#f58949">
+  <div class="show"><canvas class="mstrike" width="260" height="220" data-sheet="mutant-ember-berserk"></canvas></div>
+  <div class="text">
+    <h3 style="color:#f58949">BERSERK ANT <small>RAGE BRUISER</small></h3>
+    <p>ยิ่งเจ็บยิ่งแรง พลังโจมตีจาก ×2 ไปถึง ×5</p>
+    <dl>
+      <dt>ท่าโจมตี</dt><dd><span class="chip" style="color:#ff9563">Flame Crusher</span> <span class="chip" style="color:#89c9ff">Storm Crusher</span> <span class="chip" style="color:#c2e97a">Caustic Crusher</span> <span class="chip" style="color:#cf9ffa">Crystal Quake</span> <span class="chip" style="color:#6bedd9">Tidal Crusher</span></dd>
+      <dt>ใน battle</dt><dd>เล่นท่าฟาดทุกครั้งที่มันเลือก ATTACK หรือ SKILL (ท่า SKILL มีสายฟ้าสีเผ่าพุ่งเข้าหาด้วย) · ตอน GUARD มันยืนหายใจ · ตัวใหญ่ 1.36× ของภาพ</dd>
+      <dt>ในสนาม</dt><dd>วิ่งไล่ในท่ายืน มีวงแดงกะพริบใต้ตัวและวงนับเวลาเหนือหัว · ไม่มีท่าโจมตีในสนาม จับได้แล้วเข้า battle</dd>
+    </dl>
+  </div>
+</article>
+<h3>ทั้ง 20 ตัว</h3>
+<table class="mutants"><thead><tr><th></th><th style="color:#b698f3">DARK ANT</th><th style="color:#f2767e">DEATH ANT</th><th style="color:#f5ce61">MAD ANT</th><th style="color:#f58949">BERSERK ANT</th></tr></thead><tbody><tr><th style="color:#ff9563">EMBER</th><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-ember-dark"></canvas><small>Flame Hex Ram</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-ember-death"></canvas><small>Flame Scythe</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-ember-mad"></canvas><small>Rocket Rush</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-ember-berserk"></canvas><small>Flame Crusher</small></td></tr><tr><th style="color:#89c9ff">GALE</th><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-gale-dark"></canvas><small>Cyclone Shield Ram</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-gale-death"></canvas><small>Wind Scythe</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-gale-mad"></canvas><small>Sonic Jet Rush</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-gale-berserk"></canvas><small>Storm Crusher</small></td></tr><tr><th style="color:#c2e97a">VENOM</th><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-venom-dark"></canvas><small>Acid Hex Ram</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-venom-death"></canvas><small>Acid Scythe</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-venom-mad"></canvas><small>Toxic Boost</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-venom-berserk"></canvas><small>Caustic Crusher</small></td></tr><tr><th style="color:#cf9ffa">BOULDER</th><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-boulder-dark"></canvas><small>Crystal Hex Ram</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-boulder-death"></canvas><small>Crystal Scythe</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-boulder-mad"></canvas><small>Crystal Turbo</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-boulder-berserk"></canvas><small>Crystal Quake</small></td></tr><tr><th style="color:#6bedd9">TIDE</th><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-tide-dark"></canvas><small>Hydro Hex Ram</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-tide-death"></canvas><small>Tidal Scythe</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-tide-mad"></canvas><small>Hydrojet Rush</small></td><td><canvas class="mstrike" width="170" height="140" data-sheet="mutant-tide-berserk"></canvas><small>Tidal Crusher</small></td></tr></tbody></table>
 <h2>ขนาดและแรงสั่นของแต่ละร่าง</h2>
 <table><thead><tr><th>ร่าง</th><th>Tier</th><th>สกิล</th><th>ขนาด</th><th>จำนวนครั้ง</th><th>จอสั่น</th></tr></thead><tbody>
 <tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td>T1</td><td>Roar</td><td>1×</td><td>1</td><td>1 px</td></tr>
@@ -255,5 +308,34 @@ for (const el of document.querySelectorAll(".fx")) {
     i = (i + 1) % (n + ("loop" in el.dataset ? 0 : 4)); // a short rest after each play, unless it loops (auras)
   };
   step(); setInterval(step, +el.dataset.ms);
+}
+</script><script>
+{
+const ART = "../play/evo/", MS = [250,250,180,100,120,160], PIVOT = 0.84375, TH = ["ยืน","ยืน","ง้าง","ปะทะ","ตามแรง","กลับท่า"];
+// idle twice, then the strike frames at the game's timings, then a rest
+const SEQ = [0, 1, 0, 1, 2, 3, 4, 5, 0, 1];
+const total = SEQ.reduce((a, k) => a + MS[k], 0);
+const els = [...document.querySelectorAll(".mstrike")].map((c, i) => ({ c, g: c.getContext("2d"), im: Object.assign(new Image(), { src: ART + c.dataset.sheet + ".webp" }), off: i * 137 }));
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const s of els) io.observe(s.c);
+(function frame(now) {
+  for (const s of els) {
+    if (!seen.has(s.c) || !s.im.complete || !s.im.naturalWidth) continue;
+    let t = (now + s.off) % total, i = 0;
+    while (t >= MS[SEQ[i]]) { t -= MS[SEQ[i]]; i++; }
+    const k = SEQ[i], { g, c, im } = s, W = c.width, H = c.height, size = H * 1.15, cell = im.naturalWidth / 6;
+    // the dark battle tone: a dim stage, red at the edges
+    g.fillStyle = "#0a0410"; g.fillRect(0, 0, W, H);
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.7);
+    v.addColorStop(0, "#d0201000"); v.addColorStop(1, "rgba(150,10,40,0.55)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#00000088"; g.beginPath(); g.ellipse(W / 2, H - 12, W * 0.3, 8, 0, 0, 6.29); g.fill();
+    const shake = k === 3 ? (Math.random() - 0.5) * 6 : 0;
+    g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + shake, H - 8 - size * PIVOT, size, size);
+    if (k === 3) { g.strokeStyle = "rgba(255,240,220," + (1 - t / MS[3]) + ")"; g.lineWidth = 3; g.beginPath(); g.arc(W * 0.22, H * 0.62, 10 + 30 * t / MS[3], 0, 6.29); g.stroke(); }
+    g.fillStyle = "#ffffffaa"; g.font = "12px sans-serif"; g.fillText(TH[k], 8, 16);
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
 }
 </script></body></html>
