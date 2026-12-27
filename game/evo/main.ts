@@ -2,11 +2,11 @@
 import { mute, play as sound, wake } from "../fort/sound.ts";
 import { Rng } from "../sim/rng.ts";
 import { Battle, type BattleItem, type Move, type Round } from "./battle.ts";
-import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL, stats, table, tierName, TRIBE, TRIBES, TUNE, TUNE_STATS, tuned, tuneParts, whereFrom, type Bag, type TuneStat, type Category, type FormId, type Item, type Tribe } from "./data.ts";
+import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL, GRADE_NAME, sheet, stats, table, tierName, topGrade, TRIBE, TRIBES, TUNE, TUNE_CAP, TUNE_STATS, tuned, tuneParts, whereFrom, type Bag, type Recipe, type TuneStat, type Category, type FormId, type Item, type Tribe } from "./data.ts";
 import { POUCH, pouchProblem, utility, UTILITIES } from "./utility.ts";
 import { load, Stage, TURN } from "./draw.ts";
 import { CARD_MAX, CARDS, duelSetup, Field, HZ, QUEEN, RULES, type Event } from "./field.ts";
-import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCost, tuneOf, tuneProblem, type Loot } from "./meta.ts";
+import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneCost, tuneOf, tuneProblem, gradeOf, gradeProblem, gradeUp, lookOf, wear, type Loot } from "./meta.ts";
 import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -46,8 +46,10 @@ const lootText = (l: Loot): string => [
   ...(Object.entries(l.bag) as [Item, number][]).map(([i, n]) => `${itemName(i)}${plural(n)}`),
   ...(Object.entries(l.frags) as [Item, number][]).map(([i, n]) => `🧩 ${itemName(i)}${plural(n)}`),
 ].join(", ");
-const bot = (e: HTMLElement, id: FormId): void => { e.style.backgroundImage = `url(evo/bot-${id}.webp)`; };
+/** A form's picture; one the player has wears its chosen grade. */
+const bot = (e: HTMLElement, id: FormId, grade = save.forms.includes(id) ? lookOf(save, id) : 0): void => { e.style.backgroundImage = `url(evo/${sheet(id, grade)}.webp)`; };
 const skillName = (id: FormId): string => ULTIMATE[id] ?? LINE[FORMS[id].line].skill;
+const skillIcon = (id: FormId): string => `evo/icon-${ULTIMATE[id] ? `ult-${id}` : `skill-${LINE[FORMS[id].line].pic}`}.webp`;
 
 // -------------------------------------------------------------------- state
 
@@ -148,6 +150,7 @@ function enter(): void {
   wake();
   const seed = asked && /^\d{1,9}$/.test(asked) ? Number(asked) : rng.int(1e9);
   const f = new Field(seed, tribe, danger, save.active, save.opinions[tribe], QUEEN, tuneOf(save, save.active));
+  stage.look = lookOf(save, save.active);
   stage.reset();
   [paused, late, held, finger] = [false, 0, 0, null];
   keys.clear();
@@ -156,6 +159,7 @@ function enter(): void {
   $("name").textContent = FORMS[save.active].name;
   portrait($("face"), save.active);
   $("skillText").textContent = skillName(save.active);
+  $("skill").style.backgroundImage = `url(${skillIcon(save.active)}), url(evo/ui-attack.webp)`;
   field = f;
   pouchButtons();
   [autoUsed, queenBefore] = [false, JSON.stringify(f.opinion)];
@@ -165,7 +169,7 @@ function enter(): void {
   else say("เตรียมตัว", "เดินด้วย WASD หรือแตะค้าง ตัวคุณโจมตีเอง · กด E เรียกมดก่อนเวลาได้ของ ×1.5", 6000);
 }
 function portrait(e: HTMLElement, id: FormId): void {
-  e.style.backgroundImage = `url(evo/bot-${id}.webp)`;
+  bot(e, id);
   e.style.backgroundSize = "840% 140%"; // the first V9 cell, close up on the head
   e.style.backgroundPosition = "2.3% 85%";
   e.style.transform = "scaleX(-1)";
@@ -268,6 +272,11 @@ function gained(item: Item, n = 1, frag = false): void {
   setTimeout(() => g.remove(), 4000);
 }
 
+const pic = (src: string): HTMLElement => {
+  const e = make("span", "icon");
+  e.style.backgroundImage = `url(${src})`;
+  return e;
+};
 function offer(f: Field): void {
   sound("offer");
   offeredAt = performance.now();
@@ -275,7 +284,7 @@ function offer(f: Field): void {
     const b = make("button", "card plain");
     b.style.animationDelay = `${i * 0.05}s`;
     const level = o === "fix" ? 0 : f.level[o];
-    b.append(make("kbd", "", String(i + 1)), make("span", "icon", CARD[o].icon), make("span", "name", CARD[o].name), make("span", "what", CARD[o].what),
+    b.append(make("kbd", "", String(i + 1)), pic(`evo/icon-card-${CARD[o].pic}.webp`), make("span", "name", CARD[o].name), make("span", "what", CARD[o].what),
       make("span", "pips", o === "fix" ? "" : level ? "●".repeat(level + 1) + "○".repeat(CARD_MAX - level - 1) : "ใหม่!"));
     b.onclick = () => choose(i);
     return b;
@@ -291,7 +300,12 @@ function say(title: string, more: string, ms = 3400): void {
   hush = window.setTimeout(() => $("banner").classList.remove("on"), ms);
 }
 function fitted(): void {
-  $("fitted").textContent = CARDS.filter((c) => field!.level[c]).map((c) => `${CARD[c].icon}${field!.level[c]}`).join("  ");
+  $("fitted").replaceChildren(...CARDS.filter((c) => field!.level[c]).map((c) => {
+    const e = make("span", "fit");
+    e.title = CARD[c].name;
+    e.append(pic(`evo/icon-card-${CARD[c].pic}.webp`), make("b", "", String(field!.level[c])));
+    return e;
+  }));
 }
 
 function hud(f: Field): void {
@@ -605,7 +619,7 @@ function about(id: FormId): void {
   box.replaceChildren(pic, line(f.name, 40), line(`T${f.tier} ${tierName(f.tier)} · ${l.name}${f.tribe ? ` · ธาตุ${ELEMENT[f.tribe]}` : ""}`, 22),
     line(`HP ${s.hp} · พลังโจมตี ${Math.round(s.damage)} · ความเร็ว ${s.speed}`, 21), line(l.hit, 21), line(`${skillName(id)}: ${l.what}`, 21));
   if (own) {
-    box.append(tunePanel(id));
+    box.append(gradePanel(id), tunePanel(id));
     const b = make("button", "big", id === save.active ? "กำลังใช้อยู่" : "ใช้ร่างนี้") as HTMLButtonElement;
     b.style.cssText = "display:block;margin:18px auto 0";
     b.disabled = id === save.active;
@@ -618,57 +632,103 @@ function about(id: FormId): void {
     return;
   }
   f.recipes.forEach((r, i) => {
-    const why = missing(save, r);
-    const card = make("div", "");
-    card.style.cssText = "margin-top:12px;padding:8px 14px;border:3px solid #b79a66;border-radius:14px";
-    card.append(line(`${r.cross ? "เส้นทางข้ามสาย · " : ""}จาก ${FORMS[r.from].name}${save.forms.includes(r.from) ? " ✓" : " (ยังไม่มี)"}`, 20));
-    const row = (item: Item, frag: boolean, where: string, count: string, short: boolean, extra?: HTMLElement): void => {
-      const need = make("div", `need${short ? " no" : ""}`);
-      const text = make("span", "", itemName(item));
-      text.append(make("small", "", where));
-      text.style.cssText = "display:flex;flex-direction:column;line-height:1.15";
-      text.lastElementChild!.setAttribute("style", "font-size:16px;opacity:.8");
-      need.append(icon(item, frag), text, ...(extra ? [extra] : []), make("b", "", count));
-      card.append(need);
-    };
-    const seeds = save.bag[r.seed] ?? 0;
-    row(r.seed, false, `${whereFrom(r.seed).map((t) => TRIBE[t].name).join("/")} · มดงาน 5%, ราชินีให้ 1`, `${seeds}/${r.seeds}`, seeds < r.seeds);
-    for (const p of r.parts) {
-      const whole = save.bag[p.item] ?? 0;
-      const bits = save.frags[p.item] ?? 0;
-      const place = `${whereFrom(p.item).map((t) => TRIBE[t].name).join("/")} LV ${dropLevel(p.item)} · ${SOURCE[p.category]}`;
-      if (whole >= 1) row(p.item, false, place, "✓", false);
-      else {
-        let fit: HTMLElement | undefined;
-        if (bits >= p.fragments) {
-          fit = make("button", "flat", "ประกอบ");
-          fit.style.cssText = "min-width:0;height:48px;padding:0 12px;font-size:19px;border-width:3px";
-          fit.onclick = () => {
-            if (!assemble(save, p.item)) return;
-            keep();
-            sound("card");
-            showEvo(id);
-          };
-        }
-        row(p.item, p.fragments > 1, place, p.fragments > 1 ? `${bits}/${p.fragments}` : "0/1", true, fit);
-      }
-    }
-    if (!why) {
-      const b = make("button", "big", "EVOLVE");
-      b.style.cssText = "display:block;margin:6px auto;height:80px";
-      b.onclick = () => {
-        const icons = [...card.querySelectorAll<HTMLElement>(".need .item")];
-        const parts = [r.seed, ...r.parts.map((p) => p.item)].flatMap((item, k) =>
-          Array.from({ length: k ? 1 : r.seeds }, (_, j): [Item, number, number] => [item, ...onBoard(icons[k], j)]));
-        if (!evolve(save, id, i)) return;
-        keep();
-        showEvo(id);
-        fuse(r.from, id, parts);
-      };
-      card.append(b);
-    }
-    box.append(card);
+    box.append(recipeCard(id, r, `${r.cross ? "เส้นทางข้ามสาย · " : ""}จาก ${FORMS[r.from].name}${save.forms.includes(r.from) ? " ✓" : " (ยังไม่มี)"}`, "EVOLVE", (parts) => {
+      if (!evolve(save, id, i)) return;
+      keep();
+      showEvo(id);
+      fuse(r.from, id, parts);
+    }));
   });
+}
+
+/** What a recipe needs and what the player has, with a button when it is all there. */
+function recipeCard(id: FormId, r: Recipe, title: string, label: string, act: (parts: [Item, number, number][]) => void): HTMLElement {
+  const line = (text: string, size: number): HTMLElement => {
+    const e = make("div", "", text);
+    e.style.cssText = `font-size:${size}px;text-align:center`;
+    return e;
+  };
+  const why = missing(save, r);
+  const card = make("div", "");
+  card.style.cssText = "margin-top:12px;padding:8px 14px;border:3px solid #b79a66;border-radius:14px";
+  card.append(line(title, 20));
+  const row = (item: Item, frag: boolean, where: string, count: string, short: boolean, extra?: HTMLElement): void => {
+    const need = make("div", `need${short ? " no" : ""}`);
+    const text = make("span", "", itemName(item));
+    text.append(make("small", "", where));
+    text.style.cssText = "display:flex;flex-direction:column;line-height:1.15";
+    text.lastElementChild!.setAttribute("style", "font-size:16px;opacity:.8");
+    need.append(icon(item, frag), text, ...(extra ? [extra] : []), make("b", "", count));
+    card.append(need);
+  };
+  const seeds = save.bag[r.seed] ?? 0;
+  row(r.seed, false, `${whereFrom(r.seed).map((t) => TRIBE[t].name).join("/")} · มดงาน 5%, ราชินีให้ 1`, `${seeds}/${r.seeds}`, seeds < r.seeds);
+  for (const p of r.parts) {
+    const whole = save.bag[p.item] ?? 0;
+    const bits = save.frags[p.item] ?? 0;
+    const place = `${whereFrom(p.item).map((t) => TRIBE[t].name).join("/")} LV ${dropLevel(p.item)} · ${SOURCE[p.category]}`;
+    if (whole >= 1) row(p.item, false, place, "✓", false);
+    else {
+      let fit: HTMLElement | undefined;
+      if (bits >= p.fragments) {
+        fit = make("button", "flat", "ประกอบ");
+        fit.style.cssText = "min-width:0;height:48px;padding:0 12px;font-size:19px;border-width:3px";
+        fit.onclick = () => {
+          if (!assemble(save, p.item)) return;
+          keep();
+          sound("card");
+          showEvo(id);
+        };
+      }
+      row(p.item, p.fragments > 1, place, p.fragments > 1 ? `${bits}/${p.fragments}` : "0/1", true, fit);
+    }
+  }
+  if (!why) {
+    const b = make("button", "big", label);
+    b.style.cssText = `display:block;margin:6px auto;height:80px${label.length > 10 ? ";font-size:30px" : ""}`;
+    b.onclick = () => {
+      const icons = [...card.querySelectorAll<HTMLElement>(".need .item")];
+      act([r.seed, ...r.parts.map((p) => p.item)].flatMap((item, k) =>
+        Array.from({ length: k ? 1 : r.seeds }, (_, j): [Item, number, number] => [item, ...onBoard(icons[k], j)])));
+    };
+    card.append(b);
+  }
+  return card;
+}
+
+/** Grades: fuse the form again for a new look and a higher tune-up cap; any reached look can be worn. */
+function gradePanel(id: FormId): HTMLElement {
+  const box = make("div", "tune");
+  const top = topGrade(id);
+  const head = make("div", "head", "เกรด");
+  head.append(make("small", "", top ? `Tune-up ได้ถึง ${tuneCap(save, id)} ระดับ` : "ร่างนี้มีเกรดเดียว"));
+  box.append(head);
+  const chips = make("div", "grades");
+  for (let g = 0; g <= top; g++) {
+    const c = make("button", `grade${g === lookOf(save, id) ? " on" : ""}`, GRADE_NAME[g]) as HTMLButtonElement;
+    c.dataset.grade = String(g);
+    c.disabled = g > gradeOf(save, id);
+    c.title = c.disabled ? "ยังไม่ได้" : "ใส่ชุดนี้";
+    c.onclick = () => {
+      if (!wear(save, id, g)) return;
+      keep();
+      showEvo(id);
+    };
+    chips.append(c);
+  }
+  box.append(chips);
+  const next = gradeOf(save, id) + 1;
+  const r = FORMS[id].recipes[0];
+  if (r && next <= top && gradeProblem(save, id) !== "form") {
+    box.append(recipeCard(id, r, `ผสม ${FORMS[id].name} ซ้ำ → ${GRADE_NAME[next]}`, `ผสมซ้ำ: ${GRADE_NAME[next].toUpperCase()}`, (parts) => {
+      const was = lookOf(save, id);
+      if (!gradeUp(save, id)) return;
+      keep();
+      showEvo(id);
+      fuse(id, id, parts, [was, next]);
+    }));
+  }
+  return box;
 }
 
 const TUNE_TEXT: Record<TuneStat, { name: string; what: (n: number) => string }> = {
@@ -694,8 +754,9 @@ function tunePanel(id: FormId): HTMLElement {
     const c = tuneCost(save, id, k);
     const name = make("b", "", TUNE_TEXT[k].name);
     const now = make("span", "now", t[k] ? TUNE_TEXT[k].what(t[k]) : "-");
-    const pips = make("span", "pips", "●".repeat(t[k]) + "○".repeat(TUNE.max - t[k]));
-    const cost = make("small", why === "parts" || why === "coins" ? "no" : "", why === "max" ? "เต็มแล้ว" : `ชิ้นส่วน ${c.parts} · Coin ${c.coins}`);
+    const pips = make("span", "pips", "●".repeat(t[k]) + "○".repeat(tuneCap(save, id) - t[k]));
+    const full = gradeOf(save, id) < topGrade(id) ? "เต็ม · เลื่อนเกรดเพื่ออัปต่อ" : "เต็มแล้ว";
+    const cost = make("small", why === "parts" || why === "coins" ? "no" : "", why === "max" ? full : `ชิ้นส่วน ${c.parts} · Coin ${c.coins}`);
     const plus = make("button", "plus", "+") as HTMLButtonElement;
     plus.disabled = !!why;
     plus.title = `${TUNE_TEXT[k].name} ระดับ ${t[k] + 1}`;
@@ -789,18 +850,19 @@ let fuseTap: (() => void) | null = null;
  * The parts fly one by one into the old form, it shines white and swells, a flash, and the new form stands
  * where it was with its name. A tap skips to the end; the next tap closes it.
  */
-function fuse(from: FormId, to: FormId, parts: [Item, number, number][]): void {
+function fuse(from: FormId, to: FormId, parts: [Item, number, number][], grades?: [number, number]): void {
   const box = $("fuse");
-  const body = (id: FormId): HTMLElement => {
+  const body = (id: FormId, grade?: number): HTMLElement => {
     const e = make("div", "body");
     const pic = make("div", "bot");
-    bot(pic, id);
+    bot(pic, id, grade);
     e.append(pic);
     return e;
   };
-  const [rays, old, now, flash] = [make("div", "rays"), body(from), body(to), make("div", "flash")];
+  const [rays, old, now, flash] = [make("div", "rays"), body(from, grades?.[0]), body(to, grades?.[1]), make("div", "flash")];
   const words = make("div", "words art glow");
-  words.append(make("small", "", "วิวัฒนาการสำเร็จ!"), make("b", "", FORMS[to].name), make("span", "", `${tierName(FORMS[to].tier)} · ${skillName(to)}`));
+  if (grades) words.append(make("small", "", "เลื่อนเกรดสำเร็จ!"), make("b", "", `${FORMS[to].name} ${GRADE_NAME[grades[1]]}`), make("span", "", `Tune-up ได้ถึง ${TUNE_CAP[grades[1]]} ระดับ`));
+  else words.append(make("small", "", "วิวัฒนาการสำเร็จ!"), make("b", "", FORMS[to].name), make("span", "", `${tierName(FORMS[to].tier)} · ${skillName(to)}`));
   const hint = make("div", "hint art glow", "แตะเพื่อไปต่อ");
   const flying = parts.map(([item, x, y]) => {
     const e = icon(item);

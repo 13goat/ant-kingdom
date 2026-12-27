@@ -737,3 +737,10 @@ test ที่เคยเทียบ `Drops.csv` (เจ้าของลบ�
 - `npm run evo-play -- video` อัดวิดีโอแผนที่ละไฟล์ แปลงเป็น MP4 ด้วย `evo/video.py` (ราว 9 MB ต่อไฟล์ จาก 50 MB)
 - ผล: tsc 0 error · 67/67 unit tests · 54/54 ข้อตรวจใน Edge
 - ข้อตรวจที่เปราะ: battle ที่จัดฉากในข้อ AUTO แพ้ได้ → ให้ชนะแน่นอน · รวมการออกจากสนามเป็น `quitRun()`
+
+## 2026-12-27 — Metal EVO: เกรด (Set Cosplay) และไอคอนสกิล
+
+- เจ้าของรับข้อเสนอ: เกรดเป็นรูปลักษณ์และเพิ่มเพดาน Tune-up · ภาพจากเจ้าของ 3 ชุด (Rarity-Animation, Rarity-Full-Design, Skill-Card-Icons) อ่านอย่างเดียว
+- `art.py` ทำ `bot-<form>-<grade>.webp` 44 ไฟล์, `fx-aura.webp`, `icon-*.webp` 22 ไฟล์ (รวมภาพเกม 11.6 MB) · ภาพเกรดโหลดเมื่อใช้ครั้งแรก
+- ใหม่: `gradeUp`, `wear`, `lookOf`, `tuneCap` ใน `meta.ts` · `recipeCard()` ใช้ร่วมกันระหว่างวิวัฒน์และเลื่อนเกรด · ฉาก fuse รองรับการเลื่อนเกรด
+- ไม่ได้ใช้ Rarity-Full-Design ในเกม (มีแต่ท่ายืน) ใช้ชุด Animation ที่มีครบ 6 ท่าแทน

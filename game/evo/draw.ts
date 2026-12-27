@@ -1,6 +1,6 @@
 /** Draws the field and the battle on one 1672 x 941 canvas. Reads the game and never changes it. */
 import type { Battle, Round } from "./battle.ts";
-import { FORMS, ITEMS, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
+import { FORMS, ITEMS, sheet, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
 import { RULES, type Ant, type Event, type Field } from "./field.ts";
 
 export const W = 1672;
@@ -22,6 +22,7 @@ export function load(...names: string[]): Promise<unknown> {
 /** Walk A, idle, walk B, idle: the V9 walking clip, 105 ms a frame. */
 const walk = (now: number, offset: number, slow = 1): number => [1, 0, 2, 0][Math.floor((now + offset) / (105 * slow)) % 4]!;
 const ready = (n: string): HTMLImageElement | null => {
+  if (!images.has(n)) load(n).catch(() => undefined); // grade sheets come when first needed
   const im = images.get(n);
   return im?.complete && im.naturalWidth ? im : null;
 };
@@ -44,6 +45,8 @@ export class Stage {
   private flashes: Flash[] = [];
   private shake = 0;
   private last = 0;
+  /** The grade the player's form wears: its picture, and God's aura. */
+  look = 0;
   private landed = false;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -153,7 +156,8 @@ export class Stage {
     const frame = f.result === "loss" ? 5 : f.time - h.hurt < 0.16 ? 4 : since < 0.18 ? 3 : moving ? walk(now, 0) : 0;
     this.oval(x, y, 62, 20, "#10202870", f.time < h.safe ? "#fff" : "#85ffdb");
     if (f.time < h.safe && Math.floor(now / 70) % 2) g.globalAlpha = 0.6;
-    this.sprite(`bot-${f.form}`, frame, x, y + 8, size, h.face > 0);
+    if (this.look === 3) this.aura(x, y + 8, size, now);
+    this.sprite(sheet(f.form, this.look), frame, x, y + 8, size, h.face > 0);
     g.globalAlpha = 1;
     if (f.time < h.shield) this.oval(x, y - 52, 98, 92, "#3ffaff30", "#95fffa");
     if (f.time < f.boostUntil) this.oval(x, y, 74 + Math.sin(now / 60) * 6, 24, "#ffb13b40", "#ffb13b");
@@ -181,6 +185,16 @@ export class Stage {
   }
 
   /** The V9 sheets: six 256 px cells looking left (idle, walk A, walk B, attack, damaged, die). The feet stand at x, y. */
+  /** God's aura, behind the form, breathing slowly. */
+  private aura(x: number, y: number, size: number, now: number): void {
+    const im = ready("fx-aura");
+    if (!im) return;
+    const s = size * (1.08 + 0.03 * Math.sin(now / 380));
+    this.g.globalAlpha = 0.85;
+    this.g.drawImage(im, x - s / 2, y - s * 0.9, s, s);
+    this.g.globalAlpha = 1;
+  }
+
   private sprite(sheet: string, frame: number, x: number, y: number, size: number, right: boolean): void {
     const im = ready(sheet);
     if (!im) return;
@@ -288,7 +302,8 @@ export class Stage {
     const youDead = b.you.hp <= 0 && (!round || after);
     const frame = youDead ? 5 : after && round.hurtYou && t < TURN.strike + 0.35 ? 4 : round && round.you !== "guard" && t > 0.15 && t < 0.65 ? 3 : 0;
     this.oval(px, 742, 200, 30, "#1c1512a0");
-    this.sprite(`bot-${form}`, frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
+    if (this.look === 3) this.aura(px, 764, 520, now);
+    this.sprite(sheet(form, this.look), frame, px, 764 + Math.sin(now / 420) * 3, 520, true);
 
     // The ant, right, looks left.
     const ax = 1235 - lunge(round?.ant) * pulse * 420 + shiver(round?.hurtAnt ?? 0);

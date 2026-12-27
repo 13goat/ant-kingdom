@@ -165,8 +165,18 @@ export function stats(id: FormId): Stats {
  * Tune-up (owner, 2026-12-27): parts of a form one already has are spent to make that form stronger.
  * Each stat goes up to 10 levels; level n costs n of the form's own parts and 10n Gear Coin.
  */
-export const TUNE = { max: 10, hp: 0.03, atk: 0.03, def: 0.02, coins: 10 } as const;
+export const TUNE = { hp: 0.03, atk: 0.03, def: 0.02, coins: 10 } as const;
 export const TUNE_STATS = ["hp", "atk", "def"] as const;
+/**
+ * Grades (owner, 2026-12-27): fusing a form one has again, with its own recipe, gives it a new look and raises
+ * its tune-up cap. How far the grades go follows the art: tier 2 to High, tier 3 to Special, tiers 4 and 5 to God.
+ */
+export const GRADES = ["normal", "high", "special", "god"] as const;
+export const GRADE_NAME = ["Normal", "High", "Special", "God"] as const;
+export const TUNE_CAP = [10, 15, 20, 25] as const;
+export const topGrade = (id: FormId): number => [0, 0, 1, 2, 3, 3][FORMS[id].tier]!;
+/** The picture of a form in a grade. */
+export const sheet = (id: FormId, grade = 0): string => (grade ? `bot-${id}-${GRADES[grade]}` : `bot-${id}`);
 export type TuneStat = (typeof TUNE_STATS)[number];
 export type Tune = Record<TuneStat, number>;
 export const noTune = (): Tune => ({ hp: 0, atk: 0, def: 0 });

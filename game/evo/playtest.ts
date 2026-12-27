@@ -451,6 +451,41 @@ async function utilityChecks(b: Browser): Promise<void> {
     await quitRun(p);
     return [hp === 1 && hearts === 3 && coins === 40 && max === 216, `ระดับ HP ${hp} · Blaze Heart เหลือ ${hearts} · Coin เหลือ ${coins} · HP สนาม ${max} (ไม่อัป 210)`, [s1]];
   });
+  await check(G, "ผสมร่างเดิมซ้ำเพื่อเลื่อนเกรด", "CLAWKIT เป็น High ใส่ชุดใหม่ และ Tune-up ได้ถึง 15", true, async () => {
+    await ev(p, "(() => { const s = evo.save(); Object.assign(s.bag, { amberSeed: 1, featherClaw: 1 }); return 0; })()");
+    await p.click("#toEvo");
+    await p.click("[aria-label=CLAWKIT]", { force: true });
+    await settle(p);
+    const s1 = await shot(p, "grade-before");
+    await p.locator("#about button", { hasText: "ผสมซ้ำ: HIGH" }).click();
+    await p.waitForTimeout(1200);
+    const s2 = await shot(p, "grade-fuse");
+    await closeFuse(p);
+    await settle(p);
+    const s3 = await shot(p, "grade-after");
+    const [grade, look, pips] = await ev<[number, number, number]>(p, "[evo.save().grade.clawkit ?? 0, document.querySelector('.grades .on')?.dataset.grade, document.querySelector('.tune [data-stat=hp] .pips').textContent.length]");
+    await p.click("#evoBack");
+    return [grade === 1 && Number(look) === 1 && pips === 15, `เกรด ${grade} · ใส่ชุด ${look} · ช่อง Tune-up ${pips}`, [s1, s2, s3]];
+  });
+  await check(G, "ชุด God และไอคอนใหม่", "RAMCLAW God มีออร่าในสนามและ battle ปุ่มสกิลและการ์ดใช้ไอคอน V9", true, async () => {
+    await ev(p, "(() => { const s = evo.save(); s.forms.push('ramclaw'); s.active = 'ramclaw'; s.grade.ramclaw = 3; return 0; })()");
+    await enterQuiet(p);
+    await settle(p);
+    const skill = await ev<string>(p, "document.getElementById('skill').style.backgroundImage");
+    const s1 = await shot(p, "god-field");
+    await ev(p, "evo.field().gems = 8; 0");
+    await p.waitForSelector("#cards:not([hidden])");
+    await settle(p);
+    const cardPics = await ev<number>(p, "[...document.querySelectorAll('#choices .icon')].filter((e) => e.style.backgroundImage.includes('icon-card-')).length");
+    const s2 = await shot(p, "cards-icons");
+    await p.click("#choices button:nth-child(1)");
+    await startFight(p, "soldier");
+    const s3 = await shot(p, "god-battle");
+    await attackUntilOver(p, "(() => { const b = evo.battle(); b.you.hp = b.you.max; b.you.power = 1000; return 0; })()");
+    await quitRun(p);
+    const ok = skill.includes("icon-skill-rocket-salvo") && cardPics === 3;
+    return [ok, `ปุ่มสกิล: ${skill.match(/icon-[\w-]+/)?.[0] ?? "ไม่มี"} · การ์ดมีภาพ ${cardPics} จาก 3`, [s1, s2, s3]];
+  });
   await p.context().close();
 }
 
@@ -705,7 +740,8 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const perf = await speed(browser);
   // Every player and every set of checks has its own browser context, so saves never mix.
-  const at = Math.min(5, Math.max(1, Math.floor(cpus().length / 3)));
+  // Filming costs a lot of CPU: fewer players at once, or clicks start to time out.
+  const at = Math.min(FILM ? 2 : 5, Math.max(1, Math.floor(cpus().length / 3)));
   const maps = process.argv.includes("checks") ? [] : [...TRIBES];
   await Promise.all(Array.from({ length: at }, async () => {
     for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);

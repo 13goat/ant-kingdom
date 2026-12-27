@@ -52,6 +52,18 @@ for tribe in TRIBES:
     for kind in ("Worker", "Soldier", "Queen", "Bonus"):
         save(solid(Image.open(V9 / f"Ants/{tribe.title()}{kind}.png"), 24), f"ant-{tribe}-{kind.lower()}")
 
+# Grades (2026-12-27): the same six-cell sheets for High, Special and God; Normal is the V9 sheet above.
+# God wears a separate static aura.
+RARITY = SRC / "Metal-EVO-V9-Rarity-Animation"
+for path in sorted((RARITY / "Characters").glob("*-*.png")):
+    form, grade = path.stem.lower().split("-")
+    save(solid(Image.open(path), 24), f"bot-{form}-{grade}")
+save(Image.open(RARITY / "FX/divine-aura.png").convert("RGBA").resize((384, 384), Image.LANCZOS), "fx-aura", 88)
+
+# Skill, ultimate and level-up card icons, one file each, 160 px.
+for path in sorted((SRC / "Metal-EVO-V9-Skill-Card-Icons").glob("*.png")):
+    save(solid(Image.open(path), 24).resize((160, 160), Image.LANCZOS), f"icon-{path.stem}", 88)
+
 # The parts, 128 pixels each, seven to a row, in the order of ITEMS in data.ts.
 names = re.findall(r'"(\w+)"', re.search(r"export const ITEMS = \[(.*?)\] as const", (ROOT / "game/evo/data.ts").read_text(encoding="utf8"), re.S)[1])
 files = {p.stem.lower(): p for p in (SRC / "Metal-EVO-V9-Items").glob("*/*.png")}

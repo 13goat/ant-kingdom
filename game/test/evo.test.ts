@@ -3,11 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Battle, emptyMemory, MOVES, OPEN, PAY, type Memory } from "../evo/battle.ts";
 import { duel, run } from "../evo/bots.ts";
-import { dropLevel, edge, FAMILY, FORM_IDS, FORMS, FRAGMENTS, ITEMS, stats, table, TRIBES, whereFrom } from "../evo/data.ts";
+import { dropLevel, edge, FAMILY, FORM_IDS, FORMS, FRAGMENTS, ITEMS, sheet, stats, table, topGrade, TRIBES, whereFrom } from "../evo/data.ts";
+import { CARD, LINE, ULTIMATE } from "../evo/text.ts";
 import { readPlan } from "../evo/plans.ts";
 import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/utility.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
-import { assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneOf, tuneProblem } from "../evo/meta.ts";
+import { assemble, craft, evolve, gradeOf, gradeProblem, gradeUp, lookOf, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneOf, tuneProblem, wear } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
 
 const seconds = (f: Field, s: number): void => {
@@ -65,7 +66,10 @@ test("each element beats one and loses to one", () => {
 });
 
 test("every picture the game asks for exists", () => {
-  for (const n of ["items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `ui-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`)]) {
+  for (const n of ["items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `ui-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`),
+    ...FORM_IDS.flatMap((f) => Array.from({ length: topGrade(f) }, (_, g) => sheet(f, g + 1))), "fx-aura",
+    ...Object.values(CARD).map((c) => `icon-card-${c.pic}`), ...Object.values(LINE).map((l) => `icon-skill-${l.pic}`),
+    ...Object.keys(ULTIMATE).map((f) => `icon-ult-${f}`)]) {
     assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
   }
   const page = readFileSync(new URL("../evo/index.html", import.meta.url), "utf8");
@@ -423,4 +427,30 @@ test("tune-up spends a form's own spare parts and coins, and makes that form str
   assert.ok(Math.abs(strong.damage / plain.damage - 1.3) < 1e-9);
   plain.duel = strong.duel = "queen";
   assert.ok(Math.abs(duelSetup(strong).ant.power / duelSetup(plain).ant.power - 0.8) < 1e-9);
+});
+
+test("grades: fusing a form again with its own recipe gives a new look and a higher tune-up cap", () => {
+  assert.deepEqual(FORM_IDS.map((f) => topGrade(f)), FORM_IDS.map((f) => [0, 0, 1, 2, 3, 3][FORMS[f].tier]), "as far as the art goes");
+  const s = newSave();
+  assert.equal(gradeProblem(s, "sprout"), "form", "SPROUT has no recipe to fuse again");
+  s.forms.push("clawkit");
+  assert.equal(tuneCap(s, "clawkit"), 10);
+  assert.equal(gradeProblem(s, "clawkit"), "seeds");
+  // CLAWKIT: 1 Amber Seed and a Feather Claw.
+  Object.assign(s.bag, { amberSeed: 2, featherClaw: 2 });
+  assert.ok(gradeUp(s, "clawkit"));
+  assert.equal(gradeOf(s, "clawkit"), 1);
+  assert.equal(lookOf(s, "clawkit"), 1, "wears the new look");
+  assert.equal(tuneCap(s, "clawkit"), 15);
+  assert.deepEqual([s.bag.amberSeed, s.bag.featherClaw], [1, 1]);
+  assert.equal(gradeProblem(s, "clawkit"), "max", "tier 2 stops at High");
+  assert.equal(gradeUp(s, "clawkit"), false);
+  assert.ok(wear(s, "clawkit", 0));
+  assert.equal(lookOf(s, "clawkit"), 0);
+  assert.equal(wear(s, "clawkit", 2), false);
+  // Saved and read back; a grade past what the form has, or a look past its grade, is dropped.
+  s.forms.push("blazefang");
+  const back = readSave(JSON.stringify({ ...s, grade: { clawkit: 1, blazefang: 3 }, look: { clawkit: 0, blazefang: 1 }, tune: { clawkit: { hp: 15 }, blazefang: { hp: 15 } } }));
+  assert.deepEqual([back.grade, back.look], [{ clawkit: 1 }, { clawkit: 0 }]);
+  assert.deepEqual([tuneOf(back, "clawkit").hp, tuneOf(back, "blazefang").hp], [15, 0], "the cap follows the grade");
 });

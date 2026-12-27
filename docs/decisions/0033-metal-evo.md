@@ -38,6 +38,11 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
    that form: HP and ATK +3% a level, DEF 2% less hurt a level, 10 levels each; level n costs n of the form's own
    parts and 10n Gear Coin. Levels belong to the form and are kept in the save (`tune`). The owner's next idea,
    cosplay sets earned by fusing a form again (Normal/High/Special/God), is not built yet.
+10. **Added 2026-12-27: grades (owner).** Fusing a form one has again with its first recipe raises its grade:
+    Normal, High, Special, God, as far as the owner's art goes (tier 2 to High, tier 3 to Special, tiers 4–5 to
+    God). A grade is a look plus a higher tune-up cap (10/15/20/25), not more power by itself, so it does not
+    overlap Tune-up. Any reached look can be worn; God adds the static aura. Skill, ultimate and level-up card
+    icons come from the owner's V9 icon set; tier 5 skills take the names the art suggests.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

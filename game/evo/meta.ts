@@ -1,6 +1,6 @@
 /** What stays between runs: parts, forms, how far each map is, and what the ants remember about the player. */
 import { emptyMemory, type Memory } from "./battle.ts";
-import { FORM_IDS, FORMS, FRAGMENTS, ITEMS, MAX_LEVEL, noTune, table, TRIBES, TUNE, TUNE_STATS, tuneParts, type Bag, type FormId, type Item, type Recipe, type Tribe, type Tune, type TuneStat } from "./data.ts";
+import { FORM_IDS, FORMS, FRAGMENTS, ITEMS, MAX_LEVEL, noTune, table, topGrade, TRIBES, TUNE, TUNE_CAP, TUNE_STATS, tuneParts, type Bag, type FormId, type Item, type Recipe, type Tribe, type Tune, type TuneStat } from "./data.ts";
 import { pouchProblem, TUTORIAL, utility, utilityLoot } from "./utility.ts";
 import { newOpinion, type Opinion } from "./field.ts";
 import type { Rng } from "../sim/rng.ts";
@@ -19,12 +19,14 @@ export interface Save {
   memory: Memory; // the soldiers share what they learned in battles
   runs: number;
   tune: Partial<Record<FormId, Tune>>; // tune-up levels of each form
+  grade: Partial<Record<FormId, number>>; // highest grade reached: 0 Normal to 3 God
+  look: Partial<Record<FormId, number>>; // the grade it wears, if not its highest
 }
 
 const perTribe = <T>(make: () => T): Record<Tribe, T> => Object.fromEntries(TRIBES.map((t) => [t, make()])) as Record<Tribe, T>;
 
 export const newSave = (): Save => ({
-  version: 2, bag: {}, frags: {}, pouch: { ...TUTORIAL }, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), beat: perTribe(() => 0), auto: false, opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0, tune: {},
+  version: 2, bag: {}, frags: {}, pouch: { ...TUTORIAL }, forms: ["sprout"], active: "sprout", open: perTribe(() => 1), beat: perTribe(() => 0), auto: false, opinions: perTribe(newOpinion), memory: emptyMemory(), runs: 0, tune: {}, grade: {}, look: {},
 });
 
 /** A save read back from the browser. Anything that does not look right is dropped, not trusted. */
@@ -72,10 +74,14 @@ export function readSave(text: string | null): Save {
   }
   copyNumbers(s.memory as unknown as Record<string, unknown>, raw.memory);
   for (const f of s.forms) {
+    const g = whole((raw.grade as Record<string, unknown> | undefined)?.[f], 1, topGrade(f), 0);
+    if (g) s.grade[f] = g;
+    const l = whole((raw.look as Record<string, unknown> | undefined)?.[f], 0, g - 1, -1);
+    if (l >= 0) s.look[f] = l;
     const t = (raw.tune as Record<string, Partial<Tune>> | undefined)?.[f];
     if (!t || typeof t !== "object") continue;
     const levels = noTune();
-    for (const k of TUNE_STATS) levels[k] = whole(t[k], 0, TUNE.max, 0);
+    for (const k of TUNE_STATS) levels[k] = whole(t[k], 0, TUNE_CAP[g]!, 0);
     if (TUNE_STATS.some((k) => levels[k])) s.tune[f] = levels;
   }
   return s;
@@ -98,10 +104,39 @@ export function missing(s: Save, r: Recipe): "form" | "seeds" | "parts" | null {
 export function evolve(s: Save, to: FormId, recipe: number): boolean {
   const r = FORMS[to].recipes[recipe];
   if (!r || s.forms.includes(to) || missing(s, r)) return false;
-  s.bag[r.seed]! -= r.seeds;
-  for (const p of r.parts) s.bag[p.item]! -= 1;
+  pay(s, r);
   s.forms.push(to);
   s.active = to;
+  return true;
+}
+
+function pay(s: Save, r: Recipe): void {
+  s.bag[r.seed]! -= r.seeds;
+  for (const p of r.parts) s.bag[p.item]! -= 1;
+}
+
+export const gradeOf = (s: Save, f: FormId): number => s.grade[f] ?? 0;
+/** The grade a form wears: its highest unless the player chose an older look. */
+export const lookOf = (s: Save, f: FormId): number => Math.min(s.look[f] ?? gradeOf(s, f), gradeOf(s, f));
+export function gradeProblem(s: Save, f: FormId): "form" | "max" | "seeds" | "parts" | null {
+  const r = FORMS[f].recipes[0];
+  if (!s.forms.includes(f) || !r) return "form";
+  if (gradeOf(s, f) >= topGrade(f)) return "max";
+  const why = missing(s, r);
+  return why === "form" ? "form" : why;
+}
+/** Fuse a form again with its own (first) recipe: one grade up, wearing the new look. */
+export function gradeUp(s: Save, f: FormId): boolean {
+  if (gradeProblem(s, f)) return false;
+  pay(s, FORMS[f].recipes[0]!);
+  s.grade[f] = gradeOf(s, f) + 1;
+  delete s.look[f];
+  return true;
+}
+export function wear(s: Save, f: FormId, grade: number): boolean {
+  if (!s.forms.includes(f) || grade < 0 || grade > gradeOf(s, f)) return false;
+  if (grade === gradeOf(s, f)) delete s.look[f];
+  else s.look[f] = grade;
   return true;
 }
 
@@ -115,6 +150,7 @@ export function assemble(s: Save, item: Item): boolean {
 }
 
 export const tuneOf = (s: Save, f: FormId): Tune => ({ ...noTune(), ...s.tune[f] });
+export const tuneCap = (s: Save, f: FormId): number => TUNE_CAP[gradeOf(s, f)]!;
 /** Parts that could tune a form: whole ones, and those its fragments would make. */
 export const spareParts = (s: Save, f: FormId): number =>
   tuneParts(f).reduce((a, i) => a + has(s.bag, i) + Math.floor(has(s.frags, i) / (FRAGMENTS[i] ?? 1)), 0);
@@ -125,7 +161,7 @@ export const tuneCost = (s: Save, f: FormId, stat: TuneStat): { parts: number; c
 };
 export function tuneProblem(s: Save, f: FormId, stat: TuneStat): "form" | "max" | "parts" | "coins" | null {
   if (!s.forms.includes(f) || !tuneParts(f).length) return "form";
-  if (tuneOf(s, f)[stat] >= TUNE.max) return "max";
+  if (tuneOf(s, f)[stat] >= tuneCap(s, f)) return "max";
   const c = tuneCost(s, f, stat);
   if (spareParts(s, f) < c.parts) return "parts";
   if (has(s.bag, "gearCoin") < c.coins) return "coins";
