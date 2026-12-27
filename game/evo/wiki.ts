@@ -4,6 +4,7 @@
  *   docs/wiki/index.html    the start page
  *   docs/wiki/forms.html    all 20 forms, each attacking with its own skill effect
  *   docs/wiki/ants.html     the ants of all five maps: worker, carrier, soldier, queen
+ *   docs/wiki/items.html    seeds, evolution parts and utility items
  *   docs/wiki/effects.html  every skill and ultimate effect
  * Pictures come from docs/play/evo/, so run `npm run evo-site` first when the art changes.
  *   npm run evo-wiki
@@ -11,8 +12,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import utilityPlan from "./config/utility.json";
-import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE_CAP, edge, itemId, itemName, levelPower, stats, table, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
+import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE, TUNE_CAP, dropLevel, edge, whereFrom, itemId, itemName, levelPower, stats, table, tierName, topGrade, type FormId, type Item, type Line, type Tribe } from "./data.ts";
 import { KINDS, RULES, TACTICS } from "./field.ts";
+import { DANGER, MUTANT_CLASS, MUTANT_PIVOT, MUTANTS, attackName, mutantBattle, mutantLoot } from "./mutant.ts";
 import { EFFECTS, RARITY, frameMs, profile } from "./fx.ts";
 import { ELEMENT, KIND, LINE, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -51,7 +53,7 @@ const item = (i: Item, n: string): string => {
 const formLink = (id: FormId): string => `<a class="chip" href="forms.html#${id}">${bot(id)}${FORMS[id].name}</a>`;
 
 function page(file: string, title: string, body: string, script = ""): void {
-  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["effects.html", "Effect โจมตี"]]
+  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["items.html", "ไอเทม"], ["effects.html", "Effect โจมตี"]]
     .map(([href, name]) => `<a href="${href}"${href === file ? ' class="on"' : ""}>${name}</a>`).join("");
   writeFileSync(`${out}${file}`, `<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -99,6 +101,12 @@ h3 img{width:44px;height:44px}
 .ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
 .antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
 .antstage .pose{color:#9da7b3}
+.mutants td{text-align:center;vertical-align:top}.mutants .antstage canvas{width:150px;margin:auto}
+.items td .item{width:36px;height:36px}
+.utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
+.util.later{border-top-color:#6e7681;opacity:.8}.util h3{color:#e6edf3;flex-wrap:wrap}.util h3 .item{width:40px;height:40px}
+.util p{margin:.2em 0}.tag{font-size:.65em;padding:1px 8px;border-radius:10px;background:#30363d;color:#c9d1d9;font-weight:400}.tag.on{background:#238636;color:#fff}
 @media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
 @media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
 </style></head><body>
@@ -355,10 +363,33 @@ ${card(`ant-${t}-queen`, "ราชินี · Queen", "บอสท้าย�
 </section>`;
 }
 
+const MUT_ROLE: Record<string, string> = { dark: "เกราะหนา เดินช้า ตีเข้ายากที่สุด", death: "โจมตีแรงที่สุด เคียวคู่ฟันหนัก", mad: "เร็วมาก พุ่งไปมาไม่เป็นทาง (มาตั้งแต่ร่าง tier 3)", berserk: "ยิ่งเจ็บยิ่งแรง พลังโจมตีจาก ×2 ไปถึง ×5" };
+function mutantSection(): string {
+  const cls = MUTANTS.map((k) => {
+    const c = MUTANT_CLASS[k];
+    const b3 = mutantBattle(k, 3);
+    return `<tr><td><b style="color:${c.color}">${c.label}</b><br><small>${esc(MUT_ROLE[k]!)}</small></td><td>${Math.round(DANGER.speed * c.spd)} px/วิ${k === "mad" ? " (พุ่งเป็นช่วง)" : ""}</td><td>${Math.round(c.seconds * DANGER.time)} วินาที</td><td>${mutantBattle(k, 1).hp} / ${b3.hp}</td><td>${num(mutantBattle(k, 1).power)} / ${num(b3.power)}${b3.rage > 1 ? ` → ×${b3.rage}` : ""}</td><td>${b3.guard > 1 ? `ดาเมจที่โดน ÷${num(b3.guard)}` : "—"}</td></tr>`;
+  }).join("");
+  const grid = TRIBES.map((t) => `<tr><th style="color:${TRIBE[t].color}">${TRIBE[t].name}</th>${MUTANTS.map((k) => `<td>${antStage(`mutant-${t}-${k}`)}<small>${esc(attackName(t, k))}</small></td>`).join("")}</tr>`).join("");
+  const loot = [1, 3, 5].map((L) => `ระดับ ${L}: ${Object.entries(mutantLoot("ember", L).bag).map(([i]) => itemName(i as Item)).join(" + ")} ×${DANGER.coins}`).join(" · ");
+  return `<section class="tribe" id="mutant" style="--c:#ff4d6d">
+<h2>⚠ มดกลายพันธุ์ <small>Danger Event</small></h2>
+<p>ถ้าใช้ร่าง tier 2 ขึ้นไป แต่ละรอบมีโอกาส ${DANGER.chance * 100}% ที่มดกลายพันธุ์ของเผ่าในด่านจะออกมาใน wave 2 หรือ 3 มันออกจากประตูที่ไกลที่สุดแล้ว<b>ไล่จับหุ่น</b> ถ้าหนีพ้นจนหมดเวลา มันจะหายไปเอง ถ้าโดนจับ จะเข้า battle 1 ต่อ 1 ในฉากที่มืดกว่าราชินี</p>
+<p class="note">แพ้: ไม่จบรอบ กลับสนามด้วย HP ${DANGER.lostHp * 100}% ของที่เก็บมายังอยู่ครบ · ชนะ: ได้ชิ้นส่วนหายากทั้งชิ้น และ Gear Coin ${DANGER.coins} (${loot} · ด่าน EMBER) · ไม่ให้ Legendary Core</p>
+<table><thead><tr><th>แบบ</th><th>ความเร็วไล่</th><th>ไล่นาน</th><th>HP ระดับ 1 / 3</th><th>พลัง ระดับ 1 / 3</th><th>เกราะ</th></tr></thead><tbody>${cls}</tbody></table>
+<p class="lead">หุ่นเดิน 235–325 px/วิ · Rocket Boost ช่วยหนีได้ · หลังจบ battle หุ่นอยู่ยงคงกระพันสั้นๆ</p>
+<table class="mutants"><thead><tr><th></th>${MUTANTS.map((k) => `<th style="color:${MUTANT_CLASS[k].color}">${MUTANT_CLASS[k].label}</th>`).join("")}</tr></thead><tbody>${grid}</tbody></table>
+</section>`;
+}
+
+const MUTANT_PIVOT_Y = MUTANT_PIVOT[1];
 const antScript = `<script>
 const ART = ${JSON.stringify(ART)}, POSES = ${JSON.stringify(POSES)};
 // idle, three steps, attack, idle, hurt, idle, fall: 160 ms a beat
 const SEQ = [0,0,0,1,2,1,2,1,2,3,3,3,0,0,4,4,0,0,5,5,5,5,5];
+// mutants: breathe (0, 1), then strike: wind-up, impact, follow-through, recover
+const MSEQ = [0,1,0,1,0,1,2,3,3,4,5,0,1,0,1];
+const MPOSE = ["ยืน", "ยืน", "ง้าง", "ปะทะ", "ตามแรง", "กลับท่า"];
 const items = [...document.querySelectorAll(".antstage")].map((el) => {
   const c = el.querySelector("canvas"); const im = new Image(); im.src = ART + c.dataset.sheet + ".webp";
   return { el, c, g: c.getContext("2d"), im, label: el.querySelector(".pose"), last: -1 };
@@ -367,20 +398,93 @@ const seen = new Set();
 const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
 for (const s of items) io.observe(s.c);
 (function frame(now) {
-  const beat = Math.floor(now / 160) % SEQ.length, k = SEQ[beat];
+  const beat = Math.floor(now / 160) % SEQ.length;
   for (const s of items) {
+    const mutant = s.c.dataset.sheet.startsWith("mutant-");
+    const k = mutant ? MSEQ[beat % MSEQ.length] : SEQ[beat];
     if (!seen.has(s.c) || !s.im.complete || !s.im.naturalWidth || s.last === beat) continue;
     s.last = beat;
     const { g, c, im } = s, W = c.width, H = c.height, size = H * 1.05, cell = im.naturalWidth / 6;
     const lunge = k === 3 ? -14 : k === 4 ? 8 : 0;
     g.clearRect(0, 0, W, H);
     g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(W / 2, H - 14, W * 0.28, 9, 0, 0, 6.29); g.fill();
-    g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + lunge, H - 10 - size * 0.97, size, size);
-    s.label.textContent = POSES[k];
+    if (mutant) g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size * 0.5, H - 10 - size * ${MUTANT_PIVOT_Y}, size, size);
+    else g.drawImage(im, k * cell, 0, cell, cell, W / 2 - size / 2 + lunge, H - 10 - size * 0.97, size, size);
+    s.label.textContent = (mutant ? MPOSE : POSES)[k];
   }
   requestAnimationFrame(frame);
 })(performance.now());
 </script>`;
+
+// ---------- items.html ----------
+type PlanItemW = { id: string; name: string; th: string; group: string; mode: string[]; priority: string; effect: string; rule: string; source: string; cost?: Record<string, number>; cap?: number | null };
+const UITEMS = (utilityPlan as unknown as { items: PlanItemW[]; pouch: { slots: number; maxTotal: number; maxPerItem: number }; tutorial: Record<string, number> });
+const CAT_TH: Record<string, string> = { Signature: "Signature", Heart: "Heart", Weapon: "Weapon", "Legendary Core": "Legendary Core" };
+/** Where a category of part comes from, in the game's rules. */
+const SOURCE: Record<string, string> = {
+  Signature: `มดงาน: เศษ ${RULES.drop.signature * 100}% · มดแบก: ทั้งชิ้น`,
+  Heart: "ราชินี: เศษ 1 ชิ้นเมื่อชนะ",
+  Weapon: `มดงาน: เศษ ${RULES.drop.weapon * 100}% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ`,
+  "Legendary Core": "ราชินี: เศษ 5% เมื่อชนะ",
+};
+const MODE_TH: Record<string, string> = { field: "สนาม", battle: "battle", lab: "Lab" };
+const users = (i: Item): FormId[] => ids.filter((id) => FORMS[id].recipes.some((r) => r.seed === i || r.parts.some((p) => p.item === i)));
+const mapsFor = (i: Item): string => {
+  const lv = dropLevel(i);
+  const maps = whereFrom(i);
+  return maps.length ? `${maps.map((t) => TRIBE[t].name).join(" / ")} ระดับ ${lv}` : "—";
+};
+
+function partRows(tier: number): string {
+  const rows: string[] = [];
+  for (const id of ids.filter((x) => FORMS[x].tier === tier)) {
+    const r = FORMS[id].recipes.find((x) => !x.cross)!;
+    for (const p of r.parts) {
+      rows.push(`<tr><td>${item(p.item, "")}</td><td>${CAT_TH[p.category]}</td><td>${p.fragments}</td><td>${users(p.item).map(formLink).join("")}</td><td>${SOURCE[p.category]}</td><td>${mapsFor(p.item)}</td></tr>`);
+    }
+  }
+  return rows.join("\n");
+}
+const SEEDS = ITEMS.filter((i) => i.endsWith("Seed"));
+const seedRows = SEEDS.map((s) => {
+  const u = users(s);
+  const plain = u.filter((id) => FORMS[id].recipes.some((r) => r.seed === s && !r.cross));
+  return `<tr><td>${item(s, "")}</td><td>${plain.map(formLink).join("")}</td><td>${mapsFor(s)}</td></tr>`;
+}).join("\n");
+const seedCount = [1, 2, 3, 4, 5].slice(1).map((t) => {
+  const r = FORMS[ids.find((x) => FORMS[x].tier === t)!].recipes.find((x) => !x.cross)!;
+  return `T${t} ใช้ ${r.seeds} เมล็ด`;
+}).join(" · ");
+
+const ENEMY_TH: Record<string, string> = { Worker: "มดงาน", Bonus: "มดแบก", Soldier: "ทหาร", Queen: "ราชินี" };
+/** Where an item comes from in the game today (phase P0), not in the plan. */
+function gameSource(u: PlanItemW): string {
+  const out: string[] = [];
+  const start = UITEMS.tutorial[u.id];
+  if (start) out.push(`เริ่มเกม ×${start}`);
+  if (u.cost) out.push("สร้างที่ Workshop");
+  for (const d of UDROP) {
+    const n = d.base[u.id];
+    if (n) out.push(`${ENEMY_TH[d.enemy]} ×${n}`);
+    for (const r of d.rolls) if (r.id === u.id && ON(r.phase)) out.push(`${ENEMY_TH[d.enemy]} ${r.chance}%`);
+  }
+  return out.join(" · ");
+}
+function utilCard(u: PlanItemW): string {
+  const inGame = u.priority === "P0";
+  const id = itemId(u.id);
+  const cost = u.cost ? Object.entries(u.cost).map(([k, n]) => item(itemId(k), ` ×${n}`)).join("") : "";
+  return `<article class="util${inGame ? "" : " later"}">
+  <h3>${item(id, "")} <small>${esc(u.th)}</small> ${inGame ? '<span class="tag on">ในเกม</span>' : '<span class="tag">ยังไม่มีในเกม (P1)</span>'}</h3>
+  <p><b>${esc(u.effect)}</b></p><p class="lead">${esc(u.rule)}</p>
+  <dl><dt>ใช้ที่</dt><dd>${u.mode.map((m) => MODE_TH[m] ?? m).join(", ")}</dd>
+  ${cost ? `<dt>สร้างที่ Workshop</dt><dd>${cost}</dd>` : ""}
+  ${u.group === "active" ? `<dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน ${u.cap ?? UITEMS.pouch.maxPerItem} ชิ้น</dd>` : ""}
+  <dt>ได้จาก</dt><dd>${inGame ? gameSource(u) : `${esc(u.source)} <small>(ตามแผน)</small>`}</dd></dl>
+</article>`;
+}
+const actives = UITEMS.items.filter((u) => u.group === "active").sort((a, b) => a.priority.localeCompare(b.priority));
+const others = UITEMS.items.filter((u) => u.group !== "active").sort((a, b) => a.priority.localeCompare(b.priority));
 
 // ---------- index.html ----------
 const tree = TRIBES.map((t) => `<tr><th>${TRIBE[t].name}<br><small>${TRIBE[t].place} · ธาตุ${ELEMENT[t]}</small></th><td>${formLink("sprout")}</td>${FAMILY[t].map((id) => `<td>${formLink(id)}</td>`).join("")}</tr>`).join("\n");
@@ -390,7 +494,8 @@ page("index.html", "หน้าแรก", `<h1>Metal EVO Wiki</h1>
 <p class="lead">เกมหุ่นยนต์วิวัฒนาการ: ล้มมด เก็บชิ้นส่วน แล้วแปลงร่างหุ่นของคุณ ข้อมูลทุกหน้าสร้างจากตัวเกมโดยตรง</p>
 <div class="cards">
 <a class="card" href="forms.html"><b>ร่างทั้ง 20</b><p>ทุกร่างโจมตีให้ดูพร้อม effect สกิล ค่าพลัง สูตรวิวัฒน์ และเกรด</p></a>
-<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป และราชินีที่เรียนรู้</p></a>
+<a class="card" href="ants.html"><b>มดทุกตัว</b><p>มด 5 เผ่า × 4 แบบ ท่าทางเคลื่อนไหว ค่าพลัง ของที่ดรอป ราชินีที่เรียนรู้ และมดกลายพันธุ์ 20 ตัว (Danger Event)</p></a>
+<a class="card" href="items.html"><b>ไอเทม</b><p>Seed ชิ้นส่วนวิวัฒน์ทุกชิ้น และ Utility ทั้ง 16 ชนิด ได้จากไหน ใช้กับอะไร</p></a>
 <a class="card" href="effects.html"><b>Effect โจมตี</b><p>สกิล 6 สาย และท่าไม้ตาย 5 ร่าง ตกที่ไหน ยาวเท่าไร ร่างไหนใช้</p></a>
 <a class="card" href="../play/"><b>▶ เล่นเกม</b><p>เล่นใน browser ได้ทั้งคอมและมือถือ (แนวนอน)</p></a>
 </div>
@@ -408,7 +513,25 @@ ${ids.map(formCard).join("\n")}`, stageScript);
 page("ants.html", "มดทุกตัว", `<h1>มดทุกตัว</h1>
 <p class="lead">แต่ละด่านมีมดเผ่าของตัวเอง 4 แบบ ภาพแสดงท่าทั้ง 6 ท่าที่ใช้ในเกม ค่าในตารางเป็นระดับ 1 และ wave 1 · wave หลังแรงขึ้น และระดับที่สูงขึ้นคูณค่าตามตารางท้ายแต่ละเผ่า</p>
 <p>${TRIBES.map((t) => `<a class="chip" href="#${t}" style="padding:2px 10px">${TRIBE[t].name}</a>`).join("")}</p>
-${TRIBES.map(tribeSection).join("\n")}`, antScript);
+<p><a class="chip" href="#mutant" style="padding:2px 10px;color:#ff4d6d">⚠ มดกลายพันธุ์</a></p>
+${TRIBES.map(tribeSection).join("\n")}
+${mutantSection()}`, antScript);
+
+page("items.html", "ไอเทม", `<h1>ไอเทม</h1>
+<p class="lead">ของมี 3 กลุ่ม: Seed และชิ้นส่วนสำหรับวิวัฒน์ร่าง, Utility ที่ใช้ระหว่างเล่น และวัตถุดิบสำหรับสร้าง Utility · ชิ้นส่วนส่วนใหญ่ดรอปเป็นเศษ เศษครบแล้วประกอบเป็นชิ้นเต็มให้อัตโนมัติ</p>
+<p>${["seeds", "t2", "t3", "t4", "t5", "utility", "materials"].map((a, i) => `<a class="chip" style="padding:2px 10px" href="#${a}">${["Seed", "ชิ้นส่วน T2", "ชิ้นส่วน T3", "ชิ้นส่วน T4", "ชิ้นส่วน T5", "Utility", "วัตถุดิบ"][i]}</a>`).join("")}</p>
+<p class="note">สูตรวิวัฒน์ = Seed + ชิ้นส่วนเต็มของร่างนั้นอย่างละ 1 · ผสมสำเร็จ 100% เมื่อของครบ · ชิ้นส่วนของร่างที่มีแล้วใช้ Tune-up ร่างนั้น (เลเวล n ใช้ n ชิ้น + Gear Coin ${TUNE.coins}n) หรือผสมซ้ำเพื่อเลื่อนเกรด</p>
+<h2 id="seeds">Seed</h2>
+<p>ทุกสูตรใช้ Seed ของสายร่างปลายทาง: ${seedCount} · ทางข้ามสายตอนขึ้น T4 ใช้ Seed ของร่างปลายทางมากขึ้น (จำนวนปกติ + 4) · ได้จากมดงาน ${RULES.drop.seed * 100}% และราชินี 1 เมล็ดทุกครั้งที่ชนะ</p>
+<table class="items"><thead><tr><th>Seed</th><th>ใช้วิวัฒน์เป็น</th><th>ด่านที่ดรอปได้ตั้งแต่</th></tr></thead><tbody>${seedRows}</tbody></table>
+${[2, 3, 4, 5].map((t) => `<h2 id="t${t}">ชิ้นส่วน Tier ${t}</h2>
+<table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody>${partRows(t)}</tbody></table>`).join("\n")}
+<h2 id="utility">Utility</h2>
+<p>จัดใส่กระเป๋าภารกิจที่ Lab ก่อนออกเล่น: ไม่เกิน ${UITEMS.pouch.slots} ชนิด รวม ${UITEMS.pouch.maxTotal} ชิ้น · ของในกระเป๋าเก็บไว้ข้ามรอบ · เริ่มเกมได้ ${Object.entries(UITEMS.tutorial).map(([k, n]) => `${itemName(itemId(k))} ×${n}`).join(" และ ")} · กดใช้ด้วยปุ่ม 4 5 6 หรือแตะไอคอน · ใน battle การใช้ไอเทมนับเป็น 1 เทิร์น</p>
+<div class="utils">${actives.map(utilCard).join("")}</div>
+<h2 id="materials">วัตถุดิบและของใช้ใน Lab</h2>
+<p>Gear Coin ใช้สร้าง Utility และจ่ายค่า Tune-up · Scrap ใช้สร้าง Utility · ดูจำนวนที่มดแต่ละแบบให้ได้ใน <a href="ants.html">มดทุกตัว</a></p>
+<div class="utils">${others.map(utilCard).join("")}</div>`);
 
 page("effects.html", "Effect โจมตี", `<h1>Effect โจมตี</h1>
 <p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
@@ -428,4 +551,4 @@ ${fxRows}
 ${gradeRows}
 </tbody></table>`, flipbook);
 
-console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates)`);
+console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates)`);

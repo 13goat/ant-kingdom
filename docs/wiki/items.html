@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal EVO Wiki · ไอเทม</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+a{color:#79c0ff}h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid #30363d;padding-bottom:.3em}
+header{position:sticky;top:0;z-index:5;background:#0d1117ee;border-bottom:1px solid #30363d}
+header div{max-width:1100px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{padding:4px 12px;border-radius:6px;text-decoration:none}header a.on{background:#1f6feb;color:#fff}
+header b{margin-right:12px}
+.lead{color:#9da7b3}
+.note{background:#1c2430;border-left:4px solid #d29922;padding:10px 14px;border-radius:6px}
+.bot{display:inline-block;width:44px;height:44px;background-size:600% 100%;background-position:0 0;vertical-align:middle}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0 8px 0 0;margin:2px;text-decoration:none;color:#e6edf3}
+.item{display:inline-block;width:30px;height:30px;background:url(../play/evo/items.webp);background-size:700% 1100%;vertical-align:middle}
+.part{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #30363d;padding:4px 8px;text-align:left;vertical-align:middle}th{color:#9da7b3;font-weight:600}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:.5em 0 0}dt{color:#9da7b3}dd{margin:0}
+.effect,.form{background:#161b22;border:1px solid #30363d;border-left:4px solid var(--c);border-radius:10px;padding:16px;margin:16px 0}
+.effect{display:flex;gap:20px}
+.show{flex:0 0 220px;height:220px;border-radius:8px;background:radial-gradient(circle,#2a3240,#10151c);display:grid;place-items:center}
+.fx{background-repeat:no-repeat}
+.text{flex:1}h3{margin:0 0 .3em;display:flex;align-items:center;gap:10px;color:var(--c)}
+h3 img{width:44px;height:44px}
+.users{display:flex;flex-wrap:wrap;gap:4px}
+.grades{display:flex;gap:16px;flex-wrap:wrap}.grades figure{margin:0;text-align:center;background:#161b22;border-radius:8px;padding:8px}.grades .bot{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:block;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-decoration:none;color:#e6edf3}
+.card b{font-size:1.2em;color:#79c0ff}
+.tree td{text-align:center}.tree .chip{flex-direction:column;padding:4px 8px}.tree .bot{width:64px;height:64px}
+.form{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;scroll-margin-top:60px}
+.form h2{grid-column:1/-1;margin:0;border:0;display:flex;align-items:center;gap:12px;color:var(--c)}
+.form h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.stage canvas{width:100%;aspect-ratio:2/1;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);display:block}
+.stage .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.stage button.on{background:#1f6feb;border-color:#1f6feb}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+.mutants td{text-align:center;vertical-align:top}.mutants .antstage canvas{width:150px;margin:auto}
+.items td .item{width:36px;height:36px}
+.utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
+.util.later{border-top-color:#6e7681;opacity:.8}.util h3{color:#e6edf3;flex-wrap:wrap}.util h3 .item{width:40px;height:40px}
+.util p{margin:.2em 0}.tag{font-size:.65em;padding:1px 8px;border-radius:10px;background:#30363d;color:#c9d1d9;font-weight:400}.tag.on{background:#238636;color:#fff}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
+@media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="items.html" class="on">ไอเทม</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<main>
+<h1>ไอเทม</h1>
+<p class="lead">ของมี 3 กลุ่ม: Seed และชิ้นส่วนสำหรับวิวัฒน์ร่าง, Utility ที่ใช้ระหว่างเล่น และวัตถุดิบสำหรับสร้าง Utility · ชิ้นส่วนส่วนใหญ่ดรอปเป็นเศษ เศษครบแล้วประกอบเป็นชิ้นเต็มให้อัตโนมัติ</p>
+<p><a class="chip" style="padding:2px 10px" href="#seeds">Seed</a><a class="chip" style="padding:2px 10px" href="#t2">ชิ้นส่วน T2</a><a class="chip" style="padding:2px 10px" href="#t3">ชิ้นส่วน T3</a><a class="chip" style="padding:2px 10px" href="#t4">ชิ้นส่วน T4</a><a class="chip" style="padding:2px 10px" href="#t5">ชิ้นส่วน T5</a><a class="chip" style="padding:2px 10px" href="#utility">Utility</a><a class="chip" style="padding:2px 10px" href="#materials">วัตถุดิบ</a></p>
+<p class="note">สูตรวิวัฒน์ = Seed + ชิ้นส่วนเต็มของร่างนั้นอย่างละ 1 · ผสมสำเร็จ 100% เมื่อของครบ · ชิ้นส่วนของร่างที่มีแล้วใช้ Tune-up ร่างนั้น (เลเวล n ใช้ n ชิ้น + Gear Coin 10n) หรือผสมซ้ำเพื่อเลื่อนเกรด</p>
+<h2 id="seeds">Seed</h2>
+<p>ทุกสูตรใช้ Seed ของสายร่างปลายทาง: T2 ใช้ 1 เมล็ด · T3 ใช้ 1 เมล็ด · T4 ใช้ 2 เมล็ด · T5 ใช้ 3 เมล็ด · ทางข้ามสายตอนขึ้น T4 ใช้ Seed ของร่างปลายทางมากขึ้น (จำนวนปกติ + 4) · ได้จากมดงาน 5% และราชินี 1 เมล็ดทุกครั้งที่ชนะ</p>
+<table class="items"><thead><tr><th>Seed</th><th>ใช้วิวัฒน์เป็น</th><th>ด่านที่ดรอปได้ตั้งแต่</th></tr></thead><tbody><tr><td><span class="part"><span class="item" title="Crimson Seed" style="background-position:0% 0%"></span>Crimson Seed</span></td><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>EMBER ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed</span></td><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>GALE ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed</span></td><td><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>VENOM ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed</span></td><td><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>BOULDER ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed</span></td><td><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>TIDE ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Amber Seed" style="background-position:83.33333333333334% 0%"></span>Amber Seed</span></td><td><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a></td><td>EMBER / GALE ระดับ 1</td></tr></tbody></table>
+<h2 id="t2">ชิ้นส่วน Tier 2</h2>
+<table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody><tr><td><span class="part"><span class="item" title="Feather Claw" style="background-position:100% 0%"></span>Feather Claw</span></td><td>Signature</td><td>1</td><td><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>EMBER / GALE ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Bronze Jaw" style="background-position:0% 10%"></span>Bronze Jaw</span></td><td>Signature</td><td>1</td><td><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>VENOM ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Furry Plate" style="background-position:16.666666666666664% 10%"></span>Furry Plate</span></td><td>Signature</td><td>1</td><td><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>BOULDER ระดับ 1</td></tr>
+<tr><td><span class="part"><span class="item" title="Fin Ring" style="background-position:33.33333333333333% 10%"></span>Fin Ring</span></td><td>Signature</td><td>1</td><td><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>TIDE ระดับ 1</td></tr></tbody></table>
+<h2 id="t3">ชิ้นส่วน Tier 3</h2>
+<table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody><tr><td><span class="part"><span class="item" title="Blaze Heart" style="background-position:50% 10%"></span>Blaze Heart</span></td><td>Heart</td><td>3</td><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>EMBER ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Power Claw" style="background-position:66.66666666666666% 10%"></span>Power Claw</span></td><td>Signature</td><td>5</td><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>EMBER ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Aero Heart" style="background-position:83.33333333333334% 10%"></span>Aero Heart</span></td><td>Heart</td><td>3</td><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>GALE ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Jet Talon" style="background-position:100% 10%"></span>Jet Talon</span></td><td>Signature</td><td>5</td><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>GALE ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Mortar Heart" style="background-position:0% 20%"></span>Mortar Heart</span></td><td>Heart</td><td>3</td><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>VENOM ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Iron Jaw" style="background-position:16.666666666666664% 20%"></span>Iron Jaw</span></td><td>Signature</td><td>5</td><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>VENOM ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Titan Heart" style="background-position:33.33333333333333% 20%"></span>Titan Heart</span></td><td>Heart</td><td>3</td><td><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>BOULDER ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Dome Armor" style="background-position:50% 20%"></span>Dome Armor</span></td><td>Signature</td><td>5</td><td><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>BOULDER ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Marine Heart" style="background-position:66.66666666666666% 20%"></span>Marine Heart</span></td><td>Heart</td><td>3</td><td><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>TIDE ระดับ 2</td></tr>
+<tr><td><span class="part"><span class="item" title="Blade Tail" style="background-position:83.33333333333334% 20%"></span>Blade Tail</span></td><td>Signature</td><td>5</td><td><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>TIDE ระดับ 2</td></tr></tbody></table>
+<h2 id="t4">ชิ้นส่วน Tier 4</h2>
+<table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody><tr><td><span class="part"><span class="item" title="Piston Heart" style="background-position:100% 20%"></span>Piston Heart</span></td><td>Heart</td><td>5</td><td><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>EMBER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Twin Rocket" style="background-position:0% 30%"></span>Twin Rocket</span></td><td>Weapon</td><td>5</td><td><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>EMBER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Hydraulic Arm" style="background-position:16.666666666666664% 30%"></span>Hydraulic Arm</span></td><td>Signature</td><td>8</td><td><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>EMBER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Turbine Heart" style="background-position:33.33333333333333% 30%"></span>Turbine Heart</span></td><td>Heart</td><td>5</td><td><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>GALE ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Golden Talon" style="background-position:50% 30%"></span>Golden Talon</span></td><td>Weapon</td><td>5</td><td><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>GALE ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Jet Wing" style="background-position:66.66666666666666% 30%"></span>Jet Wing</span></td><td>Signature</td><td>8</td><td><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>GALE ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Siege Heart" style="background-position:83.33333333333334% 30%"></span>Siege Heart</span></td><td>Heart</td><td>5</td><td><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>VENOM ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Twin Mortar" style="background-position:100% 30%"></span>Twin Mortar</span></td><td>Weapon</td><td>5</td><td><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>VENOM ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Fortress Jaw" style="background-position:0% 40%"></span>Fortress Jaw</span></td><td>Signature</td><td>8</td><td><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>VENOM ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Bunker Heart" style="background-position:16.666666666666664% 40%"></span>Bunker Heart</span></td><td>Heart</td><td>5</td><td><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>BOULDER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Twin Bulldozer" style="background-position:33.33333333333333% 40%"></span>Twin Bulldozer</span></td><td>Weapon</td><td>5</td><td><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>BOULDER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Heavy Armor" style="background-position:50% 40%"></span>Heavy Armor</span></td><td>Signature</td><td>8</td><td><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>BOULDER ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Abyss Heart" style="background-position:66.66666666666666% 40%"></span>Abyss Heart</span></td><td>Heart</td><td>5</td><td><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>TIDE ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Razor Pincer" style="background-position:83.33333333333334% 40%"></span>Razor Pincer</span></td><td>Weapon</td><td>5</td><td><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>TIDE ระดับ 3</td></tr>
+<tr><td><span class="part"><span class="item" title="Tail Rotor" style="background-position:100% 40%"></span>Tail Rotor</span></td><td>Signature</td><td>8</td><td><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>TIDE ระดับ 3</td></tr></tbody></table>
+<h2 id="t5">ชิ้นส่วน Tier 5</h2>
+<table class="items"><thead><tr><th>ชิ้นส่วน</th><th>ประเภท</th><th>เศษต่อชิ้น</th><th>ใช้กับร่าง</th><th>ได้จาก</th><th>ด่าน</th></tr></thead><tbody><tr><td><span class="part"><span class="item" title="Lion Heart" style="background-position:0% 50%"></span>Lion Heart</span></td><td>Heart</td><td>10</td><td><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>EMBER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Triple Missile" style="background-position:16.666666666666664% 50%"></span>Triple Missile</span></td><td>Weapon</td><td>10</td><td><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>EMBER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Steel Mane" style="background-position:33.33333333333333% 50%"></span>Steel Mane</span></td><td>Signature</td><td>12</td><td><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>EMBER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="King Crown" style="background-position:50% 50%"></span>King Crown</span></td><td>Legendary Core</td><td>5</td><td><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>ราชินี: เศษ 5% เมื่อชนะ</td><td>EMBER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Strato Heart" style="background-position:66.66666666666666% 50%"></span>Strato Heart</span></td><td>Heart</td><td>10</td><td><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>GALE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Wing Missiles" style="background-position:83.33333333333334% 50%"></span>Wing Missiles</span></td><td>Weapon</td><td>10</td><td><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>GALE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Triple Turbine" style="background-position:100% 50%"></span>Triple Turbine</span></td><td>Signature</td><td>12</td><td><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>GALE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Sky Reactor" style="background-position:0% 60%"></span>Sky Reactor</span></td><td>Legendary Core</td><td>5</td><td><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>ราชินี: เศษ 5% เมื่อชนะ</td><td>GALE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Magma Heart" style="background-position:16.666666666666664% 60%"></span>Magma Heart</span></td><td>Heart</td><td>10</td><td><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>VENOM ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Siege Cannon" style="background-position:33.33333333333333% 60%"></span>Siege Cannon</span></td><td>Weapon</td><td>10</td><td><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>VENOM ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Furnace Jaw" style="background-position:50% 60%"></span>Furnace Jaw</span></td><td>Signature</td><td>12</td><td><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>VENOM ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Volcano Core" style="background-position:66.66666666666666% 60%"></span>Volcano Core</span></td><td>Legendary Core</td><td>5</td><td><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>ราชินี: เศษ 5% เมื่อชนะ</td><td>VENOM ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Citadel Heart" style="background-position:83.33333333333334% 60%"></span>Citadel Heart</span></td><td>Heart</td><td>10</td><td><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>BOULDER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Twin Turret" style="background-position:100% 60%"></span>Twin Turret</span></td><td>Weapon</td><td>10</td><td><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>BOULDER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Tank Treads" style="background-position:0% 70%"></span>Tank Treads</span></td><td>Signature</td><td>12</td><td><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>BOULDER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Fortress Core" style="background-position:16.666666666666664% 70%"></span>Fortress Core</span></td><td>Legendary Core</td><td>5</td><td><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>ราชินี: เศษ 5% เมื่อชนะ</td><td>BOULDER ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Dragon Heart" style="background-position:33.33333333333333% 70%"></span>Dragon Heart</span></td><td>Heart</td><td>10</td><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>ราชินี: เศษ 1 ชิ้นเมื่อชนะ</td><td>TIDE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Anchor Blades" style="background-position:50% 70%"></span>Anchor Blades</span></td><td>Weapon</td><td>10</td><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>มดงาน: เศษ 5% · ทหาร: เศษ 1–3 และทั้งชิ้น 5% เมื่อชนะ</td><td>TIDE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Coil Armor" style="background-position:66.66666666666666% 70%"></span>Coil Armor</span></td><td>Signature</td><td>12</td><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>มดงาน: เศษ 15% · มดแบก: ทั้งชิ้น</td><td>TIDE ระดับ 4</td></tr>
+<tr><td><span class="part"><span class="item" title="Abyss Trident" style="background-position:83.33333333333334% 70%"></span>Abyss Trident</span></td><td>Legendary Core</td><td>5</td><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>ราชินี: เศษ 5% เมื่อชนะ</td><td>TIDE ระดับ 4</td></tr></tbody></table>
+<h2 id="utility">Utility</h2>
+<p>จัดใส่กระเป๋าภารกิจที่ Lab ก่อนออกเล่น: ไม่เกิน 3 ชนิด รวม 6 ชิ้น · ของในกระเป๋าเก็บไว้ข้ามรอบ · เริ่มเกมได้ Repair Kit ×2 และ Radar ×1 · กดใช้ด้วยปุ่ม 4 5 6 หรือแตะไอคอน · ใน battle การใช้ไอเทมนับเป็น 1 เทิร์น</p>
+<div class="utils"><article class="util">
+  <h3><span class="part"><span class="item" title="Repair Kit" style="background-position:100% 70%"></span>Repair Kit</span> <small>ซ่อมระบบ</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>ฟื้น HP 35% ของ Max HP ปัดขึ้น ไม่เกิน HP สูงสุด</b></p><p class="lead">ใช้ได้เมื่อ HP &gt; 0 และยังไม่เต็ม หากเต็มหรือเครื่องดับให้ปฏิเสธ ใน Battle ถือเป็น 1 เทิร์น</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม, battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×3</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×6</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>เริ่มเกม ×2 · สร้างที่ Workshop</dd></dl>
+</article><article class="util">
+  <h3><span class="part"><span class="item" title="Rocket Boost" style="background-position:0% 80%"></span>Rocket Boost</span> <small>เร่งความเร็ว</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>ความเร็วเคลื่อนที่ +40% นาน 6 วินาที</b></p><p class="lead">ใช้ไล่ Special Bonus หรือหลบศัตรู ไม่ทะลุกำแพง ไม่เพิ่มความเร็วโจมตี ใช้ซ้ำขณะมีผลไม่ได้</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×4</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×8</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>สร้างที่ Workshop</dd></dl>
+</article><article class="util">
+  <h3><span class="part"><span class="item" title="Radar" style="background-position:16.666666666666664% 80%"></span>Radar</span> <small>ค้นหามดพิเศษ</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>ชี้ทิศและตำแหน่ง Special Bonus ที่ใกล้ที่สุดในด่านปัจจุบัน 15 วินาที</b></p><p class="lead">ค้นเฉพาะตัวที่มีอยู่จริง ไม่สร้างมดใหม่ หากไม่มีเป้าหมายหรือ Radar ยังทำงานอยู่ ไม่หักไอเทม เมื่อมดตาย/หนี ให้หยุดชี้</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×5</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×10</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>เริ่มเกม ×1 · สร้างที่ Workshop</dd></dl>
+</article><article class="util">
+  <h3><span class="part"><span class="item" title="Energy Shield" style="background-position:33.33333333333333% 80%"></span>Energy Shield</span> <small>เกราะพลังงาน</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>สร้างเกราะรับความเสียหาย 30% ของ Max HP อยู่ได้ไม่เกิน 2 การโจมตีของศัตรู</b></p><p class="lead">หักจากเกราะก่อน HP เกราะที่เหลือหมดอายุหลังศัตรูตอบโต้ครบ 2 ครั้ง ใช้ซ้ำตอนยังมีเกราะไม่ได้</p>
+  <dl><dt>ใช้ที่</dt><dd>battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×5</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×10</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>สร้างที่ Workshop</dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Magnet" style="background-position:83.33333333333334% 80%"></span>Magnet</span> <small>แม่เหล็กเก็บของ</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>รัศมีเก็บกล่องเสบียงในฉาก × 3 เป็นเวลา 12 วินาที</b></p><p class="lead">ใช้กับเสบียงที่วางในฉากเท่านั้น ไม่ดึงมดหรือ Part จากศัตรู ไม่เพิ่ม Drop ใช้ซ้ำขณะมีผลไม่ได้</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×4</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×8</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft, Bonus Chest <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Coolant" style="background-position:100% 80%"></span>Coolant</span> <small>ลดความร้อน</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>รีเซ็ต Skill Cooldown เป็น 0 เพื่อให้ใช้ Skill ได้ในเทิร์นถัดไป</b></p><p class="lead">ใช้ได้เมื่อ CD &gt; 0 เท่านั้น ศัตรูยังตอบโต้ตามปกติ ไม่ร่าย Skill เพิ่มในเทิร์นเดียว</p>
+  <dl><dt>ใช้ที่</dt><dd>battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×3</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×8</span><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell ×1</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Shock Bomb" style="background-position:0% 90%"></span>Shock Bomb</span> <small>ระเบิดช็อก</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>สร้างดาเมจ 70% ของ Basic Attack ต่อเป้าหมาย และหยุดการตอบโต้ของ Soldier 1 ครั้ง</b></p><p class="lead">Queen ยังตอบโต้ได้ แต่ดาเมจครั้งนั้นลด 30% จำกัด 1 ครั้งต่อ Battle กันล็อกศัตรูต่อเนื่อง</p>
+  <dl><dt>ใช้ที่</dt><dd>battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×6</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×12</span><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell ×1</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 1 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Overdrive" style="background-position:16.666666666666664% 90%"></span>Overdrive</span> <small>เพิ่มกำลังโจมตี</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>Basic Attack 2 ครั้งถัดไป แรงขึ้น 60% ภายใน Battle เดียว</b></p><p class="lead">ไม่บัฟ Skill, Counter หรือ Shock Bomb ใช้ซ้ำหากบัฟยังไม่หมดไม่ได้ สิ้นสุดเมื่อจบ Battle</p>
+  <dl><dt>ใช้ที่</dt><dd>battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×7</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×15</span><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell ×1</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 3 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft หลังปลดล็อก <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Teleporter" style="background-position:33.33333333333333% 90%"></span>Teleporter</span> <small>กลับฐานทันที</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>กลับ Evolution Lab ทันทีพร้อมของที่ได้แล้ว</b></p><p class="lead">ใช้เมื่อยังมีชีวิตและไม่มี Battle กำลังทำงาน ไม่มีรางวัลจากมดที่ยังไม่ถูกกำจัด ทางกลับแบบช่องทางปกติยังฟรี</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×6</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×12</span><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell ×1</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 1 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft หลังปลดล็อก <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Revive Chip" style="background-position:50% 90%"></span>Revive Chip</span> <small>กู้ระบบหลังเครื่องดับ</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>เมื่อ HP ถึง 0 ให้เลือกกู้ระบบ ฟื้น HP 30% ของ Max HP</b></p><p class="lead">ต้องจองไว้ในกระเป๋าภารกิจ จำกัด 1 ครั้งต่อการออกจาก Lab ยืนยันก่อนเกมตัดสินแพ้ ไม่รีเซ็ต HP ของศัตรู ไม่ได้รางวัลซ้ำ</p>
+  <dl><dt>ใช้ที่</dt><dd>สนาม, battle</dd>
+  <dt>สร้างที่ Workshop</dt><dd><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap ×10</span><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin ×25</span><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell ×2</span></dd>
+  <dt>ใส่กระเป๋า</dt><dd>ได้ไม่เกิน 1 ชิ้น</dd>
+  <dt>ได้จาก</dt><dd>Craft หลังปลดล็อก <small>(ตามแผน)</small></dd></dl>
+</article></div>
+<h2 id="materials">วัตถุดิบและของใช้ใน Lab</h2>
+<p>Gear Coin ใช้สร้าง Utility และจ่ายค่า Tune-up · Scrap ใช้สร้าง Utility · ดูจำนวนที่มดแต่ละแบบให้ได้ใน <a href="ants.html">มดทุกตัว</a></p>
+<div class="utils"><article class="util">
+  <h3><span class="part"><span class="item" title="Scrap" style="background-position:50% 80%"></span>Scrap</span> <small>เศษโลหะทั่วไป</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>วัตถุดิบประกอบ Utility ใน Lab</b></p><p class="lead">รวมกองตาม ID แยกจาก Fragment ของ Evolution ห้ามแปลงเป็น Part โดยตรง</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>มดงาน 35% · ทหาร ×3 · ราชินี ×5</dd></dl>
+</article><article class="util">
+  <h3><span class="part"><span class="item" title="Gear Coin" style="background-position:66.66666666666666% 80%"></span>Gear Coin</span> <small>เงินช่างกล</small> <span class="tag on">ในเกม</span></h3>
+  <p><b>ค่าประกอบ Utility และค่าบริการ Lab ที่เพิ่มในอนาคต</b></p><p class="lead">ไม่ใช้ซื้อ Seed หรือ Part โดยตรงใน Prototype</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>มดงาน ×1 · มดแบก ×5 · ทหาร ×8 · ราชินี ×15</dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Energy Cell" style="background-position:66.66666666666666% 90%"></span>Energy Cell</span> <small>เซลล์พลังงาน</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>ส่วนประกอบของ Utility ขั้นสูง</b></p><p class="lead">เก็บเป็นวัตถุดิบ Craft ไม่เพิ่มเกจพลังงานใหม่ในการเล่นช่วง Prototype</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>Soldier, Queen <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Data Chip" style="background-position:83.33333333333334% 90%"></span>Data Chip</span> <small>ข้อมูลเทคโนโลยี</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>ใช้วิจัยเพื่อปลดล็อกสูตร Overdrive, Teleporter และ Revive Chip แบบถาวร</b></p><p class="lead">ใช้ครั้งเดียวต่อสูตรตามจำนวนที่กำหนด ปลดล็อกแล้วผลิตซ้ำได้โดยไม่เสีย Chip อีก</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>Soldier, Queen <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="XP Crystal" style="background-position:100% 90%"></span>XP Crystal</span> <small>คริสตัลประสบการณ์</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>เพิ่ม EXP 30 หน่วยต่อชิ้น ให้ตัวละครที่กำลังใช้งาน</b></p><p class="lead">ใช้ใน Lab เท่านั้น จำนวน EXP เป็นค่าเริ่มทดสอบ รองรับ Level Up ตามระบบเดิม ไม่ข้าม Tier และไม่ใช้เมื่อ EXP รับเพิ่มไม่ได้</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>Worker, Queen <small>(ตามแผน)</small></dd></dl>
+</article><article class="util later">
+  <h3><span class="part"><span class="item" title="Bonus Chest" style="background-position:0% 100%"></span>Bonus Chest</span> <small>กล่องรางวัล</small> <span class="tag">ยังไม่มีในเกม (P1)</span></h3>
+  <p><b>เปิดใน Lab ได้ Gear Coin 15 + Scrap 5 + Utility 1 ชิ้น</b></p><p class="lead">สุ่ม Utility 5 ชนิด โอกาสอย่างละ 20% (Repair Kit, Rocket Boost, Radar, Energy Shield, Magnet) ไม่มี Evo Part หรือ Seed เปิดซ้ำด้วยธุรกรรมเดิมไม่ได้</p>
+  <dl><dt>ใช้ที่</dt><dd>Lab</dd>
+  
+  
+  <dt>ได้จาก</dt><dd>Queen <small>(ตามแผน)</small></dd></dl>
+</article></div>
+<p class="lead">สร้างจากข้อมูลของเกมด้วย <code>npm run evo-wiki</code> · ภาพจากงานศิลป์ของเจ้าของเกม</p>
+</main></body></html>

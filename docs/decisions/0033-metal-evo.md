@@ -49,6 +49,14 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
     0.56 s (the six-frame ones were 0.4 s, too quick to see) and ultimates are drawn 1.25×, not 2×, a skill.
     The pack's grade modifiers (1.25× size, more sparks) were too small to see, so God adds a golden glow and two
     rings where a skill lands (owner, 2026-12-27); drawn in code until there is art for it.
+12. **Added 2026-12-27: Danger Event (owner's mutant ant pack).** With a tier 2+ form, 30% of runs plan a mutant of
+    the map's tribe in wave 2 or 3 (Mad from tier 3). It chases the robot from the farthest door; outrun it for half
+    the pack's seconds and it leaves; caught, it is a 1v1 battle in a darker scene. The owner chose: a loss costs HP
+    (back to 15%) and the run goes on; a win gives one whole rare part plus 20 Gear Coin. Never a Legendary Core,
+    so option D (item 9) stays the bottleneck. The pack's class numbers set the battle: def divides the player's
+    damage (1 + 0.25·(def − 1)), Berserk's atk range [2, 5] grows its power as its HP drops. The plan uses its own
+    random stream, so runs without a mutant are unchanged. Bots (60 seeds a form): caught 0–59% by class, won
+    42–67% of the duels they met; the run win rate stays about the same (62%).
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

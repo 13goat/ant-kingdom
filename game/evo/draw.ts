@@ -1,4 +1,5 @@
 /** Draws the field and the battle on one 1672 x 941 canvas. Reads the game and never changes it. */
+import { DANGER, MUTANT_CLASS, MUTANT_FRAME_MS, MUTANT_PIVOT, type MutantKind } from "./mutant.ts";
 import type { Battle, Round } from "./battle.ts";
 import { FORMS, ITEMS, sheet, TRIBE, TRIBES, type FormId, type Tribe } from "./data.ts";
 import { EFFECTS, frameMs, profile, RARITY } from "./fx.ts";
@@ -220,6 +221,8 @@ export class Stage {
     // Things further down the screen are nearer, so they are drawn later.
     const row: { y: number; draw: () => void }[] = f.ants.map((a) => ({ y: a.y, draw: () => this.ant(f, a, mix(a.px, a.x), mix(a.py, a.y), now) }));
     row.push({ y: hy, draw: () => this.hero(f, hx, hy, now) });
+    const m = f.mutant;
+    if (m) row.push({ y: m.y, draw: () => this.mutantField(f, mix(m.px, m.x), mix(m.py, m.y), now) });
     for (const r of row.sort((a, b) => a.y - b.y)) r.draw();
     this.drawFx(now, { x: hx, y: hy - 60 });
 
@@ -232,8 +235,47 @@ export class Stage {
     }
     for (const s of f.acid) this.oval(mix(s.px, s.x), mix(s.py, s.y) - 24, 12, 12, "#c6f135", "#4d6b12");
     this.effects(now, dt);
+    if (f.mutant) {
+      // Danger: the edges darken and pulse while it hunts, more as it comes near.
+      const near = Math.max(0, 1 - Math.hypot(f.mutant.x - h.x, f.mutant.y - h.y) / 900);
+      this.vignette(`rgba(70,0,40,${0.25 + 0.4 * near + 0.1 * Math.sin(now / 140)})`);
+    }
     const low = 1 - h.hp / f.maxHp;
     if (low > 0.6 && !f.result) this.vignette(`rgba(208,32,16,${(low - 0.6) * (1.2 + 0.4 * Math.sin(now / 160))})`);
+    g.restore();
+  }
+
+  /** A mutant sheet: six 256 px cells looking left, feet at MUTANT_PIVOT of the cell. */
+  private mutantSprite(sheet: string, frame: number, x: number, y: number, size: number, right: boolean): void {
+    const im = ready(sheet);
+    if (!im) return;
+    const { g } = this;
+    g.save();
+    g.translate(x, y);
+    if (right) g.scale(-1, 1);
+    g.drawImage(im, frame * 256, 0, 256, 256, -size * MUTANT_PIVOT[0], -size * MUTANT_PIVOT[1], size, size);
+    g.restore();
+  }
+  /** The chasing mutant: idle frames, a red glow under it, and a ring that empties as its time runs out. */
+  private mutantField(f: Field, x: number, y: number, now: number): void {
+    const m = f.mutant!;
+    const c = MUTANT_CLASS[m.kind];
+    const pulse = 0.5 + 0.5 * Math.sin(now / 110);
+    this.oval(x, y, 80 + 10 * pulse, 26, `rgba(200,20,60,${0.25 + 0.25 * pulse})`, c.color);
+    const size = 200 * c.renderScale;
+    this.mutantSprite(`mutant-${f.tribe}-${m.kind}`, Math.floor(now / MUTANT_FRAME_MS[0]!) % 2, x, y + 6, size, m.face > 0);
+    const { g } = this;
+    const left = Math.max(0, (m.until - f.time) / (c.seconds * DANGER.time));
+    g.save();
+    g.lineWidth = 7;
+    g.strokeStyle = "#1a0710c0";
+    g.beginPath(); g.arc(x, y - size * 0.62, 22, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = c.color;
+    g.beginPath(); g.arc(x, y - size * 0.62, 22, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); g.stroke();
+    g.fillStyle = "#ff4d6d";
+    g.font = "bold 26px sans-serif";
+    g.textAlign = "center";
+    g.fillText("!", x, y - size * 0.62 + 9);
     g.restore();
   }
 
@@ -364,13 +406,19 @@ export class Stage {
     this.cast = false;
   }
   /** round: the turn being shown, t seconds after it began; null while the player thinks. */
-  battle(b: Battle, queen: boolean, tribe: Tribe, form: FormId, round: Round | null, t: number, now: number): void {
+  battle(b: Battle, queen: boolean, tribe: Tribe, form: FormId, round: Round | null, t: number, now: number, mutant: MutantKind | null = null): void {
     const { g } = this;
     const dt = this.begin(now);
     const arena = ready("map-arena");
     if (arena) g.drawImage(arena, 0, 0, W, H);
     g.fillStyle = `${TRIBE[tribe].color}22`;
     g.fillRect(0, 0, W, H);
+    if (mutant) {
+      // Darker than the queen's: the lab goes dim, the edges red, and it breathes.
+      g.fillStyle = "rgba(8,2,16,0.62)";
+      g.fillRect(0, 0, W, H);
+      this.vignette(`rgba(150,10,40,${0.45 + 0.15 * Math.sin(now / 300)})`);
+    }
     const pulse = round ? Math.sin(Math.PI * Math.min(1, t / (TURN.strike * 2))) ** 3 : 0;
     const after = !!round && t >= TURN.strike;
     if (after && !this.landed) {
@@ -400,7 +448,7 @@ export class Stage {
     const ax = 1235 - lunge(round?.ant) * pulse * 420 + shiver(round?.hurtAnt ?? 0);
     const antDead = b.ant.hp <= 0 && (!round || after);
     const w = queen ? 760 : 640;
-    const size = queen ? 680 : 580;
+    const size = mutant ? 560 * MUTANT_CLASS[mutant].renderScale : queen ? 680 : 580;
     this.oval(ax, 742, w * 0.4, 30, "#1c1512a0");
     {
       g.save();
@@ -410,7 +458,12 @@ export class Stage {
       else g.scale(1, crouch + Math.sin(now / 380) * 0.012);
       if (after && round.hurtAnt && t < TURN.strike + 0.12) g.filter = "brightness(1.8)";
       const pose = antDead ? 5 : after && round.hurtAnt && t < TURN.strike + 0.35 ? 4 : round && round.ant !== "guard" && t > 0.15 && t < 0.65 ? 3 : 0;
-      this.sprite(`ant-${tribe}-${queen ? "queen" : "soldier"}`, pose, 0, 0, size, false);
+      if (mutant) {
+        // Its own strike: wind-up, impact, follow-through, recover over the blow; otherwise breathing.
+        const k = round && round.ant !== "guard" && !antDead ? (t - 0.1) / 0.6 : -1;
+        const strike = k >= 0 && k < 1 ? 2 + Math.min(3, Math.floor(k * 4)) : Math.floor(now / MUTANT_FRAME_MS[0]!) % 2;
+        this.mutantSprite(`mutant-${tribe}-${mutant}`, strike, 0, 0, size, false);
+      } else this.sprite(`ant-${tribe}-${queen ? "queen" : "soldier"}`, pose, 0, 0, size, false);
       g.restore();
     }
     if (!round && !b.result) {

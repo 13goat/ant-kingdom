@@ -3,6 +3,7 @@
  * the same seed and input replay exactly. The player walks, calls the next ants early, and has one skill.
  */
 import { Rng } from "../sim/rng.ts";
+import { DANGER, MUTANT_CLASS, MUTANTS, mutantBattle, type MutantKind } from "./mutant.ts";
 import { edge, FORMS, FRAGMENTS, guarded, levelPower, noTune, stats, table, TRIBE, tuned, type Bag, type Tune, type FormId, type Item, type Stats, type Table, type Tribe } from "./data.ts";
 import { utility, utilityLoot } from "./utility.ts";
 
@@ -58,6 +59,8 @@ export interface Acid { x: number; y: number; px: number; py: number; tx: number
 export interface Loot { x: number; y: number; gem: number; kit: boolean; item: Item | null; frag?: boolean; rich: boolean; pulled: boolean }
 export interface Shell { x: number; y: number; at: number; r: number; damage: number }
 export interface Pool { x: number; y: number; r: number; until: number; dps: number }
+/** The Danger Event: a mutant ant that chases the robot for a while (mutant.ts). */
+export interface Mutant { kind: MutantKind; x: number; y: number; px: number; py: number; face: number; until: number; turn: number; dx: number; dy: number; rush: number }
 export interface Squad { n: number; wave: number; called: boolean; left: Kind[]; doors: number[]; next: number; main: Kind; tactic: Tactic; learned: boolean }
 interface Tally { budget: number; cost: Record<Kind, number>; hurt: Record<Kind, number>; alive: number; tactic: Tactic }
 
@@ -71,7 +74,7 @@ export type Event =
   | { t: "hurt"; n: number } | { t: "splash"; x: number; y: number }
   | { t: "pick"; what: "gem" | "kit" } | { t: "item"; item: Item; n: number; frag: boolean } | { t: "use"; item: Item }
   | { t: "squad"; squad: Squad } | { t: "skill"; x: number; y: number; delay: number } | { t: "wave"; wave: number } | { t: "clear"; wave: number }
-  | { t: "carrier" | "found" | "escaped" | "caught" | "offer" | "card" | "duel" | "end" };
+  | { t: "carrier" | "found" | "escaped" | "caught" | "offer" | "card" | "duel" | "end" | "mutant" | "gone" };
 
 const perKind = (): Record<Kind, number> => ({ runner: 0, brute: 0, spitter: 0 });
 const CELL = 38;
@@ -84,7 +87,13 @@ export class Field {
   tick = 0;
   result: "win" | "loss" | null = null;
   /** A soldier ambush or the queen is waiting: the field stands still until afterDuel(). */
-  duel: "soldier" | "queen" | null = null;
+  duel: "soldier" | "queen" | "mutant" | null = null;
+  /** The mutant chasing now, and the one this run will send (planned at the start, from its own dice). */
+  mutant: Mutant | null = null;
+  readonly planned: { wave: number; delay: number; kind: MutantKind } | null;
+  /** The mutant of the battle now being fought. */
+  foe: MutantKind | null = null;
+  private waveStart = 0;
   hero = { x: 836, y: 490, px: 836, py: 490, dx: 0, dy: 0, face: 1, hp: 0, safe: 0, shield: 0, swing: -9, hurt: -9 };
   level = Object.fromEntries(CARDS.map((c) => [c, 0])) as Record<Card, number>;
   ants: Ant[] = [];
@@ -143,6 +152,14 @@ export class Field {
     for (let d = 0; !this.open(this.hero.x, this.hero.y); d += 10) this.hero.y = 490 + (d % 20 ? d : -d);
     this.hero.px = this.hero.x;
     this.hero.py = this.hero.y;
+    // Its own dice, so that a run without a mutant plays exactly as before.
+    this.rng2 = new Rng(seed * 17 + 0x6d61);
+    const dice = new Rng(seed * 31 + 0x6d75);
+    const tier = FORMS[form].tier;
+    if (tier >= DANGER.minTier && dice.next() < DANGER.chance) {
+      const kinds = MUTANTS.filter((k) => k !== "mad" || tier >= DANGER.madTier);
+      this.planned = { wave: 2 + dice.int(2), delay: DANGER.delay[0] + dice.next() * (DANGER.delay[1] - DANGER.delay[0]), kind: kinds[dice.int(kinds.length)]! };
+    } else this.planned = null;
   }
 
   get time(): number { return this.tick / HZ; }
@@ -257,9 +274,11 @@ export class Field {
     const was = this.duel;
     if (!was) return;
     this.duel = null;
-    this.hero.hp = Math.min(this.maxHp, won ? hp + this.maxHp * RULES.hero.healAfterDuel : 0);
+    this.foe = null;
+    const lost = was === "mutant" ? Math.max(1, Math.round(this.maxHp * DANGER.lostHp)) : 0; // a mutant costs health, not the run
+    this.hero.hp = Math.min(this.maxHp, won ? hp + this.maxHp * RULES.hero.healAfterDuel : lost);
     this.hero.safe = this.time + RULES.hero.safeAfterDuel;
-    if (!won) this.finish("loss");
+    if (!won && was !== "mutant") this.finish("loss");
     else if (was === "queen") this.finish("win");
   }
 
@@ -322,6 +341,7 @@ export class Field {
       this.resting = false;
       this.wave++;
       this.squadsSent = 0;
+      this.waveStart = this.time;
       this.events.push({ t: "wave", wave: this.wave });
     }
     const n = this.squadCount++;
@@ -389,6 +409,8 @@ export class Field {
     this.moveHero();
     if (this.tick % 6 === 1) this.findWays();
     this.moveAnts();
+    this.moveMutant();
+    if (this.duel) return;
     this.moveAcid();
     if (this.result) return;
     this.fight();
@@ -464,7 +486,7 @@ export class Field {
     }
   }
 
-  private clearLine(a: Ant): boolean {
+  private clearLine(a: { x: number; y: number }): boolean {
     const h = this.hero;
     return !TRIBE[this.tribe].blocks.some(([bx, by, w, hh]) => {
       let [from, to] = [0, 1];
@@ -481,7 +503,7 @@ export class Field {
     });
   }
 
-  private heading(a: Ant): [number, number] {
+  private heading(a: { x: number; y: number }): [number, number] {
     const h = this.hero;
     let [tx, ty] = [h.x, h.y];
     if (!this.clearLine(a)) {
@@ -545,6 +567,48 @@ export class Field {
       }
     }
   }
+
+  /** The Danger Event: comes in its wave from the far door, chases, and leaves when its time is up. */
+  private moveMutant(): void {
+    const plan = this.planned;
+    if (plan && !this.mutant && this.wave === plan.wave && !this.resting && this.time >= this.waveStart + plan.delay && !this.met) {
+      this.met = true;
+      const far = [...this.doors].sort((a, b) => this.far(b) - this.far(a))[0]!;
+      this.mutant = { kind: plan.kind, x: far.x, y: far.y, px: far.x, py: far.y, face: 1, until: this.time + MUTANT_CLASS[plan.kind].seconds * DANGER.time, turn: 0, dx: 0, dy: 0, rush: 1 };
+      this.events.push({ t: "mutant" });
+    }
+    const m = this.mutant;
+    if (!m) return;
+    m.px = m.x;
+    m.py = m.y;
+    if (this.time >= m.until) {
+      this.mutant = null;
+      this.events.push({ t: "gone" });
+      return;
+    }
+    let [x, y] = this.heading(m);
+    if (m.kind === "mad") {
+      // Erratic: short rushes off to one side, then a breath.
+      if (this.time >= m.turn) {
+        const a = (this.rng2.next() - 0.5) * 1.6;
+        m.rush = m.rush > 1 ? 0.4 : 1.3;
+        m.turn = this.time + (m.rush > 1 ? 0.7 : 0.35);
+        [m.dx, m.dy] = [Math.cos(a), Math.sin(a)];
+      }
+      [x, y] = [x * m.dx - y * m.dy, x * m.dy + y * m.dx];
+    }
+    const v = DANGER.speed * MUTANT_CLASS[m.kind].spd * (m.kind === "mad" ? m.rush : 1) * DT;
+    for (let i = 0; i < 2; i++) this.slide(m, (x * v) / 2, (y * v) / 2);
+    if (Math.abs(x) > 0.2) m.face = Math.sign(x);
+    if (this.far(m) < DANGER.catch + RULES.hero.size && this.time >= this.hero.safe && !this.result) {
+      this.mutant = null;
+      this.foe = m.kind;
+      this.duel = "mutant";
+      this.events.push({ t: "duel" });
+    }
+  }
+  private met = false;
+  private readonly rng2: Rng;
 
   private flee(a: Ant): void {
     const far = this.far(a);
@@ -779,6 +843,7 @@ export class Field {
     if (last) {
       this.hero.hp = Math.min(this.maxHp, this.hero.hp + this.maxHp * 0.4); // a breath before the queen
       this.ants = []; // a carrier still here runs home
+      this.mutant = null; // and a mutant leaves the queen to it
       this.duel = "queen";
       this.events.push({ t: "duel" });
       return;
@@ -792,12 +857,18 @@ export class Field {
 }
 
 /** The strength both sides bring into a battle. */
-export function duelSetup(f: Field): { you: { hp: number; max: number; power: number }; ant: { hp: number; power: number }; sharp: number } {
+export function duelSetup(f: Field): { you: { hp: number; max: number; power: number }; ant: { hp: number; power: number; rage?: number }; sharp: number } {
   const queen = f.duel === "queen";
   const level = levelPower(f.danger);
   const guard = edge(f.tribe, FORMS[f.form].tribe) * 0.92 ** f.level.armor * guarded(f.tune);
+  const power = 2 * f.stats.damage * edge(FORMS[f.form].tribe, f.tribe) * (1 + 0.08 * f.cards);
+  const you = { hp: Math.ceil(f.hero.hp), max: f.maxHp, power };
+  if (f.duel === "mutant" && f.foe) {
+    const m = mutantBattle(f.foe, f.danger);
+    return { you: { ...you, power: power / m.guard }, ant: { hp: m.hp, power: m.power * guard, rage: m.rage }, sharp: 4 };
+  }
   return {
-    you: { hp: Math.ceil(f.hero.hp), max: f.maxHp, power: 2 * f.stats.damage * edge(FORMS[f.form].tribe, f.tribe) * (1 + 0.08 * f.cards) },
+    you,
     ant: { hp: Math.round((queen ? 170 : 100) * level), power: (queen ? 19 : 15) * level ** 0.85 * guard },
     sharp: queen ? 4 : 2.5,
   };

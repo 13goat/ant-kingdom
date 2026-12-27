@@ -110,3 +110,18 @@ if __name__ == "__main__":
     look.alpha_composite(sheet, (800, 0))
     (ROOT / "runs/evo").mkdir(parents=True, exist_ok=True)
     look.convert("RGB").save(ROOT / "runs/evo/look.png")
+
+# Mutant ants (2026-12-27, the owner's Danger Event): one sheet per element and class, 320 px cells halved to 256
+# (0-1 idle, 2 wind-up, 3 impact, 4 follow-through, 5 recover; feet at 84% of the cell, not at the bottom).
+# Class numbers and attack names go to config/mutant.json.
+MUT = SRC / "Metal-EVO-V9-Mutant-Ant-Animation"
+mut = json.loads((MUT / "manifest.json").read_text(encoding="utf8"))
+for c in mut["characters"]:
+    im = Image.open(MUT / c["sheet"]).convert("RGBA")
+    save(im.resize((im.width * 256 // 320, 256), Image.LANCZOS), f"mutant-{c['element'].lower()}-{c['mutation'].lower()}", 86)
+kinds = {m["id"].lower(): {k: m[k] for k in ("label", "role", "color", "renderScale", "hp", "atk", "def", "spd", "seconds")} for m in mut["mutations"]}
+(ROOT / "game/evo/config/mutant.json").write_text(json.dumps({
+    "source": "Metal-EVO-V9-Mutant-Ant-Animation/manifest.json", "pivot": mut["pivotNormalizedTopLeft"],
+    "frameMs": mut["frameDurationsMs"], "kinds": kinds,
+    "attacks": {f"{c['element'].lower()}-{c['mutation'].lower()}": c["attackFx"] for c in mut["characters"]},
+}, indent=1), encoding="utf8")

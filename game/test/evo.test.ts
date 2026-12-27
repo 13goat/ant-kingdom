@@ -11,6 +11,7 @@ import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/ut
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
 import { assemble, craft, evolve, gradeOf, gradeProblem, gradeUp, lookOf, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneOf, tuneProblem, wear } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
+import { DANGER, MUTANT_CLASS, MUTANTS, mutantBattle, mutantLoot } from "../evo/mutant.ts";
 
 const seconds = (f: Field, s: number): void => {
   for (let i = 0; i < s * HZ; i++) {
@@ -70,7 +71,7 @@ test("every picture the game asks for exists", () => {
   for (const n of ["items", "map-arena", ...TRIBES.flatMap((t) => [`map-${t}`, `ui-${t}`, ...["worker", "soldier", "queen", "bonus"].map((k) => `ant-${t}-${k}`)]), ...FORM_IDS.map((f) => `bot-${f}`),
     ...FORM_IDS.flatMap((f) => Array.from({ length: topGrade(f) }, (_, g) => sheet(f, g + 1))), "fx-aura",
     ...Object.values(CARD).map((c) => `icon-card-${c.pic}`), ...Object.values(LINE).map((l) => `icon-skill-${l.pic}`),
-    ...Object.keys(ULTIMATE).map((f) => `icon-ult-${f}`)]) {
+    ...Object.keys(ULTIMATE).map((f) => `icon-ult-${f}`), ...TRIBES.flatMap((t) => MUTANTS.map((k) => `mutant-${t}-${k}`))]) {
     assert.ok(existsSync(new URL(`../evo/art/${n}.webp`, import.meta.url)), n);
   }
   const page = readFileSync(new URL("../evo/index.html", import.meta.url), "utf8");
@@ -468,4 +469,98 @@ test("every form plays one of the owner's combat effects: its line's skill, or i
     assert.ok(frameMs(e, p) * e.frames >= 560, `${f} lasts long enough to see`);
   }
   assert.equal(RARITY.length, 4, "one size step per grade");
+});
+
+// ------------------------------------------------------------ the Danger Event (owner, 2026-12-27)
+
+/** Play a field until something happens: the robot stands where it is, the test keeps it alive and clears the ants. */
+const until = (f: Field, done: () => boolean, seconds = 400): void => {
+  while (!done() && !f.result && f.time < seconds) {
+    f.hero.hp = f.maxHp;
+    for (const a of f.ants) if (!a.carrier) a.hp = 0; // the waves pass quickly
+    if (f.duel && f.duel !== "mutant") f.afterDuel(true, f.hero.hp);
+    if (f.offer.length) f.choose(0);
+    if (f.resting && f.canCall) f.call();
+    f.step();
+  }
+};
+const seedWith = (form: Parameters<typeof run>[3], ok: (f: Field) => boolean): number => {
+  for (let s = 1; s < 5000; s++) if (ok(new Field(s, "ember", 2, form))) return s;
+  throw new Error("no seed");
+};
+
+test("mutants: only for tier 2 and up, about 30% of runs, in wave 2 or 3, the fast one from tier 3", () => {
+  let n = 0;
+  for (let s = 1; s <= 2000; s++) {
+    assert.equal(new Field(s, "ember", 1, "sprout").planned, null);
+    const p = new Field(s, "ember", 2, "clawkit").planned;
+    if (!p) continue;
+    n++;
+    assert.ok(p.wave === 2 || p.wave === 3);
+    assert.notEqual(p.kind, "mad");
+  }
+  assert.ok(n > 2000 * (DANGER.chance - 0.04) && n < 2000 * (DANGER.chance + 0.04), String(n));
+  assert.ok(Array.from({ length: 400 }, (_, s) => new Field(s, "ember", 3, "blazefang").planned?.kind).includes("mad"));
+});
+
+test("a mutant chases the robot: it catches one that stands still, and the battle is a mutant's", () => {
+  const f = new Field(seedWith("ramclaw", (x) => x.planned?.kind === "death"), "ember", 2, "ramclaw");
+  until(f, () => !!f.mutant);
+  assert.ok(f.mutant, "it came");
+  const start = Math.hypot(f.mutant!.x - f.hero.x, f.mutant!.y - f.hero.y);
+  until(f, () => f.duel === "mutant");
+  assert.equal(f.duel, "mutant");
+  assert.equal(f.foe, "death");
+  assert.ok(start > 300);
+  const setup = duelSetup(f);
+  assert.equal(setup.ant.hp, mutantBattle("death", 2).hp);
+  assert.equal(setup.sharp, 4);
+});
+
+test("losing to a mutant costs health, not the run; one that is outrun leaves by itself", () => {
+  const f = new Field(seedWith("ramclaw", (x) => !!x.planned), "ember", 2, "ramclaw");
+  until(f, () => f.duel === "mutant");
+  f.afterDuel(false, 0);
+  assert.equal(f.result, null);
+  assert.equal(f.duel, null);
+  assert.equal(f.hero.hp, Math.max(1, Math.round(f.maxHp * DANGER.lostHp)));
+  assert.equal(f.mutant, null);
+
+  const g = new Field(seedWith("ramclaw", (x) => x.planned?.kind === "dark"), "ember", 2, "ramclaw");
+  until(g, () => !!g.mutant);
+  const seen: string[] = [];
+  g.hero.safe = 1e9; // it cannot catch what it cannot touch
+  const left = g.mutant!.until;
+  while (g.mutant && g.time < 400) { // the ants stay, so the waves do not end under it
+    g.hero.hp = g.maxHp;
+    if (g.offer.length) g.choose(0);
+    g.step();
+    seen.push(...g.events.map((e) => e.t));
+    g.events.length = 0;
+  }
+  assert.equal(g.duel, null);
+  assert.ok(seen.includes("gone"));
+  assert.ok(Math.abs(g.time - left) < 0.1);
+  assert.ok(left - MUTANT_CLASS.dark.seconds * DANGER.time > 0);
+});
+
+test("a beaten mutant gives a whole rare part and coins, never a Legendary Core", () => {
+  for (const t of TRIBES) for (let level = 1; level <= 5; level++) {
+    const tb = table(t, level);
+    const l = mutantLoot(t, level);
+    assert.equal(l.bag.gearCoin, DANGER.coins);
+    assert.equal(l.bag[tb.heart ?? tb.weapon ?? tb.signature], 1);
+    if (tb.core) assert.equal(l.bag[tb.core], undefined);
+  }
+});
+
+test("mutant classes: Dark is hard to hurt, Death hits hardest, Berserk grows stronger as it is hurt", () => {
+  const [dark, death, mad, berserk] = MUTANTS.map((k) => mutantBattle(k, 3));
+  assert.ok(dark!.guard > death!.guard && dark!.guard > mad!.guard);
+  assert.ok(death!.power > dark!.power && death!.power > mad!.power);
+  assert.equal(berserk!.rage, 2.5);
+  const b = new Battle({ you: { hp: 1e6, max: 1e6, power: 10 }, ant: { hp: 100, power: 10, rage: 2.5 }, sharp: 0 }, emptyMemory(), new Rng(1));
+  const full = b.antPower;
+  b.ant.hp = 1;
+  assert.ok(b.antPower > full * 2.4);
 });

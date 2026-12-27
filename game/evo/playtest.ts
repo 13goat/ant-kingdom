@@ -12,6 +12,7 @@ import { chromium, type Browser, type BrowserContextOptions, type Page } from "p
 import { start } from "../server/main.ts";
 import { PAY } from "./battle.ts";
 import { steer } from "./bots.ts";
+import { flee } from "./auto.ts";
 import { FORM_IDS, FORMS, ITEMS, TRIBES, type Tribe } from "./data.ts";
 import { RULES } from "./field.ts";
 import { report } from "./playreport.ts";
@@ -69,7 +70,7 @@ async function closeFuse(p: Page): Promise<void> {
 // -------------------------------------------------------------------- playing with keys only
 
 /** The bot's own way of walking, but it only says where it wants to go: the keys do the walking. */
-const BRAIN = `window.__name = (f) => f; window.wish = (() => { const RULES = ${JSON.stringify(RULES)}; const steer = ${steer.toString()};
+const BRAIN = `window.__name = (f) => f; window.wish = (() => { const RULES = ${JSON.stringify(RULES)}; const flee = ${flee.toString()}; const steer = ${steer.toString()};
   return () => { let way = [0, 0]; steer(Object.create(evo.field(), { walk: { value: (x, y) => { way = [x, y]; } } })); return way; }; })(); 0`;
 
 interface Look {
@@ -490,6 +491,28 @@ async function utilityChecks(b: Browser): Promise<void> {
     await quitRun(p);
     const ok = skill.includes("icon-skill-rocket-salvo") && cardPics === 3;
     return [ok, `ปุ่มสกิล: ${skill.match(/icon-[\w-]+/)?.[0] ?? "ไม่มี"} · การ์ดมีภาพ ${cardPics} จาก 3`, [s1, sFx, s2, s3]];
+  });
+  await check(G, "Danger Event: มดกลายพันธุ์", "มดกลายพันธุ์ไล่จับหุ่น ฉาก battle มืดลง แพ้แล้วเสียแค่ HP ไม่จบรอบ", true, async () => {
+    await ev(p, "(() => { const s = evo.save(); s.grade.ramclaw = 0; return 0; })()");
+    await enterQuiet(p);
+    await ev(p, "(() => { const f = evo.field(); const x = f.hero.x + 460, y = f.hero.y; f.mutant = { kind: 'berserk', x, y, px: x, py: y, face: -1, until: f.time + 20, turn: 0, dx: 0, dy: 0, rush: 1 }; f.events.push({ t: 'mutant' }); return 0; })()");
+    await p.waitForTimeout(700);
+    const s1 = await shot(p, "danger-field");
+    await until(p, MY_TURN);
+    const name = await ev<string>(p, "document.getElementById('antName').textContent");
+    const s2 = await shot(p, "danger-battle");
+    await ev(p, "(() => { const b = evo.battle(); b.you.hp = 1; return 0; })()");
+    await p.click("[data-move=attack]");
+    await p.waitForTimeout(420);
+    const s3 = await shot(p, "danger-strike");
+    await until(p, "!evo.battle() || !!evo.battle().result");
+    await p.waitForTimeout(1200);
+    const s4 = await shot(p, "danger-lost");
+    await until(p, "!evo.battle()");
+    const [result, hp, max] = await ev<[string | null, number, number]>(p, "[evo.field().result, evo.field().hero.hp, evo.field().maxHp]");
+    await quitRun(p);
+    const ok = name.includes("BERSERK") && result === null && hp === Math.round(max * 0.15);
+    return [ok, `ศัตรู: ${name} · แพ้แล้วรอบยังเล่นต่อ: ${result === null ? "ใช่" : "ไม่"} · HP ${hp}/${max}`, [s1, s2, s3, s4]];
   });
   await p.context().close();
 }

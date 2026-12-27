@@ -9,6 +9,7 @@ import { FAMILY, FORM_IDS, FORMS, TRIBES, type FormId, type Item, type Tribe, ty
 import { duelSetup, Field, HZ, QUEEN, type Opinion, type QueenParams } from "./field.ts";
 import { add, assemble, evolve, missing, newSave, queenLoot, soldierLoot, type Save } from "./meta.ts";
 import { CALLERS, steer, wantsSkill } from "./auto.ts";
+import { mutantLoot } from "./mutant.ts";
 
 export { CALLERS, steer };
 
@@ -48,7 +49,8 @@ export function run(seed: number, tribe: Tribe, danger: number, form: FormId, o:
       const what = f.duel;
       const b = duel(duelSetup(f), memory, rng, o.fighter ?? "careful");
       f.duels.push(`${what}:${b.result}:${b.turn}`);
-      if (b.result === "win") f.gainAll(what === "soldier" ? soldierLoot(tribe, danger, rng) : queenLoot(tribe, danger, rng));
+      if (b.result === "win") f.gainAll(what === "soldier" ? soldierLoot(tribe, danger, rng) : what === "mutant" ? mutantLoot(tribe, danger) : queenLoot(tribe, danger, rng));
+      if (what === "mutant") f.duels[f.duels.length - 1] += `:${f.foe}`;
       f.afterDuel(b.result === "win", b.you.hp);
       continue;
     }
@@ -97,7 +99,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const died = [1, 2, 3].map((w) => fields.filter((f) => f.result === "loss" && f.wave === w).length);
     const ds = fields.flatMap((f) => (f as { duels?: string[] }).duels ?? []);
     const rate = (w: string): string => `${ds.filter((d) => d.startsWith(`${w}:win`)).length}/${ds.filter((d) => d.startsWith(w)).length}`;
-    console.log(`${name.padEnd(26)} won ${String(won).padStart(3)}/${runs}  lost in wave ${died.join("/")}  seconds ${mid((f) => f.time).toFixed(0)}  cards ${mid((f) => f.cards)}  kills ${mid((f) => f.kills)}  hp left ${(100 * mid((f) => f.hero.hp / f.maxHp)).toFixed(0)}%  soldier ${rate("soldier")}  queen ${rate("queen")}`);
+    console.log(`${name.padEnd(26)} won ${String(won).padStart(3)}/${runs}  lost in wave ${died.join("/")}  seconds ${mid((f) => f.time).toFixed(0)}  cards ${mid((f) => f.cards)}  kills ${mid((f) => f.kills)}  hp left ${(100 * mid((f) => f.hero.hp / f.maxHp)).toFixed(0)}%  soldier ${rate("soldier")}  queen ${rate("queen")}  mutant ${rate("mutant")} met ${fields.filter((f) => f.planned).length}`);
   };
   const all = (danger: number, form: FormId, o: RunOptions = {}): Field[] => seeds.map((s) => run(s, TRIBES[s % 5]!, danger, form, o));
   console.log(`seeds ${from}-${from + runs - 1}, all five maps`);

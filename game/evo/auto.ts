@@ -7,8 +7,9 @@ export const CALLERS: Record<string, (f: Field) => boolean> = {
   ready: (f) => f.left < 5 && f.hero.hp > f.maxHp * 0.6,
 };
 
-/** Keep ants at arm's length, leave acid, pick things up. */
+/** Keep ants at arm's length, leave acid, pick things up, run from a mutant. */
 export function steer(f: Field): void {
+  if (f.mutant && Math.hypot(f.mutant.x - f.hero.x, f.mutant.y - f.hero.y) < 650) return flee(f);
   const h = f.hero;
   const reach = Math.min(f.reach, 300);
   let best = -1e9;
@@ -36,6 +37,31 @@ export function steer(f: Field): void {
       if (d < 400) score += (l.item ? 2 : 0.6) / (1 + d / 60);
     }
     score -= (Math.hypot(x - 836, y - 500) / 836) * 0.8;
+    if (score > best) [best, way] = [score, [dx, dy]];
+  }
+  f.walk(...way);
+}
+
+/**
+ * A mutant is near: look a few steps down each way and take the one that ends farthest from it,
+ * with room to turn (a corner is where it catches you).
+ */
+export function flee(f: Field): void {
+  const h = f.hero;
+  const m = f.mutant!;
+  const e = RULES.edge;
+  let best = -1e9;
+  let way: [number, number] = [0, 0];
+  for (let i = 0; i < 16; i++) {
+    const [dx, dy] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)];
+    let [x, y] = [h.x, h.y];
+    for (let s = 0; s < 6; s++) {
+      const [nx, ny] = [x + dx * 40, y + dy * 40];
+      if (!f.open(nx, ny)) break;
+      [x, y] = [nx, ny];
+    }
+    const room = Math.min(x - e.left, e.right - x, y - e.top, e.bottom - y);
+    const score = Math.hypot(m.x - x, m.y - y) + Math.min(room, 200) * 0.8 + Math.hypot(x - h.x, y - h.y) * 0.5;
     if (score > best) [best, way] = [score, [dx, dy]];
   }
   f.walk(...way);

@@ -1,0 +1,86 @@
+{
+ "source": "Metal-EVO-V9-Mutant-Ant-Animation/manifest.json",
+ "pivot": [
+  0.5,
+  0.84375
+ ],
+ "frameMs": [
+  250,
+  250,
+  180,
+  100,
+  120,
+  160
+ ],
+ "kinds": {
+  "dark": {
+   "label": "DARK ANT",
+   "role": "DEF TANK",
+   "color": "#b698f3",
+   "renderScale": 1.28,
+   "hp": 3,
+   "atk": 1.5,
+   "def": 4,
+   "spd": 0.8,
+   "seconds": 45
+  },
+  "death": {
+   "label": "DEATH ANT",
+   "role": "HIGH ATK",
+   "color": "#f2767e",
+   "renderScale": 1.16,
+   "hp": 2,
+   "atk": 4,
+   "def": 1.5,
+   "spd": 1,
+   "seconds": 30
+  },
+  "mad": {
+   "label": "MAD ANT",
+   "role": "HIGH SPD",
+   "color": "#f5ce61",
+   "renderScale": 1.08,
+   "hp": 1.5,
+   "atk": 2,
+   "def": 1,
+   "spd": 2,
+   "seconds": 25
+  },
+  "berserk": {
+   "label": "BERSERK ANT",
+   "role": "RAGE BRUISER",
+   "color": "#f58949",
+   "renderScale": 1.36,
+   "hp": 3,
+   "atk": [
+    2,
+    5
+   ],
+   "def": 2,
+   "spd": 1.5,
+   "seconds": 40
+  }
+ },
+ "attacks": {
+  "ember-dark": "Flame Hex Ram",
+  "ember-death": "Flame Scythe",
+  "ember-mad": "Rocket Rush",
+  "ember-berserk": "Flame Crusher",
+  "gale-dark": "Cyclone Shield Ram",
+  "gale-death": "Wind Scythe",
+  "gale-mad": "Sonic Jet Rush",
+  "gale-berserk": "Storm Crusher",
+  "venom-dark": "Acid Hex Ram",
+  "venom-death": "Acid Scythe",
+  "venom-mad": "Toxic Boost",
+  "venom-berserk": "Caustic Crusher",
+  "boulder-dark": "Crystal Hex Ram",
+  "boulder-death": "Crystal Scythe",
+  "boulder-mad": "Crystal Turbo",
+  "boulder-berserk": "Crystal Quake",
+  "tide-dark": "Hydro Hex Ram",
+  "tide-death": "Tidal Scythe",
+  "tide-mad": "Hydrojet Rush",
+  "tide-berserk": "Tidal Crusher"
+ }
+}

@@ -6,6 +6,7 @@ import { dropLevel, edge, FORM_IDS, FORMS, FRAGMENTS, itemName, ITEMS, MAX_LEVEL
 import { POUCH, pouchProblem, utility, UTILITIES } from "./utility.ts";
 import { load, Stage, TURN } from "./draw.ts";
 import { CARD_MAX, CARDS, duelSetup, Field, HZ, QUEEN, RULES, type Event } from "./field.ts";
+import { attackName, DANGER, MUTANT_CLASS, mutantLoot, type MutantKind } from "./mutant.ts";
 import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneCost, tuneOf, tuneProblem, gradeOf, gradeProblem, gradeUp, lookOf, wear, type Loot } from "./meta.ts";
 import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
@@ -73,6 +74,7 @@ let danger = 1;
 let field: Field | null = null;
 let battle: Battle | null = null;
 let queen = false; // whom the battle is against
+let foe: MutantKind | null = null; // or a mutant (Danger Event)
 let round: Round | null = null; // the turn being shown
 let turnAge = 0;
 let held = 0; // seconds during which a title covers the game
@@ -255,9 +257,18 @@ function react(e: Event, f: Field): void {
     case "carrier": return say("⭐ CARRIER", "มันแบกชิ้นส่วนหายากมา ไล่ตีให้ได้ 3 ครั้ง");
     case "found": return say("⭐ มันเห็นคุณแล้ว!", `จับให้ได้ใน ${RULES.carrier.stay} วินาที`);
     case "escaped": return say("CARRIER หนีไปได้", "");
+    case "mutant": {
+      const m = f.mutant!;
+      sound("horn");
+      const c = MUTANT_CLASS[m.kind];
+      return say(`⚠ DANGER: ${c.label}`, `${attackName(tribe, m.kind)} · มันไล่คุณ! หนีให้พ้น ${Math.round(c.seconds * DANGER.time)} วินาที แล้วมันจะหายไปเอง`, 4200);
+    }
+    case "gone": return say("หนีพ้นแล้ว!", "มดกลายพันธุ์หายไปแล้ว");
     case "duel": {
       queen = f.duel === "queen";
+      foe = f.duel === "mutant" ? f.foe : null;
       sound("horn");
+      if (foe) return hold("DANGER!", `${MUTANT_CLASS[foe].label} จับคุณได้ · ${attackName(tribe, foe)}`, 1.6, startBattle);
       return hold(queen ? "QUEEN" : "AMBUSH!", queen ? `ราชินี ${TRIBE[tribe].name} ออกมาเอง` : "ทหารคุ้มกันของ Carrier มาถึงแล้ว", 1.6, startBattle);
     }
     case "end": return f.result === "loss" ? sound("end") : undefined;
@@ -402,12 +413,13 @@ function startBattle(): void {
   show("fight");
   const me = FORMS[f.form];
   $("youName").textContent = me.name;
-  $("antName").textContent = `${TRIBE[tribe].name} ${queen ? "QUEEN" : "SOLDIER"}`;
+  $("antName").textContent = foe ? `${TRIBE[tribe].name} ${MUTANT_CLASS[foe].label}` : `${TRIBE[tribe].name} ${queen ? "QUEEN" : "SOLDIER"}`;
   portrait($("youFace"), f.form);
   const face = $("antFace").style;
-  face.backgroundImage = `url(evo/ant-${tribe}-${queen ? "queen" : "soldier"}.webp)`;
-  face.backgroundSize = "840% 140%";
-  face.backgroundPosition = "0.6% 70%";
+  face.backgroundImage = foe ? `url(evo/mutant-${tribe}-${foe}.webp)` : `url(evo/ant-${tribe}-${queen ? "queen" : "soldier"}.webp)`;
+  face.backgroundSize = foe ? "900% 150%" : "840% 140%";
+  face.backgroundPosition = foe ? "1% 62%" : "0.6% 70%";
+  $("fight").classList.toggle("danger", !!foe);
   $("skillMove").textContent = skillName(f.form);
   $("skillMove").style.fontSize = skillName(f.form).length > 9 ? "20px" : "";
   $("tally").classList.remove("on");
@@ -487,10 +499,13 @@ function endBattle(): void {
   const f = field!;
   const won = battle!.result === "win";
   keep(); // the ants remember, win or lose
-  const loot: Loot = !won ? { bag: {}, frags: {} } : queen ? queenLoot(tribe, danger, rng) : soldierLoot(tribe, danger, rng);
+  const was = foe;
+  const loot: Loot = !won ? { bag: {}, frags: {} } : was ? mutantLoot(tribe, danger) : queen ? queenLoot(tribe, danger, rng) : soldierLoot(tribe, danger, rng);
   f.afterDuel(won, battle!.you.hp);
   const back = (): void => {
     battle = null;
+    foe = null;
+    $("fight").classList.remove("danger");
     stage.reset();
     show("hud");
     f.gainAll(loot);
@@ -500,7 +515,8 @@ function endBattle(): void {
   if (won && !queen) {
     sound("card");
     hold("VICTORY", `ได้ ${lootText(loot)} · กลับไปสู้ต่อ`, 1.6, back);
-  } else back();
+  } else if (was) hold("รอดมาได้", `แพ้มดกลายพันธุ์ · HP เหลือ ${Math.round(DANGER.lostHp * 100)}% · ของที่เก็บมายังอยู่ครบ`, 1.8, back);
+  else back();
 }
 
 // -------------------------------------------------------------------- the end of a run
@@ -958,7 +974,7 @@ function frame(now: number): void {
   const f = field;
   if (battle && f) {
     if (!paused) tickBattle(dt);
-    if (battle) stage.battle(battle, queen, tribe, f.form, round, turnAge, now);
+    if (battle) stage.battle(battle, queen, tribe, f.form, round, turnAge, now, foe);
   } else if (f) {
     const running = (): boolean => !paused && !f.busy && !covered();
     if (running()) late += dt;

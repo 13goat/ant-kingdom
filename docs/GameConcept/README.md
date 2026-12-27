@@ -17,6 +17,7 @@
 | `3…/Metal-EVO-V9-Rarity-Full-Design/` | ภาพออกแบบเกรด (ท่ายืนอย่างเดียว) | **ยังไม่ใช้** เก็บไว้อ้างอิง |
 | `3…/Metal-EVO-V9-Skill-Card-Icons/` | ไอคอนสกิล ท่าไม้ตาย และการ์ด | ใช้: 22 ไอคอน |
 | `3…/Metal-EVO-V9-Combat-FX/` | Effect สกิล 6 สาย และท่าไม้ตาย 5 ร่าง | ใช้: 11 effect + `config/fx.json` |
+| `3…/Metal-EVO-V9-Mutant-Ant-Animation/` | มดกลายพันธุ์ 5 เผ่า × 4 แบบ (Dark, Death, Mad, Berserk) | ใช้: 20 ชุดใน Danger Event + `config/mutant.json` |
 
 แต่ละชุดภาพ V9 มีส่วน `IN GAME / ใช้ในเกม` อยู่ท้าย `README.txt` บอกว่าเกมใช้ภาพนั้นอย่างไร
 

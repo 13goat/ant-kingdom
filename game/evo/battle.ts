@@ -42,7 +42,7 @@ export interface Round {
 }
 export interface BattleSetup {
   you: { hp: number; max: number; power: number };
-  ant: { hp: number; power: number };
+  ant: { hp: number; power: number; rage?: number }; // rage: the ant's power at the end of its health, as a multiple (mutant Berserk)
   sharp: number; // how strictly the ant follows its best answer; 0 = it plays at random
 }
 
@@ -59,12 +59,19 @@ export class Battle {
   private last: Move | "none" = "none";
 
   private readonly sharp: number;
+  private readonly rage: number;
 
   constructor(setup: BattleSetup, readonly memory: Memory, private readonly rng: Rng) {
     this.you = { ...setup.you, wait: 0 };
     this.ant = { hp: setup.ant.hp, max: setup.ant.hp, power: setup.ant.power, wait: 0 };
     this.sharp = setup.sharp;
+    this.rage = setup.ant.rage ?? 1;
     this.prepare();
+  }
+
+  /** The ant's strength now: a raging one grows stronger as it gets hurt. */
+  get antPower(): number {
+    return this.ant.power * (1 + (this.rage - 1) * (1 - this.ant.hp / this.ant.max));
   }
 
   can(m: Move): boolean {
@@ -79,7 +86,7 @@ export class Battle {
     const round: Round = {
       you, ant, sign, guess,
       hurtAnt: Math.round(PAY[you][ant] * this.you.power),
-      hurtYou: Math.round(PAY[ant][you] * this.ant.power),
+      hurtYou: Math.round(PAY[ant][you] * this.antPower),
       blocked: 0,
     };
     this.remember(sign, you);
@@ -101,7 +108,7 @@ export class Battle {
       this.shield = { hp: Math.round((this.you.max * (params.shieldMaxHpPct ?? 30)) / 100), actions: params.enemyActions ?? 2 };
     }
     const { sign, plan: ant } = this;
-    return this.resolve({ you: "item", item, ant, sign, guess: null, hurtAnt: 0, hurtYou: Math.round(OPEN[ant] * this.ant.power), blocked: 0 });
+    return this.resolve({ you: "item", item, ant, sign, guess: null, hurtAnt: 0, hurtYou: Math.round(OPEN[ant] * this.antPower), blocked: 0 });
   }
 
   private resolve(round: Round): Round {
