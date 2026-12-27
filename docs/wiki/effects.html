@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal EVO Wiki · Effect โจมตี</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+a{color:#79c0ff}h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid #30363d;padding-bottom:.3em}
+header{position:sticky;top:0;z-index:5;background:#0d1117ee;border-bottom:1px solid #30363d}
+header div{max-width:1100px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{padding:4px 12px;border-radius:6px;text-decoration:none}header a.on{background:#1f6feb;color:#fff}
+header b{margin-right:12px}
+.lead{color:#9da7b3}
+.note{background:#1c2430;border-left:4px solid #d29922;padding:10px 14px;border-radius:6px}
+.bot{display:inline-block;width:44px;height:44px;background-size:600% 100%;background-position:0 0;vertical-align:middle}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0 8px 0 0;margin:2px;text-decoration:none;color:#e6edf3}
+.item{display:inline-block;width:30px;height:30px;background:url(../play/evo/items.webp);background-size:700% 1100%;vertical-align:middle}
+.part{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #30363d;padding:4px 8px;text-align:left;vertical-align:middle}th{color:#9da7b3;font-weight:600}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:.5em 0 0}dt{color:#9da7b3}dd{margin:0}
+.effect,.form{background:#161b22;border:1px solid #30363d;border-left:4px solid var(--c);border-radius:10px;padding:16px;margin:16px 0}
+.effect{display:flex;gap:20px}
+.show{flex:0 0 220px;height:220px;border-radius:8px;background:radial-gradient(circle,#2a3240,#10151c);display:grid;place-items:center}
+.fx{background-repeat:no-repeat}
+.text{flex:1}h3{margin:0 0 .3em;display:flex;align-items:center;gap:10px;color:var(--c)}
+h3 img{width:44px;height:44px}
+.users{display:flex;flex-wrap:wrap;gap:4px}
+.grades{display:flex;gap:16px;flex-wrap:wrap}.grades figure{margin:0;text-align:center;background:#161b22;border-radius:8px;padding:8px}.grades .bot{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:block;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-decoration:none;color:#e6edf3}
+.card b{font-size:1.2em;color:#79c0ff}
+.tree td{text-align:center}.tree .chip{flex-direction:column;padding:4px 8px}.tree .bot{width:64px;height:64px}
+.form{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;scroll-margin-top:60px}
+.form h2{grid-column:1/-1;margin:0;border:0;display:flex;align-items:center;gap:12px;color:var(--c)}
+.form h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.stage canvas{width:100%;aspect-ratio:2/1;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);display:block}
+.stage .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.stage button.on{background:#1f6feb;border-color:#1f6feb}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+@media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="effects.html" class="on">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<main>
+<h1>Effect โจมตี</h1>
+<p class="lead">ทุกร่างมีสกิล 1 ท่า (ปุ่ม Space ในสนาม หรือ SKILL ใน battle) ร่าง tier 5 แต่ละร่างมีท่าไม้ตายของตัวเอง ภาพเล่นด้วยความเร็วเดียวกับในเกม</p>
+<p class="note">Effect เป็นภาพอย่างเดียว ดาเมจ ระยะ และจังหวะโดนมาจากกติกาของเกม ใน battle เฟรมกระทบตรงกับจังหวะที่ดาเมจเข้า</p>
+<h2>สกิล 6 สาย</h2>
+<article class="effect" style="--c:#e3cd85">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-roar.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-roar.webp" alt=""> Roar · สาย Origin</h3>
+    <p>คำรามผลักมดรอบตัวกระเด็น · ร่างเริ่มต้น</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น และเคลื่อนตามหุ่น</dd>
+      <dt>ใน battle</dt><dd>ที่หุ่นของเรา</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 3 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#ff7950">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-rocket-salvo.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-rocket-salvo.webp" alt=""> Rocket Salvo · สาย Assault</h3>
+    <p>ยิงจรวดใส่มดใกล้ตัวหลายลูก · สายของด่าน EMBER (ธาตุไฟ)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>มดที่ใกล้ที่สุด (ถ้าไม่มีมดใกล้ ตกหน้าหุ่น) · หันตามทิศที่หุ่นหัน</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 4 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#64bbff">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-sonic-dive.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-sonic-dive.webp" alt=""> Sonic Dive · สาย Speed</h3>
+    <p>พุ่งทะลุฝูงมดโดยไม่เจ็บ · สายของด่าน GALE (ธาตุลม)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น และเคลื่อนตามหุ่น · หันตามทิศที่หุ่นหัน</dd>
+      <dt>ใน battle</dt><dd>ที่หุ่นของเรา</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 3 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#d6e75b">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-magma-burst.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-magma-burst.webp" alt=""> Magma Burst · สาย Artillery</h3>
+    <p>ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้ · สายของด่าน VENOM (ธาตุกรด)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>พื้นกลางกลุ่มมดที่ใกล้ ตกช้ากว่าการกด 0.45 วินาทีเหมือนกระสุนที่ลอยไป</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 4 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#c5a4ff">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-iron-fortress.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-iron-fortress.webp" alt=""> Iron Fortress · สาย Defense</h3>
+    <p>ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ · สายของด่าน BOULDER (ธาตุดิน)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น และเคลื่อนตามหุ่น</dd>
+      <dt>ใน battle</dt><dd>ที่หุ่นของเรา</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#62eee0">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-skill-abyss-reaper.webp);background-size:600% 100%" data-frames="6" data-cols="6" data-ms="93"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-skill-abyss-reaper.webp" alt=""> Abyss Reaper · สาย Tactical</h3>
+    <p>ดึงมดเข้ามาแล้วกวาด · สายของด่าน TIDE (ธาตุน้ำ)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น และเคลื่อนตามหุ่น · หันตามทิศที่หุ่นหัน</dd>
+      <dt>ใน battle</dt><dd>ที่หุ่นของเรา</dd>
+      <dt>ภาพ</dt><dd>6 เฟรม · เฟรมกระทบคือเฟรมที่ 3 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></dd>
+    </dl>
+  </div>
+</article>
+<h2>ท่าไม้ตาย tier 5</h2>
+<article class="effect" style="--c:#ffb64b">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-ult-siegemane.webp);background-size:400% 200%" data-frames="8" data-cols="4" data-ms="83"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-ult-siegemane.webp" alt=""> King Breaker · ท่าไม้ตายของ SIEGEMANE</h3>
+    <p>มงกุฎพลังของราชาสิงห์ ถล่มเป้าด้วยแรงระเบิดสีทอง · ผลในกติกาเหมือน Rocket Salvo (ยิงจรวดใส่มดใกล้ตัวหลายลูก)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>มดที่ใกล้ที่สุด (ถ้าไม่มีมดใกล้ ตกหน้าหุ่น)</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>8 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.67 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#72cfff">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-ult-stratorex.webp);background-size:400% 200%" data-frames="8" data-cols="4" data-ms="70"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-ult-stratorex.webp" alt=""> Sky Dominion · ท่าไม้ตายของ STRATOREX</h3>
+    <p>พายุจากฟ้า เครื่องยนต์เทอร์ไบน์ฉีกอากาศเป็นวง · ผลในกติกาเหมือน Sonic Dive (พุ่งทะลุฝูงมดโดยไม่เจ็บ)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น ตรงจุดที่กดสกิล · หันตามทิศที่หุ่นหัน</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>8 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.56 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#ffc24f">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-ult-caldera.webp);background-size:400% 200%" data-frames="8" data-cols="4" data-ms="83"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-ult-caldera.webp" alt=""> Volcanic Cataclysm · ท่าไม้ตายของ CALDERA</h3>
+    <p>ภูเขาไฟปะทุ ลาวาพุ่งจากพื้นเป็นวงกว้าง · ผลในกติกาเหมือน Magma Burst (ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>พื้นกลางกลุ่มมดที่ใกล้ ตกช้ากว่าการกด 0.45 วินาทีเหมือนกระสุนที่ลอยไป</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>8 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.67 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#d3b0ff">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-ult-bastion.webp);background-size:400% 200%" data-frames="8" data-cols="4" data-ms="83"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-ult-bastion.webp" alt=""> Titan Bulwark · ท่าไม้ตายของ BASTION</h3>
+    <p>ป้อมไททันกางโล่พลังงานรอบตัว · ผลในกติกาเหมือน Iron Fortress (ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น และเคลื่อนตามหุ่น</dd>
+      <dt>ใน battle</dt><dd>ที่หุ่นของเรา</dd>
+      <dt>ภาพ</dt><dd>8 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.67 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></dd>
+    </dl>
+  </div>
+</article>
+<article class="effect" style="--c:#65f7eb">
+  <div class="show"><div class="fx" style="width:220px;height:220px;background-image:url(../play/evo/fx-ult-abysscoil.webp);background-size:400% 200%" data-frames="8" data-cols="4" data-ms="71"></div></div>
+  <div class="text">
+    <h3><img src="../play/evo/icon-ult-abysscoil.webp" alt=""> Leviathan Vortex · ท่าไม้ตายของ ABYSSCOIL</h3>
+    <p>น้ำวนจากห้วงลึก ดูดและบดทุกอย่างรอบตัว · ผลในกติกาเหมือน Abyss Reaper (ดึงมดเข้ามาแล้วกวาด)</p>
+    <dl>
+      <dt>ในสนาม</dt><dd>ที่ตัวหุ่น ตรงจุดที่กดสกิล</dd>
+      <dt>ใน battle</dt><dd>ที่มดฝั่งตรงข้าม</dd>
+      <dt>ภาพ</dt><dd>8 เฟรม · เฟรมกระทบคือเฟรมที่ 5 · ยาวราว 0.57 วินาทีในเกม</dd>
+      <dt>ร่างที่ใช้</dt><dd class="users"><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></dd>
+    </dl>
+  </div>
+</article>
+<h2>ขนาดและแรงสั่นของแต่ละร่าง</h2>
+<table><thead><tr><th>ร่าง</th><th>Tier</th><th>สกิล</th><th>ขนาด</th><th>จำนวนครั้ง</th><th>จอสั่น</th></tr></thead><tbody>
+<tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td>T1</td><td>Roar</td><td>1×</td><td>1</td><td>1 px</td></tr>
+<tr><td><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a></td><td>T2</td><td>Sonic Dive</td><td>0.8×</td><td>1</td><td>1 px</td></tr>
+<tr><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a></td><td>T3</td><td>Rocket Salvo</td><td>1×</td><td>1</td><td>3 px</td></tr>
+<tr><td><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></td><td>T4</td><td>Rocket Salvo</td><td>1.08×</td><td>2 (ห่าง 85 ms)</td><td>4 px</td></tr>
+<tr><td><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></td><td>T5</td><td>King Breaker</td><td>1.2×</td><td>3 (ห่าง 85 ms)</td><td>5 px</td></tr>
+<tr><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a></td><td>T3</td><td>Sonic Dive</td><td>1×</td><td>1</td><td>2 px</td></tr>
+<tr><td><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></td><td>T4</td><td>Sonic Dive</td><td>1.08×</td><td>2 (ห่าง 90 ms)</td><td>2 px</td></tr>
+<tr><td><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></td><td>T5</td><td>Sky Dominion</td><td>1.25×</td><td>2 (ห่าง 60 ms)</td><td>3 px</td></tr>
+<tr><td><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a></td><td>T2</td><td>Magma Burst</td><td>0.72×</td><td>1</td><td>1 px</td></tr>
+<tr><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a></td><td>T3</td><td>Magma Burst</td><td>0.95×</td><td>1</td><td>2 px</td></tr>
+<tr><td><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></td><td>T4</td><td>Magma Burst</td><td>1.05×</td><td>2 (ห่าง 100 ms)</td><td>3 px</td></tr>
+<tr><td><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></td><td>T5</td><td>Volcanic Cataclysm</td><td>1.22×</td><td>3 (ห่าง 95 ms)</td><td>5 px</td></tr>
+<tr><td><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a></td><td>T2</td><td>Iron Fortress</td><td>0.75×</td><td>1</td><td>1 px</td></tr>
+<tr><td><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a></td><td>T3</td><td>Iron Fortress</td><td>0.95×</td><td>1</td><td>3 px</td></tr>
+<tr><td><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></td><td>T4</td><td>Iron Fortress</td><td>1.15×</td><td>1</td><td>4 px</td></tr>
+<tr><td><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></td><td>T5</td><td>Titan Bulwark</td><td>1.3×</td><td>2 (ห่าง 110 ms)</td><td>5 px</td></tr>
+<tr><td><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a></td><td>T2</td><td>Abyss Reaper</td><td>0.72×</td><td>1</td><td>1 px</td></tr>
+<tr><td><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a></td><td>T3</td><td>Abyss Reaper</td><td>0.95×</td><td>1</td><td>2 px</td></tr>
+<tr><td><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></td><td>T4</td><td>Abyss Reaper</td><td>1.1×</td><td>2 (ห่าง 80 ms)</td><td>3 px</td></tr>
+<tr><td><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></td><td>T5</td><td>Leviathan Vortex</td><td>1.25×</td><td>3 (ห่าง 70 ms)</td><td>4 px</td></tr>
+</tbody></table>
+<h2>เกรด (Set Cosplay)</h2>
+<p>เกรดที่สวมอยู่ทำให้ effect ใหญ่ขึ้น มีประกายเพิ่ม และจอสั่นแรงขึ้น เกรด God มีออร่ารอบตัวด้วย</p>
+<div class="grades"><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span><figcaption>RAMCLAW Normal</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-high.webp)"></span><figcaption>RAMCLAW High</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-special.webp)"></span><figcaption>RAMCLAW Special</figcaption></figure><figure><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw-god.webp)"></span><figcaption>RAMCLAW God</figcaption></figure></div>
+<table><thead><tr><th>เกรด</th><th>ขนาด effect</th><th>ประกายเพิ่ม</th><th>แรงสั่น</th></tr></thead><tbody>
+<tr><td>Normal</td><td>1×</td><td>+0</td><td>1×</td></tr>
+<tr><td>High</td><td>1.1×</td><td>+3</td><td>1.1×</td></tr>
+<tr><td>Special</td><td>1.18×</td><td>+6</td><td>1.15×</td></tr>
+<tr><td>God</td><td>1.25×</td><td>+9</td><td>1.2×</td></tr>
+</tbody></table>
+<p class="lead">สร้างจากข้อมูลของเกมด้วย <code>npm run evo-wiki</code> · ภาพจากงานศิลป์ของเจ้าของเกม</p>
+</main><script>
+for (const el of document.querySelectorAll(".fx")) {
+  const n = +el.dataset.frames, cols = +el.dataset.cols, rows = Math.ceil(n / cols);
+  let i = 0;
+  const step = () => {
+    const c = i % cols, r = Math.floor(i / cols);
+    el.style.backgroundPosition = (cols > 1 ? c / (cols - 1) * 100 : 0) + "% " + (rows > 1 ? r / (rows - 1) * 100 : 0) + "%";
+    el.style.opacity = i < n ? "1" : "0";
+    i = (i + 1) % (n + 4); // a short rest after each play
+  };
+  step(); setInterval(step, +el.dataset.ms);
+}
+</script></body></html>

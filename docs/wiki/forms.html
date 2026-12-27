@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal EVO Wiki · ร่างทั้ง 20</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+a{color:#79c0ff}h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid #30363d;padding-bottom:.3em}
+header{position:sticky;top:0;z-index:5;background:#0d1117ee;border-bottom:1px solid #30363d}
+header div{max-width:1100px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{padding:4px 12px;border-radius:6px;text-decoration:none}header a.on{background:#1f6feb;color:#fff}
+header b{margin-right:12px}
+.lead{color:#9da7b3}
+.note{background:#1c2430;border-left:4px solid #d29922;padding:10px 14px;border-radius:6px}
+.bot{display:inline-block;width:44px;height:44px;background-size:600% 100%;background-position:0 0;vertical-align:middle}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0 8px 0 0;margin:2px;text-decoration:none;color:#e6edf3}
+.item{display:inline-block;width:30px;height:30px;background:url(../play/evo/items.webp);background-size:700% 1100%;vertical-align:middle}
+.part{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #30363d;padding:4px 8px;text-align:left;vertical-align:middle}th{color:#9da7b3;font-weight:600}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:.5em 0 0}dt{color:#9da7b3}dd{margin:0}
+.effect,.form{background:#161b22;border:1px solid #30363d;border-left:4px solid var(--c);border-radius:10px;padding:16px;margin:16px 0}
+.effect{display:flex;gap:20px}
+.show{flex:0 0 220px;height:220px;border-radius:8px;background:radial-gradient(circle,#2a3240,#10151c);display:grid;place-items:center}
+.fx{background-repeat:no-repeat}
+.text{flex:1}h3{margin:0 0 .3em;display:flex;align-items:center;gap:10px;color:var(--c)}
+h3 img{width:44px;height:44px}
+.users{display:flex;flex-wrap:wrap;gap:4px}
+.grades{display:flex;gap:16px;flex-wrap:wrap}.grades figure{margin:0;text-align:center;background:#161b22;border-radius:8px;padding:8px}.grades .bot{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:block;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-decoration:none;color:#e6edf3}
+.card b{font-size:1.2em;color:#79c0ff}
+.tree td{text-align:center}.tree .chip{flex-direction:column;padding:4px 8px}.tree .bot{width:64px;height:64px}
+.form{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;scroll-margin-top:60px}
+.form h2{grid-column:1/-1;margin:0;border:0;display:flex;align-items:center;gap:12px;color:var(--c)}
+.form h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.stage canvas{width:100%;aspect-ratio:2/1;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);display:block}
+.stage .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.stage button.on{background:#1f6feb;border-color:#1f6feb}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+@media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html" class="on">ร่างทั้ง 20</a><a href="effects.html">Effect โจมตี</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<main>
+<h1>ร่างทั้ง 20</h1>
+<p class="lead">แต่ละร่างเดินเข้าไปโจมตีมดงานของด่านตัวเองด้วยสกิล effect ตกที่เดียวกับใน battle ของเกม กดปุ่มเกรดเพื่อดูชุดคอสเพลย์ (effect ใหญ่ขึ้นตามเกรด เกรด God มีออร่า)</p>
+<p><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></p>
+<article class="form" id="sprout" style="--c:#e3cd85">
+<h2><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span> SPROUT <small>Tier 1 · Origin · สาย Origin</small></h2>
+<div class="stage" data-id="sprout">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-roar.webp" alt=""> Roar</h3>
+  <p>คำรามผลักมดรอบตัวกระเด็น</p>
+  <div class="stats">
+    <div><small>HP</small>110</div><div><small>ดาเมจต่อครั้ง</small>11</div><div><small>ตีทุก</small>0.55 วินาที</div>
+    <div><small>ความเร็ว</small>265 px/วิ</div><div><small>ระยะตี</small>165 px</div><div><small>สกิลทุก</small>9 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กัดระยะใกล้</dd>
+    <dt>effect</dt><dd>ขนาด 1× · 1 ครั้ง · จอสั่น 1 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>Normal เท่านั้น · Tune-up ไม่ได้</dd>
+    
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a></dd>
+  </dl>
+  <p class="lead">ร่างเริ่มต้นของทุกคน</p>
+</div>
+</article>
+<article class="form" id="clawkit" style="--c:#64bbff">
+<h2><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span> CLAWKIT <small>Tier 2 · Mutation · สาย Speed · ด่าน EMBER Foundry / GALE Sky Station</small></h2>
+<div class="stage" data-id="clawkit">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-sonic-dive.webp" alt=""> Sonic Dive</h3>
+  <p>พุ่งทะลุฝูงมดโดยไม่เจ็บ</p>
+  <div class="stats">
+    <div><small>HP</small>145</div><div><small>ดาเมจต่อครั้ง</small>15</div><div><small>ตีทุก</small>0.4 วินาที</div>
+    <div><small>ความเร็ว</small>325 px/วิ</div><div><small>ระยะตี</small>165 px</div><div><small>สกิลทุก</small>6 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ข่วนถี่และเดินเร็ว</dd>
+    <dt>effect</dt><dd>ขนาด 0.8× · 1 ครั้ง · จอสั่น 1 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง High · เพดาน Tune-up 15 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน EMBER หรือ GALE ระดับ 1 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td><span class="part"><span class="item" title="Amber Seed" style="background-position:83.33333333333334% 0%"></span>Amber Seed ×1</span><span class="part"><span class="item" title="Feather Claw" style="background-position:100% 0%"></span>Feather Claw</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="blazefang" style="--c:#ff7950">
+<h2><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span> BLAZEFANG <small>Tier 3 · Combat · สาย Assault · ด่าน EMBER Foundry</small></h2>
+<div class="stage" data-id="blazefang">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-rocket-salvo.webp" alt=""> Rocket Salvo</h3>
+  <p>ยิงจรวดใส่มดใกล้ตัวหลายลูก</p>
+  <div class="stats">
+    <div><small>HP</small>210</div><div><small>ดาเมจต่อครั้ง</small>24</div><div><small>ตีทุก</small>0.6 วินาที</div>
+    <div><small>ความเร็ว</small>265 px/วิ</div><div><small>ระยะตี</small>185 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กรงเล็บหนัก ตีกวาดด้านหน้า</dd>
+    <dt>effect</dt><dd>ขนาด 1× · 1 ครั้ง · จอสั่น 3 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง Special · เพดาน Tune-up 20 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน EMBER ระดับ 2 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a></td><td><span class="part"><span class="item" title="Crimson Seed" style="background-position:0% 0%"></span>Crimson Seed ×1</span><span class="part"><span class="item" title="Blaze Heart" style="background-position:50% 10%"></span>Blaze Heart (3 เศษ)</span><span class="part"><span class="item" title="Power Claw" style="background-position:66.66666666666666% 10%"></span>Power Claw (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="ramclaw" style="--c:#ff7950">
+<h2><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span> RAMCLAW <small>Tier 4 · Advanced · สาย Assault · ด่าน EMBER Foundry</small></h2>
+<div class="stage" data-id="ramclaw">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-rocket-salvo.webp" alt=""> Rocket Salvo</h3>
+  <p>ยิงจรวดใส่มดใกล้ตัวหลายลูก</p>
+  <div class="stats">
+    <div><small>HP</small>289</div><div><small>ดาเมจต่อครั้ง</small>35</div><div><small>ตีทุก</small>0.6 วินาที</div>
+    <div><small>ความเร็ว</small>265 px/วิ</div><div><small>ระยะตี</small>185 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กรงเล็บหนัก ตีกวาดด้านหน้า</dd>
+    <dt>effect</dt><dd>ขนาด 1.08× · 2 ครั้ง · จอสั่น 4 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน EMBER ระดับ 3 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#siegemane"><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span>SIEGEMANE</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a></td><td><span class="part"><span class="item" title="Crimson Seed" style="background-position:0% 0%"></span>Crimson Seed ×2</span><span class="part"><span class="item" title="Piston Heart" style="background-position:100% 20%"></span>Piston Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Rocket" style="background-position:0% 30%"></span>Twin Rocket (5 เศษ)</span><span class="part"><span class="item" title="Hydraulic Arm" style="background-position:16.666666666666664% 30%"></span>Hydraulic Arm (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Crimson Seed" style="background-position:0% 0%"></span>Crimson Seed ×6</span><span class="part"><span class="item" title="Piston Heart" style="background-position:100% 20%"></span>Piston Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Rocket" style="background-position:0% 30%"></span>Twin Rocket (5 เศษ)</span><span class="part"><span class="item" title="Hydraulic Arm" style="background-position:16.666666666666664% 30%"></span>Hydraulic Arm (8 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="siegemane" style="--c:#ffb64b">
+<h2><span class="bot" title="SIEGEMANE" style="background-image:url(../play/evo/bot-siegemane.webp)"></span> SIEGEMANE <small>Tier 5 · Ultimate · สาย Assault · ด่าน EMBER Foundry</small></h2>
+<div class="stage" data-id="siegemane">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-ult-siegemane.webp" alt=""> King Breaker <small>(ท่าไม้ตาย)</small></h3>
+  <p>มงกุฎพลังของราชาสิงห์ ถล่มเป้าด้วยแรงระเบิดสีทอง · ผลเหมือน Rocket Salvo: ยิงจรวดใส่มดใกล้ตัวหลายลูก</p>
+  <div class="stats">
+    <div><small>HP</small>399</div><div><small>ดาเมจต่อครั้ง</small>49</div><div><small>ตีทุก</small>0.6 วินาที</div>
+    <div><small>ความเร็ว</small>265 px/วิ</div><div><small>ระยะตี</small>185 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กรงเล็บหนัก ตีกวาดด้านหน้า</dd>
+    <dt>effect</dt><dd>ขนาด 1.2× · 3 ครั้ง · จอสั่น 5 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน EMBER ระดับ 4 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd>ร่างสุดท้ายของสาย</dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a></td><td><span class="part"><span class="item" title="Crimson Seed" style="background-position:0% 0%"></span>Crimson Seed ×3</span><span class="part"><span class="item" title="Lion Heart" style="background-position:0% 50%"></span>Lion Heart (10 เศษ)</span><span class="part"><span class="item" title="Triple Missile" style="background-position:16.666666666666664% 50%"></span>Triple Missile (10 เศษ)</span><span class="part"><span class="item" title="Steel Mane" style="background-position:33.33333333333333% 50%"></span>Steel Mane (12 เศษ)</span><span class="part"><span class="item" title="King Crown" style="background-position:50% 50%"></span>King Crown (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="jetgriff" style="--c:#64bbff">
+<h2><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span> JETGRIFF <small>Tier 3 · Combat · สาย Speed · ด่าน GALE Sky Station</small></h2>
+<div class="stage" data-id="jetgriff">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-sonic-dive.webp" alt=""> Sonic Dive</h3>
+  <p>พุ่งทะลุฝูงมดโดยไม่เจ็บ</p>
+  <div class="stats">
+    <div><small>HP</small>200</div><div><small>ดาเมจต่อครั้ง</small>21</div><div><small>ตีทุก</small>0.4 วินาที</div>
+    <div><small>ความเร็ว</small>325 px/วิ</div><div><small>ระยะตี</small>165 px</div><div><small>สกิลทุก</small>6 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ข่วนถี่และเดินเร็ว</dd>
+    <dt>effect</dt><dd>ขนาด 1× · 1 ครั้ง · จอสั่น 2 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง Special · เพดาน Tune-up 20 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน GALE ระดับ 2 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#ramclaw"><span class="bot" title="RAMCLAW" style="background-image:url(../play/evo/bot-ramclaw.webp)"></span>RAMCLAW</a><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#clawkit"><span class="bot" title="CLAWKIT" style="background-image:url(../play/evo/bot-clawkit.webp)"></span>CLAWKIT</a></td><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed ×1</span><span class="part"><span class="item" title="Aero Heart" style="background-position:83.33333333333334% 10%"></span>Aero Heart (3 เศษ)</span><span class="part"><span class="item" title="Jet Talon" style="background-position:100% 10%"></span>Jet Talon (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="skyrake" style="--c:#64bbff">
+<h2><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span> SKYRAKE <small>Tier 4 · Advanced · สาย Speed · ด่าน GALE Sky Station</small></h2>
+<div class="stage" data-id="skyrake">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-sonic-dive.webp" alt=""> Sonic Dive</h3>
+  <p>พุ่งทะลุฝูงมดโดยไม่เจ็บ</p>
+  <div class="stats">
+    <div><small>HP</small>275</div><div><small>ดาเมจต่อครั้ง</small>30</div><div><small>ตีทุก</small>0.4 วินาที</div>
+    <div><small>ความเร็ว</small>325 px/วิ</div><div><small>ระยะตี</small>165 px</div><div><small>สกิลทุก</small>6 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ข่วนถี่และเดินเร็ว</dd>
+    <dt>effect</dt><dd>ขนาด 1.08× · 2 ครั้ง · จอสั่น 2 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน GALE ระดับ 3 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#stratorex"><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span>STRATOREX</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#jetgriff"><span class="bot" title="JETGRIFF" style="background-image:url(../play/evo/bot-jetgriff.webp)"></span>JETGRIFF</a></td><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed ×2</span><span class="part"><span class="item" title="Turbine Heart" style="background-position:33.33333333333333% 30%"></span>Turbine Heart (5 เศษ)</span><span class="part"><span class="item" title="Golden Talon" style="background-position:50% 30%"></span>Golden Talon (5 เศษ)</span><span class="part"><span class="item" title="Jet Wing" style="background-position:66.66666666666666% 30%"></span>Jet Wing (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#blazefang"><span class="bot" title="BLAZEFANG" style="background-image:url(../play/evo/bot-blazefang.webp)"></span>BLAZEFANG</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed ×6</span><span class="part"><span class="item" title="Turbine Heart" style="background-position:33.33333333333333% 30%"></span>Turbine Heart (5 เศษ)</span><span class="part"><span class="item" title="Golden Talon" style="background-position:50% 30%"></span>Golden Talon (5 เศษ)</span><span class="part"><span class="item" title="Jet Wing" style="background-position:66.66666666666666% 30%"></span>Jet Wing (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed ×6</span><span class="part"><span class="item" title="Turbine Heart" style="background-position:33.33333333333333% 30%"></span>Turbine Heart (5 เศษ)</span><span class="part"><span class="item" title="Golden Talon" style="background-position:50% 30%"></span>Golden Talon (5 เศษ)</span><span class="part"><span class="item" title="Jet Wing" style="background-position:66.66666666666666% 30%"></span>Jet Wing (8 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="stratorex" style="--c:#72cfff">
+<h2><span class="bot" title="STRATOREX" style="background-image:url(../play/evo/bot-stratorex.webp)"></span> STRATOREX <small>Tier 5 · Ultimate · สาย Speed · ด่าน GALE Sky Station</small></h2>
+<div class="stage" data-id="stratorex">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-ult-stratorex.webp" alt=""> Sky Dominion <small>(ท่าไม้ตาย)</small></h3>
+  <p>พายุจากฟ้า เครื่องยนต์เทอร์ไบน์ฉีกอากาศเป็นวง · ผลเหมือน Sonic Dive: พุ่งทะลุฝูงมดโดยไม่เจ็บ</p>
+  <div class="stats">
+    <div><small>HP</small>380</div><div><small>ดาเมจต่อครั้ง</small>43</div><div><small>ตีทุก</small>0.4 วินาที</div>
+    <div><small>ความเร็ว</small>325 px/วิ</div><div><small>ระยะตี</small>165 px</div><div><small>สกิลทุก</small>6 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ข่วนถี่และเดินเร็ว</dd>
+    <dt>effect</dt><dd>ขนาด 1.25× · 2 ครั้ง · จอสั่น 3 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน GALE ระดับ 4 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd>ร่างสุดท้ายของสาย</dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a></td><td><span class="part"><span class="item" title="Azure Seed" style="background-position:16.666666666666664% 0%"></span>Azure Seed ×3</span><span class="part"><span class="item" title="Strato Heart" style="background-position:66.66666666666666% 50%"></span>Strato Heart (10 เศษ)</span><span class="part"><span class="item" title="Wing Missiles" style="background-position:83.33333333333334% 50%"></span>Wing Missiles (10 เศษ)</span><span class="part"><span class="item" title="Triple Turbine" style="background-position:100% 50%"></span>Triple Turbine (12 เศษ)</span><span class="part"><span class="item" title="Sky Reactor" style="background-position:0% 60%"></span>Sky Reactor (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="pebblepop" style="--c:#d6e75b">
+<h2><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span> PEBBLEPOP <small>Tier 2 · Mutation · สาย Artillery · ด่าน VENOM Bio Garden</small></h2>
+<div class="stage" data-id="pebblepop">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-magma-burst.webp" alt=""> Magma Burst</h3>
+  <p>ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้</p>
+  <div class="stats">
+    <div><small>HP</small>160</div><div><small>ดาเมจต่อครั้ง</small>20</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>250 px/วิ</div><div><small>ระยะตี</small>400 px</div><div><small>สกิลทุก</small>11 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ยิงกระสุนระเบิดจากไกล</dd>
+    <dt>effect</dt><dd>ขนาด 0.72× · 1 ครั้ง · จอสั่น 1 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง High · เพดาน Tune-up 15 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน VENOM ระดับ 1 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed ×1</span><span class="part"><span class="item" title="Bronze Jaw" style="background-position:0% 10%"></span>Bronze Jaw</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="mortoad" style="--c:#d6e75b">
+<h2><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span> MORTOAD <small>Tier 3 · Combat · สาย Artillery · ด่าน VENOM Bio Garden</small></h2>
+<div class="stage" data-id="mortoad">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-magma-burst.webp" alt=""> Magma Burst</h3>
+  <p>ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้</p>
+  <div class="stats">
+    <div><small>HP</small>220</div><div><small>ดาเมจต่อครั้ง</small>27</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>250 px/วิ</div><div><small>ระยะตี</small>400 px</div><div><small>สกิลทุก</small>11 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ยิงกระสุนระเบิดจากไกล</dd>
+    <dt>effect</dt><dd>ขนาด 0.95× · 1 ครั้ง · จอสั่น 2 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง Special · เพดาน Tune-up 20 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน VENOM ระดับ 2 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#pebblepop"><span class="bot" title="PEBBLEPOP" style="background-image:url(../play/evo/bot-pebblepop.webp)"></span>PEBBLEPOP</a></td><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed ×1</span><span class="part"><span class="item" title="Mortar Heart" style="background-position:0% 20%"></span>Mortar Heart (3 เศษ)</span><span class="part"><span class="item" title="Iron Jaw" style="background-position:16.666666666666664% 20%"></span>Iron Jaw (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="jawfort" style="--c:#d6e75b">
+<h2><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span> JAWFORT <small>Tier 4 · Advanced · สาย Artillery · ด่าน VENOM Bio Garden</small></h2>
+<div class="stage" data-id="jawfort">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-magma-burst.webp" alt=""> Magma Burst</h3>
+  <p>ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้</p>
+  <div class="stats">
+    <div><small>HP</small>303</div><div><small>ดาเมจต่อครั้ง</small>39</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>250 px/วิ</div><div><small>ระยะตี</small>400 px</div><div><small>สกิลทุก</small>11 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ยิงกระสุนระเบิดจากไกล</dd>
+    <dt>effect</dt><dd>ขนาด 1.05× · 2 ครั้ง · จอสั่น 3 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน VENOM ระดับ 3 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#caldera"><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span>CALDERA</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a></td><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed ×2</span><span class="part"><span class="item" title="Siege Heart" style="background-position:83.33333333333334% 30%"></span>Siege Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Mortar" style="background-position:100% 30%"></span>Twin Mortar (5 เศษ)</span><span class="part"><span class="item" title="Fortress Jaw" style="background-position:0% 40%"></span>Fortress Jaw (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed ×6</span><span class="part"><span class="item" title="Siege Heart" style="background-position:83.33333333333334% 30%"></span>Siege Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Mortar" style="background-position:100% 30%"></span>Twin Mortar (5 เศษ)</span><span class="part"><span class="item" title="Fortress Jaw" style="background-position:0% 40%"></span>Fortress Jaw (8 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="caldera" style="--c:#ffc24f">
+<h2><span class="bot" title="CALDERA" style="background-image:url(../play/evo/bot-caldera.webp)"></span> CALDERA <small>Tier 5 · Ultimate · สาย Artillery · ด่าน VENOM Bio Garden</small></h2>
+<div class="stage" data-id="caldera">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-ult-caldera.webp" alt=""> Volcanic Cataclysm <small>(ท่าไม้ตาย)</small></h3>
+  <p>ภูเขาไฟปะทุ ลาวาพุ่งจากพื้นเป็นวงกว้าง · ผลเหมือน Magma Burst: ระเบิดวงใหญ่ แล้วทิ้งบ่อไฟไว้</p>
+  <div class="stats">
+    <div><small>HP</small>418</div><div><small>ดาเมจต่อครั้ง</small>56</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>250 px/วิ</div><div><small>ระยะตี</small>400 px</div><div><small>สกิลทุก</small>11 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ยิงกระสุนระเบิดจากไกล</dd>
+    <dt>effect</dt><dd>ขนาด 1.22× · 3 ครั้ง · จอสั่น 5 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน VENOM ระดับ 4 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd>ร่างสุดท้ายของสาย</dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a></td><td><span class="part"><span class="item" title="Olive Seed" style="background-position:33.33333333333333% 0%"></span>Olive Seed ×3</span><span class="part"><span class="item" title="Magma Heart" style="background-position:16.666666666666664% 60%"></span>Magma Heart (10 เศษ)</span><span class="part"><span class="item" title="Siege Cannon" style="background-position:33.33333333333333% 60%"></span>Siege Cannon (10 เศษ)</span><span class="part"><span class="item" title="Furnace Jaw" style="background-position:50% 60%"></span>Furnace Jaw (12 เศษ)</span><span class="part"><span class="item" title="Volcano Core" style="background-position:66.66666666666666% 60%"></span>Volcano Core (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="tuskbud" style="--c:#c5a4ff">
+<h2><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span> TUSKBUD <small>Tier 2 · Mutation · สาย Defense · ด่าน BOULDER Crystal Mine</small></h2>
+<div class="stage" data-id="tuskbud">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-iron-fortress.webp" alt=""> Iron Fortress</h3>
+  <p>ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ</p>
+  <div class="stats">
+    <div><small>HP</small>203</div><div><small>ดาเมจต่อครั้ง</small>16</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>235 px/วิ</div><div><small>ระยะตี</small>170 px</div><div><small>สกิลทุก</small>13 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กระแทกรอบตัว พลังชีวิตสูง</dd>
+    <dt>effect</dt><dd>ขนาด 0.75× · 1 ครั้ง · จอสั่น 1 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง High · เพดาน Tune-up 15 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน BOULDER ระดับ 1 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed ×1</span><span class="part"><span class="item" title="Furry Plate" style="background-position:16.666666666666664% 10%"></span>Furry Plate</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="mammothrax" style="--c:#c5a4ff">
+<h2><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span> MAMMOTHRAX <small>Tier 3 · Combat · สาย Defense · ด่าน BOULDER Crystal Mine</small></h2>
+<div class="stage" data-id="mammothrax">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-iron-fortress.webp" alt=""> Iron Fortress</h3>
+  <p>ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ</p>
+  <div class="stats">
+    <div><small>HP</small>280</div><div><small>ดาเมจต่อครั้ง</small>22</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>235 px/วิ</div><div><small>ระยะตี</small>170 px</div><div><small>สกิลทุก</small>13 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กระแทกรอบตัว พลังชีวิตสูง</dd>
+    <dt>effect</dt><dd>ขนาด 0.95× · 1 ครั้ง · จอสั่น 3 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง Special · เพดาน Tune-up 20 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน BOULDER ระดับ 2 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#jawfort"><span class="bot" title="JAWFORT" style="background-image:url(../play/evo/bot-jawfort.webp)"></span>JAWFORT</a><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#tuskbud"><span class="bot" title="TUSKBUD" style="background-image:url(../play/evo/bot-tuskbud.webp)"></span>TUSKBUD</a></td><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed ×1</span><span class="part"><span class="item" title="Titan Heart" style="background-position:33.33333333333333% 20%"></span>Titan Heart (3 เศษ)</span><span class="part"><span class="item" title="Dome Armor" style="background-position:50% 20%"></span>Dome Armor (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="ironhump" style="--c:#c5a4ff">
+<h2><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span> IRONHUMP <small>Tier 4 · Advanced · สาย Defense · ด่าน BOULDER Crystal Mine</small></h2>
+<div class="stage" data-id="ironhump">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-iron-fortress.webp" alt=""> Iron Fortress</h3>
+  <p>ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ</p>
+  <div class="stats">
+    <div><small>HP</small>385</div><div><small>ดาเมจต่อครั้ง</small>32</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>235 px/วิ</div><div><small>ระยะตี</small>170 px</div><div><small>สกิลทุก</small>13 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กระแทกรอบตัว พลังชีวิตสูง</dd>
+    <dt>effect</dt><dd>ขนาด 1.15× · 1 ครั้ง · จอสั่น 4 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน BOULDER ระดับ 3 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#bastion"><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span>BASTION</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#mammothrax"><span class="bot" title="MAMMOTHRAX" style="background-image:url(../play/evo/bot-mammothrax.webp)"></span>MAMMOTHRAX</a></td><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed ×2</span><span class="part"><span class="item" title="Bunker Heart" style="background-position:16.666666666666664% 40%"></span>Bunker Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Bulldozer" style="background-position:33.33333333333333% 40%"></span>Twin Bulldozer (5 เศษ)</span><span class="part"><span class="item" title="Heavy Armor" style="background-position:50% 40%"></span>Heavy Armor (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed ×6</span><span class="part"><span class="item" title="Bunker Heart" style="background-position:16.666666666666664% 40%"></span>Bunker Heart (5 เศษ)</span><span class="part"><span class="item" title="Twin Bulldozer" style="background-position:33.33333333333333% 40%"></span>Twin Bulldozer (5 เศษ)</span><span class="part"><span class="item" title="Heavy Armor" style="background-position:50% 40%"></span>Heavy Armor (8 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="bastion" style="--c:#d3b0ff">
+<h2><span class="bot" title="BASTION" style="background-image:url(../play/evo/bot-bastion.webp)"></span> BASTION <small>Tier 5 · Ultimate · สาย Defense · ด่าน BOULDER Crystal Mine</small></h2>
+<div class="stage" data-id="bastion">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-ult-bastion.webp" alt=""> Titan Bulwark <small>(ท่าไม้ตาย)</small></h3>
+  <p>ป้อมไททันกางโล่พลังงานรอบตัว · ผลเหมือน Iron Fortress: ตั้งโล่ รับแทบไม่เจ็บและสะท้อนกลับ</p>
+  <div class="stats">
+    <div><small>HP</small>532</div><div><small>ดาเมจต่อครั้ง</small>45</div><div><small>ตีทุก</small>0.8 วินาที</div>
+    <div><small>ความเร็ว</small>235 px/วิ</div><div><small>ระยะตี</small>170 px</div><div><small>สกิลทุก</small>13 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>กระแทกรอบตัว พลังชีวิตสูง</dd>
+    <dt>effect</dt><dd>ขนาด 1.3× · 2 ครั้ง · จอสั่น 5 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน BOULDER ระดับ 4 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd>ร่างสุดท้ายของสาย</dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#ironhump"><span class="bot" title="IRONHUMP" style="background-image:url(../play/evo/bot-ironhump.webp)"></span>IRONHUMP</a></td><td><span class="part"><span class="item" title="Violet Seed" style="background-position:50% 0%"></span>Violet Seed ×3</span><span class="part"><span class="item" title="Citadel Heart" style="background-position:83.33333333333334% 60%"></span>Citadel Heart (10 เศษ)</span><span class="part"><span class="item" title="Twin Turret" style="background-position:100% 60%"></span>Twin Turret (10 เศษ)</span><span class="part"><span class="item" title="Tank Treads" style="background-position:0% 70%"></span>Tank Treads (12 เศษ)</span><span class="part"><span class="item" title="Fortress Core" style="background-position:16.666666666666664% 70%"></span>Fortress Core (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="finbit" style="--c:#62eee0">
+<h2><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span> FINBIT <small>Tier 2 · Mutation · สาย Tactical · ด่าน TIDE Coral Dome</small></h2>
+<div class="stage" data-id="finbit">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-abyss-reaper.webp" alt=""> Abyss Reaper</h3>
+  <p>ดึงมดเข้ามาแล้วกวาด</p>
+  <div class="stats">
+    <div><small>HP</small>145</div><div><small>ดาเมจต่อครั้ง</small>14</div><div><small>ตีทุก</small>0.65 วินาที</div>
+    <div><small>ความเร็ว</small>280 px/วิ</div><div><small>ระยะตี</small>245 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ฟาดหางไกล ทำให้มดช้าลง</dd>
+    <dt>effect</dt><dd>ขนาด 0.72× · 1 ครั้ง · จอสั่น 1 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง High · เพดาน Tune-up 15 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน TIDE ระดับ 1 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#sprout"><span class="bot" title="SPROUT" style="background-image:url(../play/evo/bot-sprout.webp)"></span>SPROUT</a></td><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed ×1</span><span class="part"><span class="item" title="Fin Ring" style="background-position:33.33333333333333% 10%"></span>Fin Ring</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="torpent" style="--c:#62eee0">
+<h2><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span> TORPENT <small>Tier 3 · Combat · สาย Tactical · ด่าน TIDE Coral Dome</small></h2>
+<div class="stage" data-id="torpent">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-abyss-reaper.webp" alt=""> Abyss Reaper</h3>
+  <p>ดึงมดเข้ามาแล้วกวาด</p>
+  <div class="stats">
+    <div><small>HP</small>200</div><div><small>ดาเมจต่อครั้ง</small>20</div><div><small>ตีทุก</small>0.65 วินาที</div>
+    <div><small>ความเร็ว</small>280 px/วิ</div><div><small>ระยะตี</small>245 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ฟาดหางไกล ทำให้มดช้าลง</dd>
+    <dt>effect</dt><dd>ขนาด 0.95× · 1 ครั้ง · จอสั่น 2 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง Special · เพดาน Tune-up 20 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน TIDE ระดับ 2 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#skyrake"><span class="bot" title="SKYRAKE" style="background-image:url(../play/evo/bot-skyrake.webp)"></span>SKYRAKE</a><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#finbit"><span class="bot" title="FINBIT" style="background-image:url(../play/evo/bot-finbit.webp)"></span>FINBIT</a></td><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed ×1</span><span class="part"><span class="item" title="Marine Heart" style="background-position:66.66666666666666% 20%"></span>Marine Heart (3 เศษ)</span><span class="part"><span class="item" title="Blade Tail" style="background-position:83.33333333333334% 20%"></span>Blade Tail (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="razortide" style="--c:#62eee0">
+<h2><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span> RAZORTIDE <small>Tier 4 · Advanced · สาย Tactical · ด่าน TIDE Coral Dome</small></h2>
+<div class="stage" data-id="razortide">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-skill-abyss-reaper.webp" alt=""> Abyss Reaper</h3>
+  <p>ดึงมดเข้ามาแล้วกวาด</p>
+  <div class="stats">
+    <div><small>HP</small>275</div><div><small>ดาเมจต่อครั้ง</small>29</div><div><small>ตีทุก</small>0.65 วินาที</div>
+    <div><small>ความเร็ว</small>280 px/วิ</div><div><small>ระยะตี</small>245 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ฟาดหางไกล ทำให้มดช้าลง</dd>
+    <dt>effect</dt><dd>ขนาด 1.1× · 2 ครั้ง · จอสั่น 3 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน TIDE ระดับ 3 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd><a class="chip" href="forms.html#abysscoil"><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span>ABYSSCOIL</a></dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#torpent"><span class="bot" title="TORPENT" style="background-image:url(../play/evo/bot-torpent.webp)"></span>TORPENT</a></td><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed ×2</span><span class="part"><span class="item" title="Abyss Heart" style="background-position:66.66666666666666% 40%"></span>Abyss Heart (5 เศษ)</span><span class="part"><span class="item" title="Razor Pincer" style="background-position:83.33333333333334% 40%"></span>Razor Pincer (5 เศษ)</span><span class="part"><span class="item" title="Tail Rotor" style="background-position:100% 40%"></span>Tail Rotor (8 เศษ)</span></td></tr><tr><td><a class="chip" href="forms.html#mortoad"><span class="bot" title="MORTOAD" style="background-image:url(../play/evo/bot-mortoad.webp)"></span>MORTOAD</a><br><small>ข้ามสาย · Seed มากขึ้น</small></td><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed ×6</span><span class="part"><span class="item" title="Abyss Heart" style="background-position:66.66666666666666% 40%"></span>Abyss Heart (5 เศษ)</span><span class="part"><span class="item" title="Razor Pincer" style="background-position:83.33333333333334% 40%"></span>Razor Pincer (5 เศษ)</span><span class="part"><span class="item" title="Tail Rotor" style="background-position:100% 40%"></span>Tail Rotor (8 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<article class="form" id="abysscoil" style="--c:#65f7eb">
+<h2><span class="bot" title="ABYSSCOIL" style="background-image:url(../play/evo/bot-abysscoil.webp)"></span> ABYSSCOIL <small>Tier 5 · Ultimate · สาย Tactical · ด่าน TIDE Coral Dome</small></h2>
+<div class="stage" data-id="abysscoil">
+  <canvas width="640" height="320"></canvas>
+  <div class="ctl"><button data-grade="0" class="on">Normal</button><button data-grade="1">High</button><button data-grade="2">Special</button><button data-grade="3">God</button><button data-pause>⏸ หยุด</button></div>
+</div>
+<div>
+  <h3><img src="../play/evo/icon-ult-abysscoil.webp" alt=""> Leviathan Vortex <small>(ท่าไม้ตาย)</small></h3>
+  <p>น้ำวนจากห้วงลึก ดูดและบดทุกอย่างรอบตัว · ผลเหมือน Abyss Reaper: ดึงมดเข้ามาแล้วกวาด</p>
+  <div class="stats">
+    <div><small>HP</small>380</div><div><small>ดาเมจต่อครั้ง</small>41</div><div><small>ตีทุก</small>0.65 วินาที</div>
+    <div><small>ความเร็ว</small>280 px/วิ</div><div><small>ระยะตี</small>245 px</div><div><small>สกิลทุก</small>10 วินาที</div>
+  </div>
+  <dl>
+    <dt>ตีปกติ</dt><dd>ฟาดหางไกล ทำให้มดช้าลง</dd>
+    <dt>effect</dt><dd>ขนาด 1.25× · 3 ครั้ง · จอสั่น 4 px · <a href="effects.html">ดู effect ทั้งหมด</a></dd>
+    <dt>เกรด</dt><dd>ถึง God · เพดาน Tune-up 25 ต่อค่า</dd>
+    <dt>ฟาร์มของ</dt><dd>ด่าน TIDE ระดับ 4 ให้ชิ้นส่วนของร่างนี้</dd>
+    <dt>วิวัฒน์ต่อเป็น</dt><dd>ร่างสุดท้ายของสาย</dd>
+  </dl>
+  <table><thead><tr><th>วิวัฒน์จาก</th><th>สูตร (Seed + ชิ้นส่วนอย่างละ 1)</th></tr></thead><tbody><tr><td><a class="chip" href="forms.html#razortide"><span class="bot" title="RAZORTIDE" style="background-image:url(../play/evo/bot-razortide.webp)"></span>RAZORTIDE</a></td><td><span class="part"><span class="item" title="Ocean Seed" style="background-position:66.66666666666666% 0%"></span>Ocean Seed ×3</span><span class="part"><span class="item" title="Dragon Heart" style="background-position:33.33333333333333% 70%"></span>Dragon Heart (10 เศษ)</span><span class="part"><span class="item" title="Anchor Blades" style="background-position:50% 70%"></span>Anchor Blades (10 เศษ)</span><span class="part"><span class="item" title="Coil Armor" style="background-position:66.66666666666666% 70%"></span>Coil Armor (12 เศษ)</span><span class="part"><span class="item" title="Abyss Trident" style="background-position:83.33333333333334% 70%"></span>Abyss Trident (5 เศษ)</span></td></tr></tbody></table>
+</div>
+</article>
+<p class="lead">สร้างจากข้อมูลของเกมด้วย <code>npm run evo-wiki</code> · ภาพจากงานศิลป์ของเจ้าของเกม</p>
+</main><script>
+const ART = "../play/evo/", DATA = {"sprout":{"tier":1,"top":0,"fx":"fx-skill-roar","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":false,"color":"#e3cd85","scale":1,"repeat":1,"stagger":0,"shake":1,"ant":"ant-ember-worker"},"clawkit":{"tier":2,"top":1,"fx":"fx-skill-sonic-dive","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#64bbff","scale":0.8,"repeat":1,"stagger":0,"shake":1,"ant":"ant-ember-worker"},"blazefang":{"tier":3,"top":2,"fx":"fx-skill-rocket-salvo","frames":6,"cols":6,"impact":3,"ms":93,"anchor":[0.5,0.5],"attach":"target","dir":true,"color":"#ff7950","scale":1,"repeat":1,"stagger":0,"shake":3,"ant":"ant-ember-worker"},"ramclaw":{"tier":4,"top":3,"fx":"fx-skill-rocket-salvo","frames":6,"cols":6,"impact":3,"ms":93,"anchor":[0.5,0.5],"attach":"target","dir":true,"color":"#ff7950","scale":1.08,"repeat":2,"stagger":85,"shake":4,"ant":"ant-ember-worker"},"siegemane":{"tier":5,"top":3,"fx":"fx-ult-siegemane","frames":8,"cols":4,"impact":4,"ms":93,"anchor":[0.5,0.5],"attach":"target","dir":false,"color":"#ffb64b","scale":1.5,"repeat":3,"stagger":85,"shake":5,"ant":"ant-ember-worker"},"jetgriff":{"tier":3,"top":2,"fx":"fx-skill-sonic-dive","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#64bbff","scale":1,"repeat":1,"stagger":0,"shake":2,"ant":"ant-gale-worker"},"skyrake":{"tier":4,"top":3,"fx":"fx-skill-sonic-dive","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#64bbff","scale":1.08,"repeat":2,"stagger":90,"shake":2,"ant":"ant-gale-worker"},"stratorex":{"tier":5,"top":3,"fx":"fx-ult-stratorex","frames":8,"cols":4,"impact":4,"ms":70,"anchor":[0.5,0.5],"attach":"target","dir":true,"color":"#72cfff","scale":1.5625,"repeat":2,"stagger":60,"shake":3,"ant":"ant-gale-worker"},"pebblepop":{"tier":2,"top":1,"fx":"fx-skill-magma-burst","frames":6,"cols":6,"impact":3,"ms":93,"anchor":[0.5,0.86],"attach":"ground-target","dir":false,"color":"#d6e75b","scale":0.72,"repeat":1,"stagger":0,"shake":1,"ant":"ant-venom-worker"},"mortoad":{"tier":3,"top":2,"fx":"fx-skill-magma-burst","frames":6,"cols":6,"impact":3,"ms":93,"anchor":[0.5,0.86],"attach":"ground-target","dir":false,"color":"#d6e75b","scale":0.95,"repeat":1,"stagger":0,"shake":2,"ant":"ant-venom-worker"},"jawfort":{"tier":4,"top":3,"fx":"fx-skill-magma-burst","frames":6,"cols":6,"impact":3,"ms":93,"anchor":[0.5,0.86],"attach":"ground-target","dir":false,"color":"#d6e75b","scale":1.05,"repeat":2,"stagger":100,"shake":3,"ant":"ant-venom-worker"},"caldera":{"tier":5,"top":3,"fx":"fx-ult-caldera","frames":8,"cols":4,"impact":4,"ms":93,"anchor":[0.5,0.86],"attach":"ground-target","dir":false,"color":"#ffc24f","scale":1.525,"repeat":3,"stagger":95,"shake":5,"ant":"ant-venom-worker"},"tuskbud":{"tier":2,"top":1,"fx":"fx-skill-iron-fortress","frames":6,"cols":6,"impact":4,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":false,"color":"#c5a4ff","scale":0.75,"repeat":1,"stagger":0,"shake":1,"ant":"ant-boulder-worker"},"mammothrax":{"tier":3,"top":2,"fx":"fx-skill-iron-fortress","frames":6,"cols":6,"impact":4,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":false,"color":"#c5a4ff","scale":0.95,"repeat":1,"stagger":0,"shake":3,"ant":"ant-boulder-worker"},"ironhump":{"tier":4,"top":3,"fx":"fx-skill-iron-fortress","frames":6,"cols":6,"impact":4,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":false,"color":"#c5a4ff","scale":1.15,"repeat":1,"stagger":0,"shake":4,"ant":"ant-boulder-worker"},"bastion":{"tier":5,"top":3,"fx":"fx-ult-bastion","frames":8,"cols":4,"impact":4,"ms":98,"anchor":[0.5,0.5],"attach":"caster","dir":false,"color":"#d3b0ff","scale":1.625,"repeat":2,"stagger":110,"shake":5,"ant":"ant-boulder-worker"},"finbit":{"tier":2,"top":1,"fx":"fx-skill-abyss-reaper","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#62eee0","scale":0.72,"repeat":1,"stagger":0,"shake":1,"ant":"ant-tide-worker"},"torpent":{"tier":3,"top":2,"fx":"fx-skill-abyss-reaper","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#62eee0","scale":0.95,"repeat":1,"stagger":0,"shake":2,"ant":"ant-tide-worker"},"razortide":{"tier":4,"top":3,"fx":"fx-skill-abyss-reaper","frames":6,"cols":6,"impact":2,"ms":93,"anchor":[0.5,0.5],"attach":"caster","dir":true,"color":"#62eee0","scale":1.1,"repeat":2,"stagger":80,"shake":3,"ant":"ant-tide-worker"},"abysscoil":{"tier":5,"top":3,"fx":"fx-ult-abysscoil","frames":8,"cols":4,"impact":4,"ms":75,"anchor":[0.5,0.5],"attach":"target","dir":false,"color":"#65f7eb","scale":1.5625,"repeat":3,"stagger":70,"shake":4,"ant":"ant-tide-worker"}}, RARITY = [{"fxScale":1,"extraParticles":0,"shakeMultiplier":1},{"fxScale":1.1,"extraParticles":3,"shakeMultiplier":1.1},{"fxScale":1.18,"extraParticles":6,"shakeMultiplier":1.15},{"fxScale":1.25,"extraParticles":9,"shakeMultiplier":1.2}], GRADES = ["normal","high","special","god"];
+const imgs = {};
+const img = (n) => imgs[n] ??= Object.assign(new Image(), { src: ART + n + ".webp" });
+// The V9 sheets: six 256 px cells looking left (idle, walk A, walk B, attack, damaged, die).
+function cell(g, sheet, k, x, feet, size, right) {
+  const im = img(sheet); if (!im.complete || !im.naturalWidth) return;
+  const c = im.naturalWidth / 6;
+  g.save(); g.translate(x, feet); if (right) g.scale(-1, 1);
+  g.drawImage(im, k * c, 0, c, c, -size / 2, -size * 0.97, size, size); g.restore();
+}
+class Stage {
+  constructor(el) {
+    this.d = DATA[el.dataset.id]; this.g = el.querySelector("canvas").getContext("2d");
+    this.grade = 0; this.t0 = 0; this.paused = false; this.bits = [];
+    for (const b of el.querySelectorAll("[data-grade]")) b.onclick = () => {
+      this.grade = +b.dataset.grade; this.t0 = performance.now();
+      for (const o of el.querySelectorAll("[data-grade]")) o.classList.toggle("on", o === b);
+    };
+    const p = el.querySelector("[data-pause]");
+    p.onclick = () => { this.paused = !this.paused; p.textContent = this.paused ? "▶ เล่น" : "⏸ หยุด"; if (!this.paused) this.t0 = performance.now(); };
+    img(this.d.fx); img(this.d.ant); img("fx-aura");
+    for (let i = 0; i <= this.d.top; i++) img(this.sheet(i));
+  }
+  sheet(g = this.grade) { return "bot-" + this.id() + (g ? "-" + GRADES[g] : ""); }
+  id() { return this.g.canvas.closest(".stage").dataset.id; }
+  draw(now) {
+    if (this.paused) return;
+    const d = this.d, g = this.g, r = RARITY[this.grade];
+    const W = 640, feet = 288, size = (168 + d.tier * 8) * 0.9, hx = 165, ax = 470;
+    const start = 900, fxLen = d.frames * d.ms + (d.repeat - 1) * d.stagger, hit = start + d.impact * d.ms;
+    const loop = start + fxLen + 900;
+    if (!this.t0) this.t0 = now;
+    const t = (now - this.t0) % loop;
+    // the robot: idle, two steps, then the attack pose while the effect plays
+    const frame = t < 300 ? 0 : t < start ? (Math.floor(t / 150) % 2 ? 2 : 1) : t < start + fxLen + 150 ? 3 : 0;
+    const lunge = frame === 3 ? Math.min(1, (t - start) / 80) * 18 : 0;
+    // a hit shakes the stage and makes the ant flinch
+    const since = t - hit, shook = since >= 0 && since < 220;
+    const amp = shook ? (4 + 2.4 * d.shake) * r.shakeMultiplier * 0.5 * (1 - since / 220) : 0;
+    if (shook && since < 20 && this.bits.length < 200) for (let i = 0; i < 6 + r.extraParticles * 3; i++) {
+      const a = Math.random() * 6.28, v = 60 + Math.random() * 180;
+      const at = d.attach === "caster" ? [hx + 40, feet - size * 0.45] : [ax, feet - 60];
+      this.bits.push({ x: at[0], y: at[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 1, c: [d.color, "#fff6d8", "#ffd94a"][i % 3] });
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, 320);
+    g.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+    for (const [x, w] of [[hx, 70], [ax, 56]]) { g.fillStyle = "#00000055"; g.beginPath(); g.ellipse(x, feet, w, 14, 0, 0, 6.29); g.fill(); }
+    if (this.grade === 3) { const im = img("fx-aura"); if (im.complete) { const s = size * (1.08 + 0.03 * Math.sin(now / 380)); g.globalAlpha = 0.85; g.drawImage(im, hx - s / 2, feet + 8 - s * 0.9, s, s); g.globalAlpha = 1; } }
+    cell(g, this.sheet(), frame, hx + lunge, feet, size, true);
+    const flinch = since >= 0 && since < 320;
+    cell(g, d.ant, flinch ? 4 : Math.floor(now / 400) % 2 ? 0 : 0, ax + (flinch ? 10 : 0), feet, 150, false);
+    // the effect, in the same place the game draws it: on the robot, or on the ant
+    const fx = img(d.fx);
+    if (fx.complete && fx.naturalWidth) for (let i = 0; i < d.repeat; i++) {
+      const k = Math.floor((t - start - i * d.stagger) / d.ms);
+      if (k < 0 || k >= d.frames) continue;
+      const s = 280 * 0.9 * d.scale * r.fxScale, c = fx.naturalWidth / d.cols, jit = i ? (i % 2 ? 1 : -1) * 30 * Math.ceil(i / 2) : 0;
+      const [x, y] = d.attach === "caster" ? [hx + lunge, feet - size * 0.45] : d.attach === "ground-target" ? [ax, feet] : [ax, feet - 70];
+      g.save(); g.translate(x + jit, y - (i ? 16 : 0)); if (d.dir) g.scale(-1, 1);
+      g.drawImage(fx, (k % d.cols) * c, Math.floor(k / d.cols) * c, c, c, -s * d.anchor[0], -s * d.anchor[1], s, s); g.restore();
+    }
+    this.bits = this.bits.filter((b) => (b.life -= 0.025) > 0);
+    for (const b of this.bits) { b.x += b.vx / 60; b.y += b.vy / 60; b.vy += 5; g.globalAlpha = b.life; g.fillStyle = b.c; g.fillRect(b.x - 2, b.y - 2, 4, 4); }
+    g.globalAlpha = 1;
+  }
+}
+const stages = [...document.querySelectorAll(".stage")].map((el) => new Stage(el));
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const s of stages) { s.el = s.g.canvas; io.observe(s.el); }
+(function frame(now) { for (const s of stages) if (seen.has(s.el)) s.draw(now); requestAnimationFrame(frame); })(performance.now());
+</script></body></html>
