@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metal EVO: ให้ความเห็น</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", "Noto Sans Thai", sans-serif; background: #f8f4ea; color: #1d2b30; }
+  header { background: #1f4955; color: #fff4dc; padding: 28px 20px; }
+  header > * { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.3; }
+  header p { margin-top: 6px; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 20px 60px; }
+  fieldset, .box { margin: 0 0 16px; padding: 16px 18px; border: 2px solid #d9c9a3; border-radius: 14px; background: #fffdf6; min-width: 0; }
+  legend { float: left; width: 100%; padding: 0; font-weight: 700; }
+  legend + * { clear: both; }
+  .q { display: block; font-weight: 700; }
+  small { color: #55666b; font-weight: 400; font-size: 15px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  .pick label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border: 2px solid #d9c9a3; border-radius: 10px; cursor: pointer; }
+  .pick label:has(:checked) { border-color: #b8630f; background: #fdebd3; }
+  input[type=radio], input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #b8630f; flex: none; }
+  textarea, input[type=text] { width: 100%; margin-top: 10px; padding: 10px 12px; font: inherit; color: inherit; background: #fff; border: 2px solid #a99d83; border-radius: 10px; }
+  :focus-visible { outline: 3px solid #1f7f95; outline-offset: 2px; }
+  pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.6 "Segoe UI", "Noto Sans Thai", sans-serif; color: #55666b; }
+  button { min-height: 52px; padding: 10px 24px; font: inherit; font-weight: 700; border-radius: 12px; border: 2px solid #1f4955; background: #fffdf6; color: #1f4955; cursor: pointer; }
+  button.main { background: #1f4955; color: #fff4dc; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .bad { border-color: #b3261e; }
+  #say { margin: 10px 0 0; font-weight: 700; min-height: 1.6em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1 style="margin-top:0;margin-bottom:0">ช่วยบอกเราหน่อยว่า Metal EVO เป็นอย่างไร</h1><p style="margin-bottom:0">ราว 2 นาที · ตอบตรงๆ ได้เลย คำตอบที่ไม่ชอบมีประโยชน์ที่สุด</p></header>
+<main>
+<form id="form" novalidate>
+  <fieldset data-q="อยากเล่นอีก" data-need>
+    <legend>1. อยากเล่นอีกรอบไหม <small>(ต้องตอบ)</small></legend>
+    <div class="pick" data-radio="again">ไม่อยาก|เฉยๆ|อยาก|อยากมาก</div>
+  </fieldset>
+  <fieldset data-q="ความยาก" data-need>
+    <legend>2. ความยากเป็นอย่างไร <small>(ต้องตอบ)</small></legend>
+    <div class="pick" data-radio="hard">ง่ายไป|กำลังดี|ยากไป</div>
+  </fieldset>
+  <fieldset data-q="เข้าใจวิธีเล่น" data-need>
+    <legend>3. รู้ไหมว่าต้องทำอะไร <small>(ต้องตอบ)</small></legend>
+    <div class="pick" data-radio="clear">รู้ตั้งแต่แรก|เล่นสักพักถึงรู้|ยังงงอยู่</div>
+  </fieldset>
+  <fieldset data-q="รู้สึกว่ามดเรียนรู้">
+    <legend>4. รู้สึกไหมว่ามดจำวิธีเล่นของคุณได้</legend>
+    <div class="pick" data-radio="learn">รู้สึก|ไม่แน่ใจ|ไม่รู้สึก</div>
+  </fieldset>
+  <div class="box"><label class="q" for="fun">5. ตอนไหนสนุกที่สุด</label><textarea id="fun" name="fun" rows="3" maxlength="1000" data-q="สนุกที่สุด"></textarea></div>
+  <div class="box"><label class="q" for="dull">6. ตอนไหนน่าเบื่อ หงุดหงิด หรืออยากเลิกเล่น</label><textarea id="dull" name="dull" rows="3" maxlength="1000" data-q="น่าเบื่อ/หงุดหงิด"></textarea></div>
+  <fieldset data-q="ปัญหาที่เจอ">
+    <legend>7. เจอปัญหาอะไรบ้าง <small>(เลือกได้หลายข้อ)</small></legend>
+    <div class="pick" data-check="bug">ภาพกระตุก|กดปุ่มยาก|ตัวหนังสืออ่านยาก|เกมค้าง|save หาย|อื่นๆ</div>
+    <textarea name="bugMore" rows="2" maxlength="1000" aria-label="เล่าปัญหาที่เจอ" placeholder="เกิดตอนไหน ทำอะไรอยู่" data-q="รายละเอียดปัญหา"></textarea>
+  </fieldset>
+  <div class="box"><label class="q" for="name">8. ชื่อเล่น <small>(ไม่ใส่ก็ได้)</small></label><input type="text" id="name" name="name" maxlength="40" autocomplete="off" data-q="ชื่อเล่น"></div>
+  <div class="box">
+    <div class="pick" style="padding-top:0"><label><input type="checkbox" name="attach" checked> แนบข้อมูลการเล่นและเครื่องของฉัน</label></div>
+    <pre id="facts"></pre>
+  </div>
+  <button class="main">สร้างข้อความคำตอบ</button>
+  <p id="say" role="status"></p>
+</form>
+<section id="done" class="box" hidden>
+  <h2 style="margin:0;font-size:22px" tabindex="-1" id="doneTitle">เหลืออีกขั้นเดียว: ส่งข้อความนี้</h2>
+  <p style="margin:6px 0 0">หน้านี้ไม่ได้ส่งคำตอบให้เอง กดปุ่มแล้วส่งข้อความกลับไปให้คนที่ชวนคุณมาทดสอบ</p>
+  <textarea id="text" rows="14" readonly aria-label="ข้อความคำตอบ"></textarea>
+  <div class="row"><button class="main" id="share" type="button">แชร์</button><button id="copy" type="button">คัดลอก</button><button id="edit" type="button">กลับไปแก้</button></div>
+  <p id="sent" role="status" style="margin:10px 0 0;font-weight:700"></p>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+for (const [kind, type] of [["radio", "radio"], ["check", "checkbox"]]) {
+  for (const box of document.querySelectorAll(`[data-${kind}]`)) {
+    box.replaceChildren(...box.textContent.split("|").map((t) => {
+      const [label, input] = [document.createElement("label"), document.createElement("input")];
+      Object.assign(input, { type, name: box.dataset[kind], value: t });
+      label.append(input, t);
+      return label;
+    }));
+  }
+}
+
+/** What the tester did, read from the game's own save on this device; nothing else is read. */
+function played() {
+  try {
+    const s = JSON.parse(localStorage.getItem("metal-evo"));
+    if (!s) return "ยังไม่มี save ในเครื่องนี้";
+    const won = Object.entries(s.beat ?? {}).filter(([, n]) => n > 0).map(([t, n]) => `${t} ${n}`).join(", ");
+    const tunes = Object.values(s.tune ?? {}).reduce((a, t) => a + (t.hp || 0) + (t.atk || 0) + (t.def || 0), 0);
+    return `เล่นจบ ${s.runs || 0} รอบ · ชนะถึงระดับ: ${won || "ยังไม่ชนะ"} · ร่างที่มี: ${(s.forms ?? []).join(", ")} · Tune-up รวม ${tunes}`;
+  } catch {
+    return "อ่าน save ไม่ได้";
+  }
+}
+function device() {
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "อื่นๆ";
+  const app = /Line\//.test(ua) ? "LINE" : /FBA[NV]/.test(ua) ? "Facebook" : /Edg/.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "อื่นๆ";
+  return `${os} · ${app} · จอ ${screen.width}×${screen.height}${navigator.maxTouchPoints ? " · จอสัมผัส" : ""}`;
+}
+const facts = `การเล่น: ${played()}\nเครื่อง: ${device()}`;
+$("facts").textContent = facts;
+
+// A draft, so that a closed tab does not lose the answers.
+const DRAFT = "metal-evo-feedback";
+const fields = () => [...form.elements].filter((e) => e.name);
+function keep() {
+  try { localStorage.setItem(DRAFT, JSON.stringify(fields().map((e) => (e.type === "radio" || e.type === "checkbox" ? e.checked : e.value)))); } catch { /* private mode: no draft */ }
+}
+try {
+  const old = JSON.parse(localStorage.getItem(DRAFT));
+  if (old?.length === fields().length) fields().forEach((e, i) => { if (typeof old[i] === "boolean") e.checked = old[i]; else e.value = old[i]; });
+} catch { /* no draft */ }
+form.oninput = (e) => { keep(); e.target.closest("fieldset")?.classList.remove("bad"); };
+
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const lines = ["[Metal EVO feedback]", `วันที่: ${new Date().toLocaleDateString("sv")}`];
+  let missing = null;
+  for (const el of form.querySelectorAll("[data-q]")) {
+    const got = el.tagName === "FIELDSET" ? [...el.querySelectorAll(".pick :checked")].map((i) => i.value).join(", ") : el.value.trim();
+    const lack = "need" in el.dataset && !got;
+    if (el.tagName === "FIELDSET") el.classList.toggle("bad", lack);
+    if (lack) missing ??= el;
+    if (got) lines.push(`${el.dataset.q}: ${got}`);
+  }
+  $("say").textContent = missing ? "ยังตอบข้อ 1–3 ไม่ครบ" : "";
+  if (missing) return missing.querySelector("input").focus();
+  if (form.elements.attach.checked) lines.push(facts);
+  $("text").value = lines.join("\n");
+  [form.hidden, $("done").hidden, $("sent").textContent] = [true, false, ""];
+  $("share").hidden = !navigator.share;
+  $("copy").classList.toggle("main", !navigator.share);
+  $("doneTitle").focus();
+};
+$("edit").onclick = () => { [form.hidden, $("done").hidden] = [false, true]; };
+$("share").onclick = async () => {
+  try {
+    await navigator.share({ text: $("text").value });
+    $("sent").textContent = "ขอบคุณมาก! ถ้าส่งไม่สำเร็จ กดคัดลอกแล้ววางในแชทได้";
+  } catch (e) {
+    if (e.name !== "AbortError") $("sent").textContent = "แชร์ไม่ได้ในเบราว์เซอร์นี้ กดคัดลอกแทนได้";
+  }
+};
+$("copy").onclick = async () => {
+  let ok = true;
+  try { await navigator.clipboard.writeText($("text").value); } catch { $("text").select(); ok = document.execCommand("copy"); }
+  $("sent").textContent = ok ? "คัดลอกแล้ว วางในแชทแล้วส่งได้เลย ขอบคุณมาก!" : "คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อเลือกแล้วคัดลอกเอง";
+};
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ import { View } from "../sim/view.ts";
 
 const FILES: Record<string, [string, string]> = {
   "/": ["evo/index.html", "text/html; charset=utf-8"],
+  "/feedback/": ["../docs/feedback/index.html", "text/html; charset=utf-8"], // the page testers write to us on
   "/evo.js": ["client/dist/evo.js", "text/javascript; charset=utf-8"],
   // The earlier games, kept playable: the walking fortress and the kingdom (G1).
   "/fort": ["fort/index.html", "text/html; charset=utf-8"],
