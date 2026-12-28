@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="source-document" content="Metal-EVO-Project-Instructions.md">
+<meta name="source-sha256" content="a1842db1ceceab96728dd698ebf0bbf88afebfe93c7f5a9bbdfd6d7df1f65706">
+<title>Metal EVO — Project Instructions 0.2.0</title>
+<style>
+:root{color-scheme:light;--ink:#18252d;--muted:#53646c;--paper:#f7f7f3;--panel:#fff;--nav:#182830;--navtext:#d8e3e4;--line:#d9e0dd;--accent:#137c78;--gold:#e7b35b}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:26px}body{margin:0;background:var(--paper);font-family:"Noto Sans Thai","Leelawadee UI",Thonburi,system-ui,sans-serif;font-size:16px;line-height:1.68;color:var(--ink);overflow-wrap:break-word}
+.layout{display:grid;grid-template-columns:284px minmax(0,1fr);min-height:100vh}
+aside{background:var(--nav);padding:26px 20px;color:var(--navtext);position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:12px;border-bottom:1px solid #3c5158;padding:3px 4px 20px;margin-bottom:16px}
+.mark{display:grid;place-items:center;width:43px;height:43px;border:2px solid var(--gold);border-radius:9px;color:var(--gold);font-weight:900;letter-spacing:-1px;flex-shrink:0}
+.brand strong{font-weight:800;font-size:20px;color:#fff;display:block;line-height:1.2}.brand small{color:#b4c7c8}
+nav ol{list-style:none;padding:0;margin:0}nav a{display:block;padding:8px 10px;color:var(--navtext);text-decoration:none;border-radius:5px;font-size:13px;line-height:1.5}nav a:hover,nav a:focus-visible,nav a.active{background:#315052;color:#fff}nav a.active{box-shadow:inset 3px 0 var(--gold)}
+.aside-tools{margin-top:17px;padding-top:15px;border-top:1px solid #3c5158;display:grid;gap:8px}
+button,.button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #718a8d;padding:9px 12px;color:#fff;background:#25474a;text-decoration:none;text-align:left;font-size:13px}button:hover{background:#345e60}button:focus-visible,a:focus-visible{outline:2px solid #e7b35b;outline-offset:3px}
+main{max-width:1170px;padding:36px 45px 68px;margin:0 auto;width:100%;min-width:0}
+.mast{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}.mast .version{font-size:12px;font-weight:700;color:var(--accent);padding:5px 10px;background:#e3efeb;border-radius:5px;letter-spacing:.04em}
+.mast .status{font-size:13px;color:#795110;font-weight:700;border-left:3px solid var(--gold);padding-left:10px}
+h1,h2,h3{line-height:1.35;letter-spacing:-.02em;margin-top:1.7em;margin-bottom:.55em}
+h1{font-size:clamp(29px,4.2vw,45px);margin:0 0 12px;font-weight:850}
+h2{font-size:25px;padding-bottom:10px;border-bottom:2px solid #cfddd9;color:#183e45;margin-top:0}
+h3{font-size:19px;margin-top:25px;color:#244750}
+section.level2{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px 26px;scroll-margin-top:22px}
+p{margin:.7em 0}a{color:#086a71;text-underline-offset:3px}strong{font-weight:750}
+li{margin:6px 0}ul,ol{padding-left:1.4em}li p{margin:0}
+.table-scroll{max-width:100%;overflow-x:auto;margin:17px 0;border:1px solid var(--line);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.55;min-width:460px}
+thead{background:#e6eeeb;color:#173c43;text-align:left}
+th,td{padding:11px 12px;vertical-align:top;border-bottom:1px solid #e2e6e3;overflow-wrap:normal}
+th{font-weight:800}tbody tr:nth-child(even){background:#f7faf8}tbody tr:last-child td{border-bottom:0}
+code{font-family:ui-monospace,Consolas,monospace;background:#eaf0ee;color:#234d49;border-radius:4px;padding:2px 4px;font-size:.89em;overflow-wrap:anywhere}
+pre{background:#172a31;color:#e0ede8;padding:16px 18px;overflow:auto;border-radius:7px;line-height:1.5;font-size:13px}pre code{background:none;color:inherit;padding:0;overflow-wrap:normal}
+.task-list{list-style:none;padding-left:0}.task-list input{margin-right:8px}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:20px;margin-top:32px}footer code{font-size:11px}
+.mobile-nav{display:none}.sr-only{position:absolute;left:-10000px}
+@media(max-width:900px){.layout{grid-template-columns:232px minmax(0,1fr)}aside{padding:19px 12px}main{padding:26px 24px 50px}section.level2{padding:20px}}
+@media(max-width:680px){.layout{display:block}aside{position:static;height:auto;max-height:none;padding:14px 16px}.brand{margin:0;padding-bottom:10px}.brand strong{font-size:17px}.mark{width:34px;height:34px}.mobile-nav{display:block;margin-top:8px;cursor:pointer;font-weight:700;font-size:14px}.nav-content{display:none}.nav-content.open{display:block}nav a{font-size:13px}.aside-tools{grid-template-columns:1fr 1fr;margin-top:10px}.aside-tools button{text-align:center}main{padding:22px 13px 40px}section.level2{padding:17px 14px}h2{font-size:21px}h3{font-size:18px}table{font-size:13px}body{font-size:15px}}
+@media print{body{background:#fff;font-size:11pt;color:#000}.layout{display:block}aside,.mast,footer{display:none}main{padding:0;max-width:none}section.level2{border:0;padding:0;margin-top:22px}h2,h3{break-after:avoid}tr{break-inside:avoid}pre{white-space:pre-wrap;color:#000;background:#f4f4f4}pre code{color:#000}.table-scroll{overflow:visible;border:0}table{min-width:0;font-size:9pt}a{color:#000;text-decoration:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<div class="brand"><div class="mark" aria-hidden="true">ME</div><div><strong>METAL EVO</strong><small>Project Resources</small></div></div>
+<button class="mobile-nav" id="navigation-toggle" aria-expanded="false" aria-controls="navigation-content">สารบัญ / เครื่องมือ</button>
+<div class="nav-content" id="navigation-content">
+<nav aria-label="สารบัญ"><ol><li><a href="#01--กฎสำคัญสำหรับ-ai-และทีมงาน">01 · กฎสำคัญสำหรับ AI และทีมงาน</a></li><li><a href="#02--การควบคุมสถานะและแหล่งอ้างอิง">02 · การควบคุมสถานะและแหล่งอ้างอิง</a></li><li><a href="#03--game-identity-และ-core-loop">03 · Game identity และ Core Loop</a></li><li><a href="#04--art-bible--ทิศทาง-v9">04 · Art Bible — ทิศทาง V9</a></li><li><a href="#05--character--evolution--rarity">05 · Character / Evolution / Rarity</a></li><li><a href="#06--ศัตรูและ-map">06 · ศัตรูและ Map</a></li><li><a href="#07--crafting-drop-และ-utility">07 · Crafting, Drop และ Utility</a></li><li><a href="#08--skill-cards-และ-combat-vfx">08 · Skill, Cards และ Combat VFX</a></li><li><a href="#09--asset-contract--สิ่งที่ต้องรักษา">09 · Asset Contract — สิ่งที่ต้องรักษา</a></li><li><a href="#10--โครงสร้าง-project-resources">10 · โครงสร้าง Project Resources</a></li><li><a href="#11--workflow-และ-definition-of-done">11 · Workflow และ Definition of Done</a></li><li><a href="#12--resource-index-และรายการที่ต้องอัปเดต">12 · Resource Index และรายการที่ต้องอัปเดต</a></li></ol></nav>
+<div class="aside-tools">
+<button type="button" id="download-md">ดาวน์โหลด Markdown</button>
+<button type="button" id="print-doc">พิมพ์ / Save PDF</button>
+</div>
+</div>
+</aside>
+<main id="document">
+<div class="mast"><span class="version">V0.2.0 &nbsp; / &nbsp; ART V9</span><span class="status">ตรงกับเกม • commit dedd072</span></div>
+<section id="metal-evo--project-instructions" class="level1">
+<h1>Metal EVO — Project Instructions</h1>
+<p><strong>Document version:</strong> 0.2.0 · ตรงกับเกมที่ commit <code>dedd072</code><br />
+<strong>วันที่จัดทำ:</strong> 28 ธันวาคม 2026 (Asia/Bangkok) · ตรวจเทียบกับโค้ดวันเดียวกัน<br />
+<strong>Art baseline:</strong> V9 · <strong>Project owner:</strong> Founder / Game Designer · <strong>Audience:</strong> AI, Game Design, Art, Developer, QA</p>
+<p>ไฟล์นี้คือกฎกลางสำหรับเริ่มต้นงานใน Metal EVO ไม่ใช่ GDD ฉบับสมบูรณ์หรือการรับรองว่าเกมได้พัฒนาเสร็จแล้ว ใช้ป้องกัน Art, Model, Asset, Gameplay และชื่อรหัสหลุดจากทิศทางเดิม ตั้งแต่ version 0.2.0 กติกาและตัวเลขในไฟล์นี้ตรงกับเกมที่เล่นได้จริง หากโค้ดเปลี่ยนให้แก้ไฟล์นี้ตาม</p>
+<p><strong>Source of truth:</strong> ไฟล์ Markdown นี้เป็นต้นฉบับแก้ไข ส่วน <a href="Metal-EVO-Project-Instructions.html">HTML Project Instructions</a> เป็นฉบับอ่านที่สร้างจาก Markdown เดียวกัน ห้ามแก้สองไฟล์แยกกัน หากเนื้อหาขัดแย้งกัน ให้อ่าน Markdown revision ล่าสุดที่เจ้าของโปรเจกต์รับรองและสร้าง HTML ใหม่</p>
+<section id="01--กฎสำคัญสำหรับ-ai-และทีมงาน" class="level2">
+<h2>01 · กฎสำคัญสำหรับ AI และทีมงาน</h2>
+<p>ใช้คำสั่งต่อไปนี้เป็น Project Instructions เมื่อเปิด Chat หรือเริ่มงานใหม่:</p>
+<ol type="1">
+<li>คุณกำลังทำงานในเกม <strong>Metal EVO</strong> ซึ่งเป็นคนละโปรเจกต์กับ <strong>Monster EVO / M-Evo</strong> ห้ามนำสัตว์ชีวภาพ ระบบ Cozy/Farm/Dress-up หรือ Asset จากอีกเกมมาปะปนโดยไม่ได้รับคำอนุมัติ</li>
+<li>ก่อนทำงานต้องอ่านไฟล์นี้, Game Spec (<code>docs/Learn/Spec/GAME.md</code>), Decision Log (<a href="../../decisions/0033-metal-evo.md">ADR 0033</a>) และ Asset Manifest ที่ตรงกับงาน รวมถึงตรวจเวอร์ชันจาก Repository หากเข้าถึงได้</li>
+<li>ใช้เฉพาะ Spec และ Asset ที่อ้างอิงได้ ห้ามสร้างชื่อใหม่ เปลี่ยน Character ID, Tier, สาย, Rarity, Recipe, Drop หรือขนาดเฟรมเดิมเพียงเพื่อให้สร้างงานง่ายขึ้น</li>
+<li>ถ้าโจทย์ใหม่ขัดกับ baseline ให้แจ้งความขัดแย้ง พร้อมผลกระทบและทางเลือกก่อนแก้ Spec; ถ้าข้อมูลไม่มี ให้ใช้สถานะ <code>UNKNOWN</code> ห้ามเดาให้กลายเป็นข้อเท็จจริง</li>
+<li>การเสนอแนวทางใหม่ไม่ได้หมายถึงอนุมัติ ต้องแยก Proposal, Baseline, Approval และสถานะใช้งานจริงเสมอ ไม่เปลี่ยน Balance หรือทำลาย compatibility โดยปริยาย</li>
+<li>สำหรับงาน Art ให้ระบุ Character/Enemy ID, Tier, Rarity, Reference Asset และ Art Version; สร้าง Pilot ให้ตรวจแล้วจึงผลิต Batch ตามรูปแบบที่ผ่าน</li>
+<li>สำหรับงาน Dev ให้ตรวจ Manifest, Data Contract, ขอบเขตระบบและ Migration; ปรับเฉพาะส่วนที่ขอ รักษา ID/Save/Asset เก่า และแนบผลทดสอบกับสิ่งที่ยังไม่ทดสอบ</li>
+<li>เมื่อส่งงานให้สรุปไฟล์ที่เพิ่ม/แก้, Source ที่ใช้, Spec Version, ผล QA, สิ่งที่ยังไม่ยืนยัน และข้อเสนอสำหรับ Decision Log ทุกครั้ง ไม่ระบุว่า Production Ready หากยังไม่ผ่านการทดสอบเกมจริง</li>
+</ol>
+</section>
+<section id="02--การควบคุมสถานะและแหล่งอ้างอิง" class="level2">
+<h2>02 · การควบคุมสถานะและแหล่งอ้างอิง</h2>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>สถานะ</th>
+<th>ความหมาย</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>LOCKED</td>
+<td>เจ้าของโปรเจกต์ระบุหรือเห็นชอบหลักการชัดเจน เปลี่ยนต้องมีการอนุมัติใหม่</td>
+</tr>
+<tr class="even">
+<td>ในเกมแล้ว</td>
+<td>ตรวจกับโค้ดแล้วว่าเกมทำงานแบบนี้จริง ตัวเลขยังปรับได้หลังผู้ใช้จริงทดสอบ แต่ต้องแก้ config, test และไฟล์นี้พร้อมกัน</td>
+</tr>
+<tr class="odd">
+<td>BASELINE</td>
+<td>ข้อมูลที่มีอยู่ในแผน, Manifest หรือ Asset V9 ใช้เป็นจุดตั้งต้น ตรวจเทียบเกมจริงก่อนเปลี่ยนระบบ</td>
+</tr>
+<tr class="even">
+<td>PROPOSAL</td>
+<td>แนวคิด ตาราง Balance หรือค่า Playtest ที่ยังไม่ยืนยัน ห้ามแปลงเป็นกฎ Production โดยอัตโนมัติ</td>
+</tr>
+<tr class="odd">
+<td>UNKNOWN</td>
+<td>ยังไม่มีหลักฐานเพียงพอ หรือพบข้อมูลไม่ตรงกัน ต้องตรวจหรือถามก่อนตัดสินใจ</td>
+</tr>
+</tbody>
+</table></div>
+<p>สถานะของ <strong>ไฟล์ Asset</strong> แยกจากสถานะ Spec: <code>DRAFT → REVIEW → APPROVED → INTEGRATED → VERIFIED</code> และ <code>DEPRECATED</code> สำหรับงานที่เลิกใช้ ไฟล์ Generated/ZIP/Preview ที่มีอยู่จึงไม่เท่ากับมีการอนุมัติทุกภาพหรือเชื่อมเข้ากับเกมจริงแล้ว</p>
+<p><strong>ลำดับการตัดสินใจ</strong> เมื่อข้อมูลขัดกัน:</p>
+<ul>
+<li>เจ้าของโปรเจกต์และ Decision Log ที่อนุมัติล่าสุด กำหนด Product Intent และการเปลี่ยน Spec</li>
+<li>Master Database / GDD / Art Bible / Asset Contract ฉบับที่อนุมัติแล้ว กำหนดกฎในการดำเนินงาน</li>
+<li>Repository และ Manifest กำหนดพฤติกรรมที่มีอยู่จริงและรูปแบบไฟล์จริง หากไม่ตรงกับ Intent ให้รายงานเป็น Gap ไม่แก้เงียบ</li>
+<li>Prototype, HTML Plan, Concept Art และประวัติ Chat เป็นหลักฐานเสริม ใช้สกัด Proposal หรือกู้บริบท ไม่แทน Spec ที่ผ่านแล้ว</li>
+</ul>
+<p>กำหนด version แยกกัน และอย่าเรียก V10 เพียงเพราะเพิ่ม Asset ใหม่หนึ่งชุด:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>รายการ</th>
+<th>ค่าปัจจุบัน</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Project instruction</td>
+<td>0.2.0</td>
+</tr>
+<tr class="even">
+<td>Art</td>
+<td>V9</td>
+</tr>
+<tr class="odd">
+<td>Gameplay spec</td>
+<td><code>docs/Learn/Spec/GAME.md</code> ส่วน A</td>
+</tr>
+<tr class="even">
+<td>Save schema</td>
+<td><code>version: 2</code> (อ่าน save ของ version 1 ได้)</td>
+</tr>
+<tr class="odd">
+<td>Asset pack</td>
+<td>ใช้ version ใน Manifest ของแต่ละ Pack</td>
+</tr>
+<tr class="even">
+<td>Game build</td>
+<td>ยังไม่มีเลข build ให้อ้างอิงด้วย Git commit</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="03--game-identity-และ-core-loop" class="level2">
+<h2>03 · Game identity และ Core Loop</h2>
+<p><strong>LOCKED — Metal EVO</strong> เป็นเกมสะสมและแปลงร่างสัตว์หุ่นยนต์แฟนตาซีติดอาวุธ ที่ผู้เล่นเดินล่า เก็บชิ้นส่วน พัฒนาพลัง และค้นหาร่างหายาก เน้นจินตนาการของเด็กวัยรุ่น ความสนุกของการได้ร่างใหม่ และความรู้สึกทรงพลังจากการโจมตี</p>
+<ul>
+<li>ใช้ Sci-Fi Sandbox / Evolution Lab เป็นธีมตั้งต้น</li>
+<li>เน้นการต่อสู้และการสะสม ไม่ใช่การสวมอุปกรณ์ทีละชิ้นบนตัวละครใน Prototype</li>
+<li>ใช้ 2D Sprite Sheet แบบร่างสำเร็จ เมื่อ Evolution สำเร็จให้เปลี่ยนรูปลักษณ์ทั้งร่าง</li>
+<li>แยก <strong>Field (Roguelike)</strong> กับ <strong>Battle (Arena)</strong> ชัดเจน: Field ให้เดินหลบ หุ่นโจมตีเอง และเก็บของจากมดที่บุกเป็น wave; Battle ใช้กับ Soldier, Queen และ Mutant เท่านั้น ไม่เปิด Battle สำหรับ Worker</li>
+<li>Core Loop: เลือก Map และระดับ → 3 wave (เก็บของแล้วเลือกการ์ด 1 จาก 3) → สู้ Queen → ได้เศษ/Part/Seed เมื่อจบด่าน → ประกอบ Part → Evolution / เลื่อนเกรด / Tune-up → ระดับที่ยากขึ้น</li>
+<li>ระดับของ Map (1–5), Evolution Tier (1–5), เกรด (Rarity) และเลเวล Tune-up เป็นคนละแกนกัน ห้ามใช้คำแทนกัน</li>
+<li><strong>ไม่มี EXP และไม่มีเลเวลของตัวละคร</strong> ความแรงระหว่างด่านมาจากการ์ด (หมดเมื่อจบด่าน) ความแรงถาวรมาจาก Evolution และ Tune-up</li>
+</ul>
+<section id="กติกาในเกมตอนนี้-ในเกมแล้ว" class="level3">
+<h3>กติกาในเกมตอนนี้ (ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>ระบบ</th>
+<th>กติกา</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Map</td>
+<td>5 Map × 5 ระดับ ชนะแล้วเปิดระดับถัดไปของ Map นั้น</td>
+</tr>
+<tr class="even">
+<td>Wave</td>
+<td>3 wave, wave ละ 3 ฝูง แล้วพบ Queen; เรียกฝูงก่อนเวลาได้ของ ×1.5</td>
+</tr>
+<tr class="odd">
+<td>ธาตุ</td>
+<td>ชนะทางตีแรง ×1.3, แพ้ทาง ×0.8: Ember &gt; Venom &gt; Boulder &gt; Gale &gt; Tide &gt; Ember</td>
+</tr>
+<tr class="even">
+<td>Battle</td>
+<td>เลือกพร้อมกัน: ATTACK ชนะ SKILL, SKILL ชนะ GUARD, GUARD ชนะ ATTACK; ใช้ SKILL แล้วพัก 2 เทิร์น; ใช้ไอเทมเสีย 1 เทิร์น</td>
+</tr>
+<tr class="odd">
+<td>ท่าทีของมด</td>
+<td>มดแสดงท่าก่อนออก ตรงกับท่าจริงราว 70% ที่เหลือคือหลอก</td>
+</tr>
+<tr class="even">
+<td>แพ้</td>
+<td>แพ้ Soldier หรือ Queen จบด่าน แต่ยังได้ของที่เก็บมา; แพ้ Mutant ไม่จบด่าน</td>
+</tr>
+<tr class="odd">
+<td>AUTO</td>
+<td>ใช้ได้เฉพาะระดับที่เคยชนะเองแล้ว; Battle ต้องเล่นเอง; รอบที่ใช้ AUTO ไม่ปลดล็อกระดับใหม่</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>มดเรียนรู้จากผู้เล่น (ในเกมแล้ว · จุดขายของเกม):</strong> Queen ของแต่ละธาตุจำข้ามรอบว่ามดชนิดไหนและแผนบุกแบบไหนทำผู้เล่นเจ็บ แล้วส่งแบบนั้นมากขึ้น ส่วนมดใน Battle นับนิสัยการออกท่าของผู้เล่นแล้วเดาทาง เกมต้องบอกบนจอว่ามดเรียนอะไรไป และรอบที่ใช้ AUTO ไม่ถูกนับ</p>
+</section>
+<section id="save-ในเกมแล้ว" class="level3">
+<h3>Save (ในเกมแล้ว)</h3>
+<ul>
+<li>บันทึกใน browser (localStorage key <code>metal-evo</code>, <code>version: 2</code>) เมื่อจบด่าน, Tune-up, Evolution และเลื่อนเกรด</li>
+<li>ของที่เก็บในด่านเป็นของผู้เล่นเมื่อด่านจบเท่านั้น (ชนะหรือแพ้ก็ได้); ออกหรือปิดหน้าเว็บกลางด่านไม่ได้ของ</li>
+<li>ปุ่ม SAVE คัดลอกรหัส (ขึ้นต้น <code>MEVO.</code>), โหลดรหัส และเริ่มใหม่ทั้งหมดได้</li>
+<li>ID ของไอเทม ร่าง และธาตุถูกล็อกด้วย test (<code>game/test/save-ids.json</code>) ถ้าต้องเปลี่ยนให้เพิ่ม Migration และขึ้น version</li>
+</ul>
+<p><strong>ยังไม่มีในเกม:</strong> login, save บน cloud (กำลังพิจารณา Firebase หรือ Google Sheet หลังผู้ใช้จริงทดสอบ), co-op และ PvP</p>
+</section>
+</section>
+<section id="04--art-bible--ทิศทาง-v9" class="level2">
+<h2>04 · Art Bible — ทิศทาง V9</h2>
+<section id="กฎรูปลักษณ์" class="level3">
+<h3>กฎรูปลักษณ์</h3>
+<ul>
+<li><strong>LOCKED:</strong> เป็นสัตว์หุ่นยนต์ติดอาวุธ 100% ไม่ใช่สัตว์ BIO ผสม Robot; ตาเป็นเลนส์/LED/visor, ขนหรือเกล็ดแทนด้วยแผ่นเกราะ, ข้อต่อและอาวุธเป็นกลไก ไม่เห็นเนื้อ เลือด หรือผิวหนังชีวภาพ</li>
+<li>ใช้ Chibi + Exaggerated Geometry: เลือกขยายส่วนที่สื่อพลังของแต่ละสาย เช่น หัว กรงเล็บ กราม ปีก งา ลำตัว หรือหาง โดยไม่ขยายทุกส่วนเท่ากัน</li>
+<li>มุม 3/4 เหมือนกลุ่ม V9, ตัวละครหลักหันซ้ายเป็นค่าเริ่มต้น; ใช้การ flip X เมื่อหันอีกด้านตาม Contract ของ Pack</li>
+<li><strong>BASELINE:</strong> เส้นตัดขอบเข้มชัด รูปทรงกลมมนผสมมุมเกราะ สีสดแบบเกมการ์ตูน 2D มีเงา Cel shading และ Highlight เท่าที่จำเป็นเพื่อสื่อวัสดุโลหะและปริมาตร</li>
+<li>ห้ามย้อนกลับไปใช้ภาพกระดาษเก่า/ลายเส้น Bestiary หรือสไตล์ Flat ที่ผู้ใช้ทดลองแล้วปฏิเสธเป็น Style หลัก ห้ามใช้ภาพ 3D สมจริงหรือคัดลอก Character จากเกมอ้างอิง</li>
+<li>รายละเอียดต้องอ่านได้เมื่อย่อเท่าขนาดเล่นจริง: silhouette ชัด ตาและหน้าอ่านออก อาวุธมีเอกลักษณ์ ไม่ใส่ texture/รายละเอียดเล็กจนภาพรก</li>
+<li>สายเดียวกันใช้ภาษารูปทรงและสีต่อเนื่องทุก Tier / Rarity; Rarity ไม่ควรเปลี่ยนชนิดสัตว์หรืออาวุธประจำตัวจนจำไม่ได้</li>
+</ul>
+</section>
+<section id="ภาษา-shape--color-ประจำสาย-baseline" class="level3">
+<h3>ภาษา Shape &amp; Color ประจำสาย (BASELINE)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Element</th>
+<th>Role / Family</th>
+<th>Shape &amp; Weapon</th>
+<th>สีหลัก</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ember</td>
+<td>Assault / สิงโต</td>
+<td>กรงเล็บใหญ่ เกราะบ่า จรวด</td>
+<td>แดง ส้ม ทอง</td>
+</tr>
+<tr class="even">
+<td>Gale</td>
+<td>Speed / Aerial / กริฟฟิน</td>
+<td>ปีกใบมีด หัวนก เทอร์ไบน์</td>
+<td>ฟ้า น้ำเงิน ขาว</td>
+</tr>
+<tr class="odd">
+<td>Venom</td>
+<td>Artillery / คางคก</td>
+<td>กรามใหญ่ ป้อมปืน ถังพลังงาน</td>
+<td>เขียว เหลือง เขียวมะนาว</td>
+</tr>
+<tr class="even">
+<td>Boulder</td>
+<td>Defense / แมมมอธ</td>
+<td>ลำตัวใหญ่ งา เกราะหนัก ตีนตะขาบ</td>
+<td>ม่วง ทอง เทาหิน</td>
+</tr>
+<tr class="odd">
+<td>Tide</td>
+<td>Tactical / มังกรน้ำ</td>
+<td>ลำตัวโค้ง หางใบมีด/คีม ครีบ</td>
+<td>เขียวฟ้า เทอร์ควอยซ์ แดงปะการัง</td>
+</tr>
+</tbody>
+</table></div>
+<p>สีตา/พลังงาน รอยต่อ วัสดุ และอาวุธต้องอ้างอิงภาพ Normal V9 ของ Character นั้นเป็นหลัก ไม่ใช้คำบรรยายกว้าง ๆ เพียงอย่างเดียว แนวทางตารางนี้ช่วยสื่อสาร แต่ไม่แทนภาพ Reference ที่อนุมัติแล้ว</p>
+</section>
+</section>
+<section id="05--character--evolution--rarity" class="level2">
+<h2>05 · Character / Evolution / Rarity</h2>
+<section id="evolution-tree-ในเกมแล้ว" class="level3">
+<h3>Evolution Tree (ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Element / Line</th>
+<th>T1</th>
+<th>T2</th>
+<th>T3</th>
+<th>T4</th>
+<th>T5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ember / Assault</td>
+<td>Sprout</td>
+<td>Clawkit</td>
+<td>Blazefang</td>
+<td>Ramclaw</td>
+<td>Siegemane</td>
+</tr>
+<tr class="even">
+<td>Gale / Aerial</td>
+<td>Sprout</td>
+<td>Clawkit</td>
+<td>Jetgriff</td>
+<td>Skyrake</td>
+<td>Stratorex</td>
+</tr>
+<tr class="odd">
+<td>Venom / Artillery</td>
+<td>Sprout</td>
+<td>Pebblepop</td>
+<td>Mortoad</td>
+<td>Jawfort</td>
+<td>Caldera</td>
+</tr>
+<tr class="even">
+<td>Boulder / Defense</td>
+<td>Sprout</td>
+<td>Tuskbud</td>
+<td>Mammothrax</td>
+<td>Ironhump</td>
+<td>Bastion</td>
+</tr>
+<tr class="odd">
+<td>Tide / Tactical</td>
+<td>Sprout</td>
+<td>Finbit</td>
+<td>Torpent</td>
+<td>Razortide</td>
+<td>Abysscoil</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Sprout ใช้ร่วมกันทุกสายและมีเพียงร่างเดียว; Clawkit เป็น T2 ร่วมของ Ember/Gale (Amber Seed) และแตกสายที่ T3; ไม่สร้าง Ember T2 เพิ่มเอง</li>
+<li>20 Base Species: T1 = 1, T2 = 4, T3–T5 = 5 ต่อ Tier. สูตร Evo จำนวน 19 เป้าหมาย</li>
+<li>ร่างเดิมไม่หายหลัง Evolution ผู้เล่นกลับไปใช้ร่างที่มีแล้วได้</li>
+<li>รักษาชื่อใน Manifest รวมถึงชื่อเดิมที่ไม่ตรงภาษา Art รุ่นใหม่ เช่น <code>FurryPlate</code> เป็น ID ย้อนหลัง ไม่ใช่คำสั่งให้วาดขน BIO</li>
+<li><strong>LOCKED:</strong> อนุญาตให้เปลี่ยนสายใกล้เคียงโดยใช้ Seed สายปลายทางเพิ่ม; <strong>ในเกมแล้ว:</strong> หกเส้นทาง T3→T4 คือ Jetgriff→Ramclaw, Blazefang→Skyrake, Torpent→Skyrake, Mammothrax→Jawfort, Mortoad→Ironhump และ Mortoad→Razortide. ไม่ถือว่าเส้นทางอื่นได้รับอนุญาต</li>
+</ul>
+</section>
+<section id="เกรด-rarity--set-cosplay--ในเกมแล้ว-จำนวนระดับ-locked" class="level3">
+<h3>เกรด (Rarity / Set Cosplay) — ในเกมแล้ว จำนวนระดับ LOCKED</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Tier</th>
+<th>Normal</th>
+<th>High</th>
+<th>Special</th>
+<th>God</th>
+<th style="text-align: right;">จำนวนร่างรวม</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1</td>
+<td>✓</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>T2</td>
+<td>✓</td>
+<td>✓</td>
+<td>—</td>
+<td>—</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td>T3</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>—</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td>T4</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td>T5</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td style="text-align: right;">20</td>
+</tr>
+</tbody>
+</table></div>
+<p>รวม <strong>64 รูปลักษณ์</strong> (20 Normal + 44 Variant); Clawkit นับเพียงครั้งเดียว</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Rarity</th>
+<th>Visual intent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Normal</td>
+<td>ร่างเดิม V9 ห้ามเปลี่ยนเป็นภาพใหม่โดยพลการ</td>
+</tr>
+<tr class="even">
+<td>High</td>
+<td>Costume/เกราะปรับให้ดูแข็งแรงขึ้น</td>
+</tr>
+<tr class="odd">
+<td>Special</td>
+<td>เพิ่ม Element Reactor / ชิ้นตกแต่งที่อลังการและอ่านเอกลักษณ์ธาตุได้</td>
+</tr>
+<tr class="even">
+<td>God</td>
+<td>เกราะ Divine โทนสว่าง/ทองหรือสีธาตุและ Aura แยก Layer</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>ไม่มีการสุ่มเกรด (เจ้าของตัดสิน 27 ธันวาคม 2026):</strong></p>
+<ul>
+<li>Evolution ครั้งแรกได้ Normal เสมอ</li>
+<li>เลื่อนเกรดทีละขั้น Normal → High → Special → God ด้วยการจ่ายสูตรแรกของร่างนั้นซ้ำ (Seed + Part อย่างละ 1) สำเร็จ 100% จึงไม่ต้องมี reroll หรือ pity</li>
+<li>เกรดเปลี่ยนรูปลักษณ์และเพดาน Tune-up เป็น 10 / 15 / 20 / 25 เลเวล <strong>ไม่เพิ่มค่าพลังเอง</strong></li>
+<li>เลือกใส่ชุดของเกรดใดก็ได้ที่มีแล้ว; เกรดเป็นของแต่ละร่าง ไม่ติดไปกับร่างที่ Evo ต่อ</li>
+</ul>
+</section>
+<section id="tune-up-ในเกมแล้ว" class="level3">
+<h3>Tune-up (ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>ค่า</th>
+<th>ผลต่อเลเวล</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HP</td>
+<td>+3%</td>
+</tr>
+<tr class="even">
+<td>ATK</td>
+<td>+3%</td>
+</tr>
+<tr class="odd">
+<td>DEF</td>
+<td>เจ็บน้อยลง 2% ทั้ง Field และ Battle</td>
+</tr>
+</tbody>
+</table></div>
+<p>เลเวลที่ n ใช้ Part จากสูตรของร่างนั้น n ชิ้นกับ Gear Coin 10n; เลเวลเป็นของแต่ละร่าง; Sprout ทำ Tune-up ไม่ได้</p>
+</section>
+</section>
+<section id="06--ศัตรูและ-map" class="level2">
+<h2>06 · ศัตรูและ Map</h2>
+<section id="5-map--ธาตุ-ในเกมแล้ว" class="level3">
+<h3>5 Map / ธาตุ (ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Map</th>
+<th>Element</th>
+<th>Evo Seed</th>
+<th>Final target</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ember Foundry</td>
+<td>Ember</td>
+<td>CrimsonSeed (T2 AmberSeed)</td>
+<td>Siegemane</td>
+</tr>
+<tr class="even">
+<td>Gale Sky Station</td>
+<td>Gale</td>
+<td>AzureSeed (T2 AmberSeed)</td>
+<td>Stratorex</td>
+</tr>
+<tr class="odd">
+<td>Venom Bio Garden</td>
+<td>Venom</td>
+<td>OliveSeed</td>
+<td>Caldera</td>
+</tr>
+<tr class="even">
+<td>Boulder Crystal Mine</td>
+<td>Boulder</td>
+<td>VioletSeed</td>
+<td>Bastion</td>
+</tr>
+<tr class="odd">
+<td>Tide Coral Dome</td>
+<td>Tide</td>
+<td>OceanSeed</td>
+<td>Abysscoil</td>
+</tr>
+</tbody>
+</table></div>
+<p>ระดับของ Map กำหนดของที่ได้: ระดับ L ให้ของตามสูตร tier L+1 ของสายนั้น (ระดับ 4 และ 5 ให้ของ tier 5)</p>
+<p>ชื่อ Venom Bio Garden เป็นชื่อด่านเดิม ไม่อนุญาตให้ตัวละครกลับไปเป็น BIO; ถ้าจะเปลี่ยนชื่อ Map ให้ทำ Migration แยกจาก Art</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Ant class</th>
+<th>หน้าที่</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Worker</td>
+<td>บุกใน Field เป็นฝูง มี 3 แบบ: ฝูงเร็ว, ตัวใหญ่, ตัวพ่นกรด; ให้ของสำหรับเลือกการ์ด, Gear Coin, Scrap และมีโอกาสได้ Seed/เศษ</td>
+</tr>
+<tr class="even">
+<td>Bonus / Special Worker (ในโค้ดเรียก Carrier)</td>
+<td>แบก Signature Part และวิ่งหนี; ตีโดน 3 ครั้งใน 15 วินาทีได้ Part เต็ม 1 ชิ้น แล้ว Soldier ที่คุ้มกันเข้า Battle ทันที; มีแน่นอนอย่างน้อย 1 ตัวใน wave 2 นอกนั้นแล้วแต่โชค</td>
+</tr>
+<tr class="odd">
+<td>Soldier</td>
+<td>Battle หลังจับ Bonus ได้; ที่มาหลักของ Weapon</td>
+</tr>
+<tr class="even">
+<td>Queen</td>
+<td>Boss ท้ายด่าน; ให้ Seed, เศษ Heart และเป็นที่มาเดียวของ Legendary Core</td>
+</tr>
+</tbody>
+</table></div>
+<p>20 Ant พื้นฐาน (5 ธาตุ × 4 class) จาก V9. Bonus ไม่ใช่ Mutant และไม่ควรดรอป Part ข้ามด่านโดยไม่มีกติกาที่อนุมัติ</p>
+</section>
+<section id="mutant-ant--danger-event-locked-ด้านแนวคิด-ในเกมแล้ว" class="level3">
+<h3>Mutant Ant / Danger Event (LOCKED ด้านแนวคิด; ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Mutation</th>
+<th>เอกลักษณ์ / Silhouette</th>
+<th>รูปแบบโจมตี</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Dark</td>
+<td>เกราะดำตัวเตี้ยกว้าง โล่คู่</td>
+<td>ป้องกันสูง ผลัก/กระแทกโล่</td>
+</tr>
+<tr class="even">
+<td>Death</td>
+<td>ลำตัวสูงแคบ กรรไกรใบเคียวยาว</td>
+<td>โจมตีแรง มีจังหวะเตือนก่อนฟัน</td>
+</tr>
+<tr class="odd">
+<td>Mad</td>
+<td>ขาลูกสูบยาว บูสเตอร์ หนวดซิกแซก</td>
+<td>เร็ว พุ่งและเปลี่ยนทิศ</td>
+</tr>
+<tr class="even">
+<td>Berserk</td>
+<td>กรามและขาหน้าขนาดใหญ่ ร่องพลัง Rage</td>
+<td>เพิ่มความดุดันเมื่อ HP ลดลง</td>
+</tr>
+</tbody>
+</table></div>
+<p>20 รูปแบบ Mutant (5 ธาตุ × 4 mutation). ผู้เล่นเลือกหนีจนหมดเวลาหรือสู้ก็ได้</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>เรื่อง</th>
+<th>กติกาในเกม</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>โอกาสเกิด</td>
+<td>30% ต่อรอบ ออกมาใน wave 2 หรือ 3 รอบละไม่เกิน 1 ตัว</td>
+</tr>
+<tr class="even">
+<td>ร่างที่เจอ</td>
+<td>tier 2 ขึ้นไป; Mad มาเฉพาะ tier 3 ขึ้นไป; Sprout (T1) ไม่เจอ</td>
+</tr>
+<tr class="odd">
+<td>เวลาที่ต้องหนี</td>
+<td>Dark 22.5, Death 15, Mad 12.5, Berserk 20 วินาที (ครึ่งหนึ่งของค่าใน Manifest)</td>
+</tr>
+<tr class="even">
+<td>โดนจับ</td>
+<td>เข้า Battle 1 ต่อ 1</td>
+</tr>
+<tr class="odd">
+<td>ค่าพิเศษ</td>
+<td>Dark ลดดาเมจที่โดน ÷1.75; Berserk แรงขึ้นเมื่อ HP ลด จาก ×2 ถึง ×5</td>
+</tr>
+<tr class="even">
+<td>แพ้</td>
+<td>ไม่จบรอบ กลับสนามด้วย HP 15%</td>
+</tr>
+<tr class="odd">
+<td>ชนะ</td>
+<td>Part เต็ม 1 ชิ้น (Heart; ถ้า Map ระดับนั้นไม่มี Heart ให้ Signature) + Gear Coin 20; ไม่ให้ Legendary Core</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>เปลี่ยนจากโจทย์เดิม:</strong> version 0.1.0 เขียนว่า T1–T2 ไม่ควรได้รับดาเมจจาก Mutant ในเกมตอนนี้ T1 ไม่เจอ Mutant เลย ส่วน T2 เจอและเสีย HP ได้ ตามที่เจ้าของเลือกเมื่อ 27 ธันวาคม 2026 (เสีย HP แล้วเล่นต่อ)</p>
+</section>
+</section>
+<section id="07--crafting-drop-และ-utility" class="level2">
+<h2>07 · Crafting, Drop และ Utility</h2>
+<section id="evolution-economy" class="level3">
+<h3>Evolution Economy</h3>
+<p><strong>LOCKED:</strong> สะสม Fragment ให้ครบแล้ว Craft เป็น Part เต็ม จากนั้นนำ Part ตามสูตร + Evo Seed สายที่ตรงกันมา Evo ทั้งร่าง. Part อ้างอิงชิ้นส่วนของร่างเป้าหมาย เช่น Heart, Weapon, Signature และ Core; Seed จำเป็นทุกขั้น. Bonus ที่กำจัดสำเร็จให้ Part เต็มโดยไม่ต้อง Craft จากเศษ</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>ขั้น</th>
+<th>Part เต็ม</th>
+<th style="text-align: right;">Seed</th>
+<th>เศษต่อ Part</th>
+<th style="text-align: right;">เศษรวม</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T1→T2</td>
+<td>Signature</td>
+<td style="text-align: right;">1</td>
+<td>1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>T2→T3</td>
+<td>Signature + Heart</td>
+<td style="text-align: right;">1</td>
+<td>5 / 3</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="odd">
+<td>T3→T4</td>
+<td>Signature + Heart + Weapon</td>
+<td style="text-align: right;">2</td>
+<td>8 / 5 / 5</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr class="even">
+<td>T4→T5</td>
+<td>Signature + Heart + Weapon + Legendary Core</td>
+<td style="text-align: right;">3</td>
+<td>12 / 10 / 10 / 5</td>
+<td style="text-align: right;">37</td>
+</tr>
+</tbody>
+</table></div>
+<p>ใช้ Part อย่างละ 1 ชิ้น ตัวเลขทั้งหมดในตาราง<strong>ในเกมแล้ว</strong> อ่านจาก <code>const cfg</code> ของ Crafting Plan ผ่าน <code>npm run evo-plans</code> (จำนวน Seed ใน Manifest V9 เดิมคือ 1 ทุกขั้น เกมใช้ค่าในตารางนี้)</p>
+<p><strong>Cross-line Seed (ในเกมแล้ว):</strong> ใช้ Seed สายปลายทาง = Seed ปกติ + เลข Tier ปลายทาง คือ 2 + 4 = 6 เฉพาะหกเส้นทาง T3→T4 ในข้อ 05</p>
+<p><strong>ที่มาของของ (ในเกมแล้ว):</strong></p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>แหล่ง</th>
+<th>Evolution</th>
+<th>Utility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Worker</td>
+<td>Seed 5%, เศษ Signature 15%, เศษ Weapon 5% (Map ที่ให้ของ T4–T5); ตัวใหญ่โอกาส ×2.5, มดที่เรียกมาก่อนเวลา ×1.5</td>
+<td>Gear Coin 1, Scrap 35%</td>
+</tr>
+<tr class="even">
+<td>จบ wave 1</td>
+<td>Signature: เศษ 1 (ของ T2 เป็น Part เต็ม)</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>Bonus</td>
+<td>Signature เต็ม 1</td>
+<td>Gear Coin 5</td>
+</tr>
+<tr class="even">
+<td>Soldier</td>
+<td>เศษ Weapon 1–3 และ Weapon เต็ม 5% (Map ที่ให้ของ T4–T5)</td>
+<td>Gear Coin 8, Scrap 3</td>
+</tr>
+<tr class="odd">
+<td>Queen</td>
+<td>Seed 1, เศษ Heart 1 (ของ T3 ขึ้นไป), เศษ Legendary Core 5% (ของ T5)</td>
+<td>Gear Coin 15, Scrap 5</td>
+</tr>
+<tr class="even">
+<td>Mutant</td>
+<td>Part เต็ม 1 ตามข้อ 06</td>
+<td>Gear Coin 20</td>
+</tr>
+</tbody>
+</table></div>
+<p>ได้ของจาก Soldier, Queen และ Mutant เฉพาะเมื่อชนะ เจ้าของเลือกอัตรา Heart/Core แบบช้า (แบบ D, 27 ธันวาคม 2026); bot ใช้เวลาถึง T5 ราว 2–10.5 ชั่วโมง ยังไม่มีข้อมูลจากคนเล่นจริง. ห้ามเปลี่ยนอัตราโดยการแก้รูปภาพ</p>
+<p><strong>Dev contract:</strong></p>
+<ul>
+<li>Inventory แยก Fragment, Part, Seed และ Utility ตาม ID; เก็บส่วนเกินหลัง Craft</li>
+<li>ตรวจ Map + Target Tier + Enemy class ก่อนกำหนด Loot; Bonus มี partId ตั้งแต่เกิด</li>
+<li>Craft/Evo ต้อง validate → consume/grant → persist เป็น Atomic Transaction; ไม่หักของหากเงื่อนไขไม่ครบ และป้องกันคำสั่งซ้ำ</li>
+<li>ห้ามข้าม Tier; ตรวจ allowed edges, seedId, Part ทั้งหมดและ Rarity rule ก่อน Evo</li>
+<li>ร่างที่มีแล้ว Evo ซ้ำไม่ได้ การผสมซ้ำคือการเลื่อนเกรด; Part ส่วนเกินใช้ Tune-up</li>
+</ul>
+</section>
+<section id="utility-items-p0-ในเกมแล้ว-p1-เป็น-proposal" class="level3">
+<h3>Utility Items (P0 ในเกมแล้ว; P1 เป็น PROPOSAL)</h3>
+<p>Utility ต้องช่วยให้การล่าเลือกกลยุทธ์ได้ แต่ไม่ใช้แทน Evo Seed หรือ Part และไม่ทำให้ผู้เล่นที่ไม่ใช้ Utility เล่น Core Loop ไม่ได้</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>กลุ่ม</th>
+<th>ID ตาม V9 / Utility Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Field</td>
+<td>RocketBoost, Radar, Magnet, Teleporter</td>
+</tr>
+<tr class="even">
+<td>Battle</td>
+<td>EnergyShield, Coolant, ShockBomb, Overdrive</td>
+</tr>
+<tr class="odd">
+<td>Field + Battle</td>
+<td>RepairKit, ReviveChip</td>
+</tr>
+<tr class="even">
+<td>Resource / Lab</td>
+<td>Scrap, GearCoin, EnergyCell, DataChip</td>
+</tr>
+<tr class="odd">
+<td>Lab use</td>
+<td>XPcrystal, BonusChest</td>
+</tr>
+</tbody>
+</table></div>
+<p>รวม 16 ชนิด ทุก ID อยู่ในเกมแล้ว แต่เปิดใช้เฉพาะ P0:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>P0</th>
+<th>ผล</th>
+<th>ต้นทุนที่ Workshop</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RepairKit</td>
+<td>ฟื้น HP 35% ใช้ได้ทั้ง Field และ Battle</td>
+<td>Scrap 3 + Gear Coin 6</td>
+</tr>
+<tr class="even">
+<td>RocketBoost</td>
+<td>เดินเร็ว +40% นาน 6 วินาที (Field)</td>
+<td>Scrap 4 + Gear Coin 8</td>
+</tr>
+<tr class="odd">
+<td>Radar</td>
+<td>ชี้ตำแหน่ง Bonus 15 วินาที (Field)</td>
+<td>Scrap 5 + Gear Coin 10</td>
+</tr>
+<tr class="even">
+<td>EnergyShield</td>
+<td>เกราะ 30% ของ Max HP รับได้ไม่เกิน 2 การโจมตี (Battle)</td>
+<td>Scrap 5 + Gear Coin 10</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pouch 3 ชนิด รวมไม่เกิน 6 ชิ้น ชนิดละไม่เกิน 3; ผู้เล่นใหม่ได้ RepairKit 2 และ Radar 1. <strong>PROPOSAL (P1 ยังไม่เปิด):</strong> Magnet, Coolant, ShockBomb, Overdrive, Teleporter, ReviveChip, EnergyCell, DataChip, XPcrystal และ BonusChest</p>
+<p>ใช้ ID เดิมตามตัวพิมพ์ในเอกสาร/Manifest รวมถึง <code>XPcrystal</code> เว้นแต่ผ่าน Migration; ในโค้ดและ save ตัวแรกเป็นตัวเล็ก เช่น <code>repairKit</code>, <code>xPcrystal</code></p>
+</section>
+</section>
+<section id="08--skill-cards-และ-combat-vfx" class="level2">
+<h2>08 · Skill, Cards และ Combat VFX</h2>
+<section id="skill-ประจำสาย--ultimate-พื้นฐาน-ในเกมแล้ว" class="level3">
+<h3>Skill ประจำสาย / Ultimate พื้นฐาน (ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Line / Character</th>
+<th>Skill (asset ID)</th>
+<th>T5 Ultimate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sprout</td>
+<td>Roar (<code>skill-roar</code>)</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>Gale / Clawkit</td>
+<td>Sonic Dive (<code>skill-sonic-dive</code>)</td>
+<td>Sky Dominion (<code>ult-stratorex</code>)</td>
+</tr>
+<tr class="odd">
+<td>Ember จาก T3</td>
+<td>Rocket Salvo (<code>skill-rocket-salvo</code>)</td>
+<td>King Breaker (<code>ult-siegemane</code>)</td>
+</tr>
+<tr class="even">
+<td>Venom</td>
+<td>Magma Burst (<code>skill-magma-burst</code>)</td>
+<td>Volcanic Cataclysm (<code>ult-caldera</code>)</td>
+</tr>
+<tr class="odd">
+<td>Boulder</td>
+<td>Iron Fortress (<code>skill-iron-fortress</code>)</td>
+<td>Titan Bulwark (<code>ult-bastion</code>)</td>
+</tr>
+<tr class="even">
+<td>Tide</td>
+<td>Abyss Reaper (<code>skill-abyss-reaper</code>)</td>
+<td>Leviathan Vortex (<code>ult-abysscoil</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ultimate ใช้กติกาเดียวกับ Skill ของสายนั้น ต่างกันที่ชื่อ ไอคอน และ FX</p>
+<p>การ์ดในด่าน 11 แบบ (Icon Pack เรียก Level Up Cards): POWER, OVERCLOCK, REACH, ROCKET, FLAME RING, TESLA, DRONE, ARMOR, REPAIR, SERVO, FULL REPAIR. ใช้ร่วมทุกสาย; อ้างอิง Icon ID ใน Skill-Card Pack. เก็บของครบแล้วเลือก 1 จาก 3; การ์ด 10 แบบแรกซ้อนได้ใบละ 5 ขั้น ส่วน FULL REPAIR ฟื้น HP เต็ม; การ์ดหมดเมื่อจบด่าน</p>
+</section>
+<section id="god-combat-fx-locked-แนวคิด-ในเกมแล้ว" class="level3">
+<h3>God Combat FX (LOCKED แนวคิด; ในเกมแล้ว)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>God T5</th>
+<th>Normal Attack FX</th>
+<th>Ultimate FX</th>
+<th>Aura</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Siegemane</td>
+<td>Solar Fang</td>
+<td>Divine King Breaker</td>
+<td>Solar Halo</td>
+</tr>
+<tr class="even">
+<td>Stratorex</td>
+<td>Seraphic Talon</td>
+<td>Heaven's Dominion</td>
+<td>Sky Crown</td>
+</tr>
+<tr class="odd">
+<td>Caldera</td>
+<td>Divine Magma Bite</td>
+<td>Divine Cataclysm</td>
+<td>Emerald Crucible</td>
+</tr>
+<tr class="even">
+<td>Bastion</td>
+<td>Celestial Bulwark</td>
+<td>Heavenly Fortress</td>
+<td>Titan Aegis</td>
+</tr>
+<tr class="odd">
+<td>Abysscoil</td>
+<td>Tidal Crescent</td>
+<td>Divine Leviathan</td>
+<td>Leviathan Halo</td>
+</tr>
+</tbody>
+</table></div>
+<p>15 FX, 90 เฟรม. ID รูปแบบเดิม <code>god-attack-&lt;character-lowercase&gt;</code>, <code>god-ultimate-&lt;character-lowercase&gt;</code>, <code>god-aura-&lt;character-lowercase&gt;</code>. ใช้ Override เฉพาะ <strong>Tier 5 + God + Character ตรง ID</strong>; T4 God ใช้ FX พื้นฐานกับออร่ารวม (<code>divine-aura</code>) และแสงทองตอนกระทบ; Rarity อื่นใช้ FX พื้นฐานเดิม. ไม่ทำลาย 6 Skill/5 Ultimate เดิม, ไม่ปรับ Stat/Skill logic จากการเปลี่ยน FX เพียงอย่างเดียว</p>
+</section>
+<section id="artdev-fx-policy" class="level3">
+<h3>Art/Dev FX policy</h3>
+<ul>
+<li>สื่อพลังจาก silhouette, anticipation, impact, follow-through, recovery และสีธาตุ ไม่ใช่เพียงเปลี่ยนสี FX เดิม</li>
+<li>Body, Aura และ FX ที่สร้างแยกให้เป็น render layer อิสระ. Aura อยู่หลัง Character และไม่บังตาหรือ UI</li>
+<li>ผูก damage event, timing, pivot, mirror และ attach point กับ data. Animation frame เป็นสัญญาณ sync ไม่ใช่ผู้ตัดสิน Damage ทุกเฟรม</li>
+<li>Hit Stop, Screen Shake, Flash, Particles เป็นค่าปรับได้และไม่กระทบ simulation; ระวังภาพกระพริบแรง และรองรับลด FX/Shake</li>
+<li>ถ้า Animation มี FX วาดรวมในเฟรม (เช่น Mutant V9) ห้ามเปิด FX เดิมทับซ้ำ; ตรวจในเกมจริงทุก state</li>
+</ul>
+</section>
+</section>
+<section id="09--asset-contract--สิ่งที่ต้องรักษา" class="level2">
+<h2>09 · Asset Contract — สิ่งที่ต้องรักษา</h2>
+<section id="รูปแบบไฟล์ที่มีหลักฐานแล้ว-baseline" class="level3">
+<h3>รูปแบบไฟล์ที่มีหลักฐานแล้ว (BASELINE)</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Pack / Type</th>
+<th>Contract ที่มีอยู่</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>V9 Sprites</td>
+<td>PNG โปร่งใส; 256×256/cell, sheet 1536×256 (6×1); 20 Character + 20 Ant พื้นฐาน; หันซ้าย; pivot normalized (0.5, 0.03125) จากล่างซ้าย</td>
+</tr>
+<tr class="even">
+<td>V9 Rarity Full Design</td>
+<td>64 concept/idle (512×512 / 256×256), Normal sheet เดิม; Aura แยก</td>
+</tr>
+<tr class="odd">
+<td>V9 Rarity Animation</td>
+<td>64 ร่างเป้าหมาย, 6-frame contract เดียวกับ V9; ใช้ Manifest ตรวจ completeness/issue ของแต่ละร่าง</td>
+</tr>
+<tr class="even">
+<td>V9 Mutant Ant Animation</td>
+<td>20 Mutant × 6 frames; 320×320/cell, 1920×320 sheet; element atlas 1920×1280; pivot (160,270) จากบนซ้าย</td>
+</tr>
+<tr class="odd">
+<td>V9 Combat FX</td>
+<td>6 skill × 6 frames (256×256); 5 ultimate × 8 frames (512×512); ตำแหน่ง/timing ตาม Manifest</td>
+</tr>
+<tr class="even">
+<td>V9 God Combat FX</td>
+<td>15 × 6 frames; Attack/Aura 256×256, 6×1; Ultimate 512×512, 3×2; Alpha layer แยก</td>
+</tr>
+<tr class="odd">
+<td>Skill / Card Icon</td>
+<td>PNG โปร่งใส 256×256 ต่อ Icon; ชื่อ <code>skill-*.png</code>, <code>ult-*.png</code>, <code>card-*.png</code></td>
+</tr>
+<tr class="even">
+<td>Parts / Items / Maps / GUI</td>
+<td>ใช้ชื่อ, ขนาด, rect, path ตาม Manifest ของ Pack โดยตรง; ไม่บังคับทุกชนิดเป็น 256×256</td>
+</tr>
+</tbody>
+</table></div>
+<p>V9 body frame order: 0 Idle · 1 Walk A · 2 Walk B · 3 Attack · 4 Damaged · 5 Die. Idle เดิมเป็นภาพเดียว; การขยับบางส่วนใน Preview เป็น animation จากโค้ด. Clip sequence, ms/frame, loop และ death hold ให้อ่าน <code>manifest.json</code>.</p>
+<p>Mutant frame order: 0–1 Idle · 2 Wind-up · 3 Impact · 4 Follow-through · 5 Recovery. Attack FX ฝังมากับเฟรม; Pack นี้ยังไม่ใช่ Walk/Damaged/Die set. อย่าใช้ frame order ของ V9 Body กับ Mutant โดยตรง</p>
+</section>
+<section id="เกมแปลงภาพอย่างไร-ในเกมแล้ว" class="level3">
+<h3>เกมแปลงภาพอย่างไร (ในเกมแล้ว)</h3>
+<ul>
+<li><code>game/evo/art.py</code> อ่านต้นฉบับจาก <code>docs/GameConcept/3Metal-EVO-Battle-Sprites/</code> แล้วสร้าง WebP ใน <code>game/evo/art/</code> เกมไม่เปิดต้นฉบับโดยตรง</li>
+<li>Ultimate 512 px และ Mutant 320 px ถูกย่อเป็น cell 256 px; ไอคอนสกิล/การ์ดเป็น 160 px</li>
+<li>ค่า timing, scale และค่าของ Mutant อ่านจาก Manifest ไปที่ <code>game/evo/config/fx.json</code> และ <code>mutant.json</code>; ห้ามแก้สองไฟล์นี้ด้วยมือ</li>
+<li><code>Rarity-Full-Design</code> ยังไม่ใช้ในเกม เก็บไว้เป็น Visual Reference</li>
+</ul>
+</section>
+<section id="กฎส่งมอบ-asset-ใหม่-proposal-เป็นมาตรฐานงานถัดไป" class="level3">
+<h3>กฎส่งมอบ Asset ใหม่ (PROPOSAL เป็นมาตรฐานงานถัดไป)</h3>
+<ul>
+<li>ต้องมี PNG alpha จริง ไม่มีพื้นหลัง, ขอบไม่ติด cell, ไม่มี text/watermark, ไม่มีการตัดส่วนสำคัญ; ไฟล์ Preview ทำแยกได้</li>
+<li>Model ในที่นี้คือ 2D character design/model sheet; คง silhouette, proportion, direction, weapon, palette และจุดยึดระหว่างทุก frame. ห้ามยืดแต่ละเฟรมเพื่อให้พอดี</li>
+<li>โดยปกติส่ง Source Reference, Preview, Individual Frames, Atlas/Sheet, Manifest และ README; ส่งเฉพาะส่วนที่เปลี่ยนเมื่อเป็น patch</li>
+<li>Manifest ขั้นต่ำที่เสนอ: <code>assetId, characterId/enemyId, element, tier, rarity, artVersion, packVersion, sourceRef, status, frameSize, rects, pivot, origin, direction, clips, fps/durations, impactEvent, fxMode, filePath</code> (ใช้เฉพาะฟิลด์ที่ตรงประเภท)</li>
+<li>ID และ path เดิมต้องคงอยู่ อย่าสร้าง naming convention ใหม่แล้วเปลี่ยนของเก่าทีเดียว. ถ้าจะเพิ่ม alias ให้เก็บ mapping/compatibility และตรวจ Save เก่า</li>
+<li>ทดสอบไฟล์เปิดได้, alpha, จำนวนเฟรม, ขนาด, padding, pivot, rect ไม่ทับ, frame→atlas ตรงกัน; จากนั้น QA visual และทดลองใน engine จริงก่อน mark VERIFIED</li>
+<li>ก่อนเพิ่ม Rarity/Tier/Enemy ให้คำนวณจำนวนเฟรม Memory/Texture atlas และ Asset ที่ reuse ได้; ไม่สร้าง body animation ใหม่เพื่อผลที่ทำด้วย Aura/FX overlay ได้</li>
+</ul>
+</section>
+</section>
+<section id="10--โครงสร้าง-project-resources" class="level2">
+<h2>10 · โครงสร้าง Project Resources</h2>
+<p>โครงสร้างจริงใน Repository (<code>13goat/ant-kingdom</code>):</p>
+<pre class="text"><code>ant-kingdom/
+  docs/GameConcept/                 # ต้นฉบับของเจ้าของ
+    Instructor/                     # ไฟล์นี้ (MD) และฉบับอ่าน (HTML)
+    1Evo/  2GamePlay/               # ภาพและหน้าแนวคิด
+    3Metal-EVO-Battle-Sprites/      # Art V9, Maps, GUI, Items และแผน Crafting/Utility
+  docs/Learn/Spec/GAME.md           # Game Spec
+  docs/Learn/Reference/             # metal-evo-architecture.html (โครงสร้างโค้ด)
+  docs/decisions/0033-metal-evo.md  # Decision Log
+  docs/Project/                     # WIP, WORKLOG, รายงาน playtest
+  docs/wiki/                        # Wiki 6 หน้า สร้างจากข้อมูลเกม
+  docs/play/                        # เกมที่ build แล้ว (GitHub Pages)
+  game/evo/                         # โค้ดเกม (TypeScript)
+  game/evo/config/                  # crafting, utility, mutant, fx (JSON ที่สร้างจากต้นฉบับ)
+  game/evo/art/                     # ภาพ WebP ที่เกมใช้
+  game/test/                        # Unit test และ save-ids.json</code></pre>
+<p>ต้นฉบับภาพ 6 Pack ยังอยู่ในเครื่องของเจ้าของเท่านั้น ไม่ได้อยู่ใน Git: Combat-FX, God-Combat-FX, Mutant-Ant-Animation, Rarity-Animation, Rarity-Full-Design และ Skill-Card-Icons. ผู้ที่ต้องรัน <code>art.py</code> ต้องขอไฟล์จากเจ้าของก่อน</p>
+<section id="single-source-of-truth" class="level3">
+<h3>Single Source of Truth</h3>
+<ul>
+<li>ข้อมูลกลางตอนนี้คือ <code>game/evo/config/*.json</code> กับ <code>game/evo/data.ts</code>, <code>mutant.ts</code> และ <code>meta.ts</code> สำหรับ Character, Enemy, Item, Recipe, Skill, FX และ Map; ใช้ stable ID เชื่อมข้อมูล ไม่ copy ตัวเลขซ้ำหลาย Doc</li>
+<li>GDD กำหนดหลักการ, Art Bible กำหนดภาพ, Manifest กำหนดไฟล์จริง, Decision Log กำหนดเหตุผล/การอนุมัติ, Wiki เป็นหน้าอ่านที่สร้างจากข้อมูลเหล่านั้น ไม่ใช่แหล่งที่แก้ Balance แยก</li>
+<li><strong>PROPOSAL:</strong> Asset Registry เก็บ pack name, path/link, version, checksum, asset type, associated IDs, supersedes, approval status, integration status และ QA evidence</li>
+<li>ให้เปลี่ยน Spec ผ่าน Change Request เท่านั้น ระบุ old/new, เหตุผล, impacted IDs/files, backward compatibility, test plan, owner, approval, effective version และวันที่</li>
+<li>สำหรับ ChatGPT Project ให้ใส่ MD นี้ใน Resources และนำกฎข้อ 01 ไปใส่ Project Instructions; แนบ Reference/Manifest ที่ใช้บ่อย. สำหรับ Claude Code/Codex ให้อ้าง MD จากไฟล์ instruction ของ Repository ไม่ต้องทำสำเนาเนื้อหาคนละฉบับ</li>
+</ul>
+</section>
+</section>
+<section id="11--workflow-และ-definition-of-done" class="level2">
+<h2>11 · Workflow และ Definition of Done</h2>
+<ol type="1">
+<li><strong>Brief:</strong> เป้าหมาย/ขอบเขต + ID + Source + Spec version; ระบุสิ่งที่ห้ามเปลี่ยน</li>
+<li><strong>Validate:</strong> ตรวจข้อมูลจริงที่มีอยู่ เทียบ version และรายงาน conflict/unknown</li>
+<li><strong>Pilot:</strong> งาน Art ใช้ 1 ตัวอย่างเทียบ Reference; งาน Dev ใช้ slice เล็กหรือ test fixture</li>
+<li><strong>Review:</strong> Owner ตรวจ visual/gameplay; บันทึก Decision ID ก่อนทำ Batch หรือแก้กฎที่ล็อก</li>
+<li><strong>Produce:</strong> ผลิตตาม Contract, ทำ Manifest/Preview และ Update Data โดยไม่ลบของเก่าโดยพลการ</li>
+<li><strong>QA:</strong> ตรวจ static file/data + visual + actual engine, save/reload, edge case; ระบุ PASS/FAIL/NOT TESTED ตามหลักฐาน</li>
+<li><strong>Handoff:</strong> ส่งเฉพาะไฟล์และ changelog ที่เกี่ยวข้อง พร้อมวิธี integrate และ rollback; update Registry/Decision Log/Wiki ภายหลังจากต้นฉบับ</li>
+</ol>
+<p><strong>Checklist ก่อนส่งงาน</strong></p>
+<ul class="task-list">
+<li><label><input type="checkbox" />อ้างอิง Metal EVO เท่านั้น, V9/Spec version ถูกต้อง</label></li>
+<li><label><input type="checkbox" />ID, Tier, Rarity, Element, Map/Recipe/Skill ตรง Database</label></li>
+<li><label><input type="checkbox" />ภาพ robot 100% และ Design lock ตรง Reference; preview สี/ขนาด/มุม/animation ผ่าน visual review</label></li>
+<li><label><input type="checkbox" />Asset alpha/rect/pivot/metadata ถูกต้อง ไม่มี FX ซ้ำ</label></li>
+<li><label><input type="checkbox" />Gameplay change มี config + test และไม่เปลี่ยน balance/Save โดยพลการ</label></li>
+<li><label><input type="checkbox" />มี source/manifest/decision ID, ผลทดสอบจริง และรายการที่ยังไม่ทดสอบ</label></li>
+<li><label><input type="checkbox" />Owner approve ตาม workflow ก่อน promote เป็น Production</label></li>
+</ul>
+<p><strong>Change Request ตัวอย่าง (template):</strong> <code>CR-ID / วันที่ / ผู้เสนอ / Spec เดิม / Spec ใหม่ / เหตุผล / ระบบหรือ Asset ที่ได้รับผล / Migration / QA / สถานะ / ผู้อนุมัติ / Effective version</code></p>
+</section>
+<section id="12--resource-index-และรายการที่ต้องอัปเดต" class="level2">
+<h2>12 · Resource Index และรายการที่ต้องอัปเดต</h2>
+<p>ภาพและแผนอยู่ใต้ <code>docs/GameConcept/3Metal-EVO-Battle-Sprites/</code> ยกเว้นที่ระบุไว้ แผน HTML มีค่า Proposal ปนอยู่ ให้ยึดไฟล์นี้กับ GAME.md เมื่อไม่ตรงกัน</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Resource</th>
+<th>ใช้ทำอะไร</th>
+<th>อยู่ที่ไหน</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>เกม</td>
+<td>เล่นและทดสอบ</td>
+<td><a href="https://13goat.github.io/ant-kingdom/play/">GitHub Pages</a></td>
+</tr>
+<tr class="even">
+<td>Wiki</td>
+<td>ร่าง มด Mutant ไอเทม และ FX</td>
+<td><a href="https://13goat.github.io/ant-kingdom/wiki/">GitHub Pages</a></td>
+</tr>
+<tr class="odd">
+<td>Architecture</td>
+<td>โครงสร้างโค้ดและ keyword</td>
+<td><a href="../../Learn/Reference/metal-evo-architecture.html">metal-evo-architecture.html</a></td>
+</tr>
+<tr class="even">
+<td>Game Spec</td>
+<td>กติกาของเกม</td>
+<td><a href="../../Learn/Spec/GAME.md">GAME.md</a></td>
+</tr>
+<tr class="odd">
+<td>Decision Log</td>
+<td>เหตุผลและการตัดสินใจ</td>
+<td><a href="../../decisions/0033-metal-evo.md">ADR 0033</a></td>
+</tr>
+<tr class="even">
+<td>Metal-EVO-V9-Sprites</td>
+<td>ตัวละครและมดพื้นฐาน, Normal Reference, frame contract</td>
+<td>ใน Git</td>
+</tr>
+<tr class="odd">
+<td>Metal-EVO-V9-Items</td>
+<td>ไอคอน, Recipe Manifest, Crafting Plan, Utility Item Plan</td>
+<td>ใน Git</td>
+</tr>
+<tr class="even">
+<td>Maps, GUI</td>
+<td>ฉาก 5 Map + Lab, ปุ่มและ HUD</td>
+<td>ใน Git</td>
+</tr>
+<tr class="odd">
+<td>Metal-EVO-Fields.html, Metal-EVO-Battle.html</td>
+<td>Prototype แนวคิด Field/Battle (ไม่ใช่เกมปัจจุบัน)</td>
+<td>ใน Git ที่ <code>docs/GameConcept/2GamePlay/</code></td>
+</tr>
+<tr class="even">
+<td>Metal-EVO-V9-Skill-Card-Icons</td>
+<td>6 Skill, 5 Ultimate, 11 Card icons</td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+<tr class="odd">
+<td>Metal-EVO-V9-Rarity-Animation</td>
+<td>ชุดเกรด High/Special/God และ <code>divine-aura</code></td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+<tr class="even">
+<td>Metal-EVO-V9-Rarity-Full-Design</td>
+<td>64 ร่างสำหรับ Visual Reference (ยังไม่ใช้ในเกม)</td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+<tr class="odd">
+<td>Metal-EVO-V9-Combat-FX</td>
+<td>Skill/Ultimate FX พื้นฐาน</td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+<tr class="even">
+<td>Metal-EVO-V9-God-Combat-FX</td>
+<td>God T5 FX override + aura</td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+<tr class="odd">
+<td>Metal-EVO-V9-Mutant-Ant-Animation</td>
+<td>Mutant Idle/Attack + baked FX</td>
+<td>เครื่องเจ้าของ</td>
+</tr>
+</tbody>
+</table></div>
+<section id="ข้อมูลเทคนิคที่ยืนยันแล้ว" class="level3">
+<h3>ข้อมูลเทคนิคที่ยืนยันแล้ว</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>รายการ</th>
+<th>ค่า</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Platform</td>
+<td>เว็บ (เล่นใน browser)</td>
+</tr>
+<tr class="even">
+<td>Engine</td>
+<td>เขียนเองด้วย TypeScript + Canvas 2D; simulation 30 Hz แบบกำหนด seed ได้</td>
+</tr>
+<tr class="odd">
+<td>Repository</td>
+<td><code>13goat/ant-kingdom</code> โฟลเดอร์ <code>game/evo</code></td>
+</tr>
+<tr class="even">
+<td>Deploy</td>
+<td>GitHub Pages จาก <code>docs/</code></td>
+</tr>
+<tr class="odd">
+<td>จำนวนในเกม</td>
+<td>20 species, 64 รูปลักษณ์, 20 Ant พื้นฐาน, 20 Mutant, 71 ไอเทม</td>
+</tr>
+<tr class="even">
+<td>QA</td>
+<td>Unit test และ Playwright playtest (รายงานใน <code>docs/Project/results/evo-playtest/</code>)</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="สิ่งที่-owner--dev-ต้องยืนยันก่อนกำหนด-master-v10" class="level3">
+<h3>สิ่งที่ Owner / Dev ต้องยืนยันก่อนกำหนด Master v1.0</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Priority</th>
+<th>รายการที่ยังเปิดอยู่</th>
+<th>เจ้าของงานที่เสนอ</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>P0</td>
+<td>ผลจากผู้ใช้จริง: ความสนุก, ความยาก, เวลาถึง T5, อัตราดรอป</td>
+<td>Owner / Game Design</td>
+</tr>
+<tr class="even">
+<td>P0</td>
+<td>Reference Normal ที่ Lock ต่อ Character, Rarity variant และ Enemy; ตรวจ continuity ของทุกเฟรม</td>
+<td>Art / Owner</td>
+</tr>
+<tr class="odd">
+<td>P1</td>
+<td>จะเก็บต้นฉบับภาพ 6 Pack ไว้ที่ไหนให้ทีมเข้าถึงได้</td>
+<td>Owner / Dev</td>
+</tr>
+<tr class="even">
+<td>P1</td>
+<td>Login และ save บน cloud</td>
+<td>Owner / Dev</td>
+</tr>
+<tr class="odd">
+<td>P1</td>
+<td>จะเปิด Utility P1 หรือไม่ และเปิดตัวใดก่อน</td>
+<td>Game Design</td>
+</tr>
+<tr class="even">
+<td>P2</td>
+<td>Co-op, PvP, เลข Game build และ Asset Registry</td>
+<td>Owner / Dev</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>ข้อจำกัด:</strong> version 0.2.0 ตรวจเทียบกติกาและตัวเลขกับโค้ดและ config เท่านั้น ไม่ได้ตรวจภาพทุกเฟรมใหม่ กฎ Art ในข้อ 04 และ Contract ของ Pack ในข้อ 09 คงตาม 0.1.0</p>
+</section>
+<section id="revision-log" class="level3">
+<h3>Revision Log</h3>
+<div class="table-scroll" role="region" tabindex="0" aria-label="ตารางเลื่อนแนวนอน"><table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th>วันที่</th>
+<th>รายละเอียด</th>
+<th>สถานะ</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.2.0</td>
+<td>2026-12-28</td>
+<td>ปรับให้ตรงกับเกมที่ commit <code>dedd072</code>: เกรดไม่สุ่ม, ไม่มี EXP, เพิ่ม Tune-up / Battle / การเรียนรู้ของมด / AUTO / Save, ค่าจริงของ Crafting, Drop, Utility P0 และ Mutant, โครงสร้าง Repository จริง</td>
+<td>ตรงกับโค้ด; ตัวเลขรอผลผู้ใช้จริง</td>
+</tr>
+<tr class="even">
+<td>0.1.0</td>
+<td>2026-12-28</td>
+<td>รวบรวม Project Instructions จาก Metal EVO, Art V9, Craft/Utility, Rarity, Mutant และ Combat FX</td>
+<td>Review baseline; ยังรอ Owner ยืนยันกับเกมจริง</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+</section>
+</section>
+
+<footer>Source: Metal-EVO-Project-Instructions.md · SHA-256 <code>a1842db1ceceab96728dd698ebf0bbf88afebfe93c7f5a9bbdfd6d7df1f65706</code>. HTML สร้างจาก Markdown เดียวกัน</footer>
+</main>
+</div>
+<script type="application/octet-stream" id="markdown-source">IyBNZXRhbCBFVk8g4oCUIFByb2plY3QgSW5zdHJ1Y3Rpb25zCgoqKkRvY3VtZW50IHZlcnNpb246KiogMC4yLjAgwrcg4LiV4Lij4LiH4LiB4Lix4Lia4LmA4LiB4Lih4LiX4Li14LmIIGNvbW1pdCBgZGVkZDA3MmAgIAoqKuC4p+C4seC4meC4l+C4teC5iOC4iOC4seC4lOC4l+C4szoqKiAyOCDguJjguLHguJnguKfguLLguITguKEgMjAyNiAoQXNpYS9CYW5na29rKSDCtyDguJXguKPguKfguIjguYDguJfguLXguKLguJrguIHguLHguJrguYLguITguYnguJTguKfguLHguJnguYDguJTguLXguKLguKfguIHguLHguJkgIAoqKkFydCBiYXNlbGluZToqKiBWOSDCtyAqKlByb2plY3Qgb3duZXI6KiogRm91bmRlciAvIEdhbWUgRGVzaWduZXIgwrcgKipBdWRpZW5jZToqKiBBSSwgR2FtZSBEZXNpZ24sIEFydCwgRGV2ZWxvcGVyLCBRQQoK4LmE4Lif4Lil4LmM4LiZ4Li14LmJ4LiE4Li34Lit4LiB4LiO4LiB4Lil4Liy4LiH4Liq4Liz4Lir4Lij4Lix4Lia4LmA4Lij4Li04LmI4Lih4LiV4LmJ4LiZ4LiH4Liy4LiZ4LmD4LiZIE1ldGFsIEVWTyDguYTguKHguYjguYPguIrguYggR0REIOC4ieC4muC4seC4muC4quC4oeC4muC4ueC4o+C4k+C5jOC4q+C4o+C4t+C4reC4geC4suC4o+C4o+C4seC4muC4o+C4reC4h+C4p+C5iOC4suC5gOC4geC4oeC5hOC4lOC5ieC4nuC4seC4kuC4meC4suC5gOC4quC4o+C5h+C4iOC5geC4peC5ieC4pyDguYPguIrguYnguJvguYnguK3guIfguIHguLHguJkgQXJ0LCBNb2RlbCwgQXNzZXQsIEdhbWVwbGF5IOC5geC4peC4sOC4iuC4t+C5iOC4reC4o+C4q+C4seC4quC4q+C4peC4uOC4lOC4iOC4suC4geC4l+C4tOC4qOC4l+C4suC4h+C5gOC4lOC4tOC4oSDguJXguLHguYnguIfguYHguJXguYggdmVyc2lvbiAwLjIuMCDguIHguJXguLTguIHguLLguYHguKXguLDguJXguLHguKfguYDguKXguILguYPguJnguYTguJ/guKXguYzguJnguLXguYnguJXguKPguIfguIHguLHguJrguYDguIHguKHguJfguLXguYjguYDguKXguYjguJnguYTguJTguYnguIjguKPguLTguIcg4Lir4Liy4LiB4LmC4LiE4LmJ4LiU4LmA4Lib4Lil4Li14LmI4Lii4LiZ4LmD4Lir4LmJ4LmB4LiB4LmJ4LmE4Lif4Lil4LmM4LiZ4Li14LmJ4LiV4Liy4LihCgoqKlNvdXJjZSBvZiB0cnV0aDoqKiDguYTguJ/guKXguYwgTWFya2Rvd24g4LiZ4Li14LmJ4LmA4Lib4LmH4LiZ4LiV4LmJ4LiZ4LiJ4Lia4Lix4Lia4LmB4LiB4LmJ4LmE4LiCIOC4quC5iOC4p+C4mSBbSFRNTCBQcm9qZWN0IEluc3RydWN0aW9uc10oTWV0YWwtRVZPLVByb2plY3QtSW5zdHJ1Y3Rpb25zLmh0bWwpIOC5gOC4m+C5h+C4meC4ieC4muC4seC4muC4reC5iOC4suC4meC4l+C4teC5iOC4quC4o+C5ieC4suC4h+C4iOC4suC4gSBNYXJrZG93biDguYDguJTguLXguKLguKfguIHguLHguJkg4Lir4LmJ4Liy4Lih4LmB4LiB4LmJ4Liq4Lit4LiH4LmE4Lif4Lil4LmM4LmB4Lii4LiB4LiB4Lix4LiZIOC4q+C4suC4geC5gOC4meC4t+C5ieC4reC4q+C4suC4guC4seC4lOC5geC4ouC5ieC4h+C4geC4seC4mSDguYPguKvguYnguK3guYjguLLguJkgTWFya2Rvd24gcmV2aXNpb24g4Lil4LmI4Liy4Liq4Li44LiU4LiX4Li14LmI4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LmC4Lib4Lij4LmA4LiI4LiB4LiV4LmM4Lij4Lix4Lia4Lij4Lit4LiH4LmB4Lil4Liw4Liq4Lij4LmJ4Liy4LiHIEhUTUwg4LmD4Lir4Lih4LmICgojIyAwMSDCtyDguIHguI7guKrguLPguITguLHguI3guKrguLPguKvguKPguLHguJogQUkg4LmB4Lil4Liw4LiX4Li14Lih4LiH4Liy4LiZCgrguYPguIrguYnguITguLPguKrguLHguYjguIfguJXguYjguK3guYTguJvguJnguLXguYnguYDguJvguYfguJkgUHJvamVjdCBJbnN0cnVjdGlvbnMg4LmA4Lih4Li34LmI4Lit4LmA4Lib4Li04LiUIENoYXQg4Lir4Lij4Li34Lit4LmA4Lij4Li04LmI4Lih4LiH4Liy4LiZ4LmD4Lir4Lih4LmIOgoKMS4g4LiE4Li44LiT4LiB4Liz4Lil4Lix4LiH4LiX4Liz4LiH4Liy4LiZ4LmD4LiZ4LmA4LiB4LihICoqTWV0YWwgRVZPKiog4LiL4Li24LmI4LiH4LmA4Lib4LmH4LiZ4LiE4LiZ4Lil4Liw4LmC4Lib4Lij4LmA4LiI4LiB4LiV4LmM4LiB4Lix4LiaICoqTW9uc3RlciBFVk8gLyBNLUV2byoqIOC4q+C5ieC4suC4oeC4meC4s+C4quC4seC4leC4p+C5jOC4iuC4teC4p+C4oOC4suC4niDguKPguLDguJrguJogQ296eS9GYXJtL0RyZXNzLXVwIOC4q+C4o+C4t+C4rSBBc3NldCDguIjguLLguIHguK3guLXguIHguYDguIHguKHguKHguLLguJvguLDguJvguJnguYLguJTguKLguYTguKHguYjguYTguJTguYnguKPguLHguJrguITguLPguK3guJnguLjguKHguLHguJXguLQKMi4g4LiB4LmI4Lit4LiZ4LiX4Liz4LiH4Liy4LiZ4LiV4LmJ4Lit4LiH4Lit4LmI4Liy4LiZ4LmE4Lif4Lil4LmM4LiZ4Li14LmJLCBHYW1lIFNwZWMgKGBkb2NzL0xlYXJuL1NwZWMvR0FNRS5tZGApLCBEZWNpc2lvbiBMb2cgKFtBRFIgMDAzM10oLi4vLi4vZGVjaXNpb25zLzAwMzMtbWV0YWwtZXZvLm1kKSkg4LmB4Lil4LiwIEFzc2V0IE1hbmlmZXN0IOC4l+C4teC5iOC4leC4o+C4h+C4geC4seC4muC4h+C4suC4mSDguKPguKfguKHguJbguLbguIfguJXguKPguKfguIjguYDguKfguK3guKPguYzguIrguLHguJnguIjguLLguIEgUmVwb3NpdG9yeSDguKvguLLguIHguYDguILguYnguLLguJbguLbguIfguYTguJTguYkKMy4g4LmD4LiK4LmJ4LmA4LiJ4Lie4Liy4LiwIFNwZWMg4LmB4Lil4LiwIEFzc2V0IOC4l+C4teC5iOC4reC5ieC4suC4h+C4reC4tOC4h+C5hOC4lOC5iSDguKvguYnguLLguKHguKrguKPguYnguLLguIfguIrguLfguYjguK3guYPguKvguKHguYgg4LmA4Lib4Lil4Li14LmI4Lii4LiZIENoYXJhY3RlciBJRCwgVGllciwg4Liq4Liy4LiiLCBSYXJpdHksIFJlY2lwZSwgRHJvcCDguKvguKPguLfguK3guILguJnguLLguJTguYDguJ/guKPguKHguYDguJTguLTguKHguYDguJ7guLXguKLguIfguYDguJ7guLfguYjguK3guYPguKvguYnguKrguKPguYnguLLguIfguIfguLLguJnguIfguYjguLLguKLguILguLbguYnguJkKNC4g4LiW4LmJ4Liy4LmC4LiI4LiX4Lii4LmM4LmD4Lir4Lih4LmI4LiC4Lix4LiU4LiB4Lix4LiaIGJhc2VsaW5lIOC5g+C4q+C5ieC5geC4iOC5ieC4h+C4hOC4p+C4suC4oeC4guC4seC4lOC5geC4ouC5ieC4hyDguJ7guKPguYnguK3guKHguJzguKXguIHguKPguLDguJfguJrguYHguKXguLDguJfguLLguIfguYDguKXguLfguK3guIHguIHguYjguK3guJnguYHguIHguYkgU3BlYzsg4LiW4LmJ4Liy4LiC4LmJ4Lit4Lih4Li54Lil4LmE4Lih4LmI4Lih4Li1IOC5g+C4q+C5ieC5g+C4iuC5ieC4quC4luC4suC4meC4sCBgVU5LTk9XTmAg4Lir4LmJ4Liy4Lih4LmA4LiU4Liy4LmD4Lir4LmJ4LiB4Lil4Liy4Lii4LmA4Lib4LmH4LiZ4LiC4LmJ4Lit4LmA4LiX4LmH4LiI4LiI4Lij4Li04LiHCjUuIOC4geC4suC4o+C5gOC4quC4meC4reC5geC4meC4p+C4l+C4suC4h+C5g+C4q+C4oeC5iOC5hOC4oeC5iOC5hOC4lOC5ieC4q+C4oeC4suC4ouC4luC4tuC4h+C4reC4meC4uOC4oeC4seC4leC4tCDguJXguYnguK3guIfguYHguKLguIEgUHJvcG9zYWwsIEJhc2VsaW5lLCBBcHByb3ZhbCDguYHguKXguLDguKrguJbguLLguJnguLDguYPguIrguYnguIfguLLguJnguIjguKPguLTguIfguYDguKrguKHguK0g4LmE4Lih4LmI4LmA4Lib4Lil4Li14LmI4Lii4LiZIEJhbGFuY2Ug4Lir4Lij4Li34Lit4LiX4Liz4Lil4Liy4LiiIGNvbXBhdGliaWxpdHkg4LmC4LiU4Lii4Lib4Lij4Li04Lii4Liy4LiiCjYuIOC4quC4s+C4q+C4o+C4seC4muC4h+C4suC4mSBBcnQg4LmD4Lir4LmJ4Lij4Liw4Lia4Li4IENoYXJhY3Rlci9FbmVteSBJRCwgVGllciwgUmFyaXR5LCBSZWZlcmVuY2UgQXNzZXQg4LmB4Lil4LiwIEFydCBWZXJzaW9uOyDguKrguKPguYnguLLguIcgUGlsb3Qg4LmD4Lir4LmJ4LiV4Lij4Lin4LiI4LmB4Lil4LmJ4Lin4LiI4Li24LiH4Lic4Lil4Li04LiVIEJhdGNoIOC4leC4suC4oeC4o+C4ueC4m+C5geC4muC4muC4l+C4teC5iOC4nOC5iOC4suC4mQo3LiDguKrguLPguKvguKPguLHguJrguIfguLLguJkgRGV2IOC5g+C4q+C5ieC4leC4o+C4p+C4iCBNYW5pZmVzdCwgRGF0YSBDb250cmFjdCwg4LiC4Lit4Lia4LmA4LiC4LiV4Lij4Liw4Lia4Lia4LmB4Lil4LiwIE1pZ3JhdGlvbjsg4Lib4Lij4Lix4Lia4LmA4LiJ4Lie4Liy4Liw4Liq4LmI4Lin4LiZ4LiX4Li14LmI4LiC4LitIOC4o+C4seC4geC4qeC4siBJRC9TYXZlL0Fzc2V0IOC5gOC4geC5iOC4siDguYHguKXguLDguYHguJnguJrguJzguKXguJfguJTguKrguK3guJrguIHguLHguJrguKrguLTguYjguIfguJfguLXguYjguKLguLHguIfguYTguKHguYjguJfguJTguKrguK3guJoKOC4g4LmA4Lih4Li34LmI4Lit4Liq4LmI4LiH4LiH4Liy4LiZ4LmD4Lir4LmJ4Liq4Lij4Li44Lib4LmE4Lif4Lil4LmM4LiX4Li14LmI4LmA4Lie4Li04LmI4LihL+C5geC4geC5iSwgU291cmNlIOC4l+C4teC5iOC5g+C4iuC5iSwgU3BlYyBWZXJzaW9uLCDguJzguKUgUUEsIOC4quC4tOC5iOC4h+C4l+C4teC5iOC4ouC4seC4h+C5hOC4oeC5iOC4ouC4t+C4meC4ouC4seC4mSDguYHguKXguLDguILguYnguK3guYDguKrguJnguK3guKrguLPguKvguKPguLHguJogRGVjaXNpb24gTG9nIOC4l+C4uOC4geC4hOC4o+C4seC5ieC4hyDguYTguKHguYjguKPguLDguJrguLjguKfguYjguLIgUHJvZHVjdGlvbiBSZWFkeSDguKvguLLguIHguKLguLHguIfguYTguKHguYjguJzguYjguLLguJnguIHguLLguKPguJfguJTguKrguK3guJrguYDguIHguKHguIjguKPguLTguIcKCiMjIDAyIMK3IOC4geC4suC4o+C4hOC4p+C4muC4hOC4uOC4oeC4quC4luC4suC4meC4sOC5geC4peC4sOC5geC4q+C4peC5iOC4h+C4reC5ieC4suC4h+C4reC4tOC4hwoKfCDguKrguJbguLLguJnguLAgfCDguITguKfguLLguKHguKvguKHguLLguKIgfAp8LS0tfC0tLXwKfCBMT0NLRUQgfCDguYDguIjguYnguLLguILguK3guIfguYLguJvguKPguYDguIjguIHguJXguYzguKPguLDguJrguLjguKvguKPguLfguK3guYDguKvguYfguJnguIrguK3guJrguKvguKXguLHguIHguIHguLLguKPguIrguLHguJTguYDguIjguJkg4LmA4Lib4Lil4Li14LmI4Lii4LiZ4LiV4LmJ4Lit4LiH4Lih4Li14LiB4Liy4Lij4Lit4LiZ4Li44Lih4Lix4LiV4Li04LmD4Lir4Lih4LmIIHwKfCDguYPguJnguYDguIHguKHguYHguKXguYnguKcgfCDguJXguKPguKfguIjguIHguLHguJrguYLguITguYnguJTguYHguKXguYnguKfguKfguYjguLLguYDguIHguKHguJfguLPguIfguLLguJnguYHguJrguJrguJnguLXguYnguIjguKPguLTguIcg4LiV4Lix4Lin4LmA4Lil4LiC4Lii4Lix4LiH4Lib4Lij4Lix4Lia4LmE4LiU4LmJ4Lir4Lil4Lix4LiH4Lic4Li54LmJ4LmD4LiK4LmJ4LiI4Lij4Li04LiH4LiX4LiU4Liq4Lit4LiaIOC5geC4leC5iOC4leC5ieC4reC4h+C5geC4geC5iSBjb25maWcsIHRlc3Qg4LmB4Lil4Liw4LmE4Lif4Lil4LmM4LiZ4Li14LmJ4Lie4Lij4LmJ4Lit4Lih4LiB4Lix4LiZIHwKfCBCQVNFTElORSB8IOC4guC5ieC4reC4oeC4ueC4peC4l+C4teC5iOC4oeC4teC4reC4ouC4ueC5iOC5g+C4meC5geC4nOC4mSwgTWFuaWZlc3Qg4Lir4Lij4Li34LitIEFzc2V0IFY5IOC5g+C4iuC5ieC5gOC4m+C5h+C4meC4iOC4uOC4lOC4leC4seC5ieC4h+C4leC5ieC4mSDguJXguKPguKfguIjguYDguJfguLXguKLguJrguYDguIHguKHguIjguKPguLTguIfguIHguYjguK3guJnguYDguJvguKXguLXguYjguKLguJnguKPguLDguJrguJogfAp8IFBST1BPU0FMIHwg4LmB4LiZ4Lin4LiE4Li04LiUIOC4leC4suC4o+C4suC4hyBCYWxhbmNlIOC4q+C4o+C4t+C4reC4hOC5iOC4siBQbGF5dGVzdCDguJfguLXguYjguKLguLHguIfguYTguKHguYjguKLguLfguJnguKLguLHguJkg4Lir4LmJ4Liy4Lih4LmB4Lib4Lil4LiH4LmA4Lib4LmH4LiZ4LiB4LiOIFByb2R1Y3Rpb24g4LmC4LiU4Lii4Lit4Lix4LiV4LmC4LiZ4Lih4Lix4LiV4Li0IHwKfCBVTktOT1dOIHwg4Lii4Lix4LiH4LmE4Lih4LmI4Lih4Li14Lir4Lil4Lix4LiB4LiQ4Liy4LiZ4LmA4Lie4Li14Lii4LiH4Lie4LitIOC4q+C4o+C4t+C4reC4nuC4muC4guC5ieC4reC4oeC4ueC4peC5hOC4oeC5iOC4leC4o+C4h+C4geC4seC4mSDguJXguYnguK3guIfguJXguKPguKfguIjguKvguKPguLfguK3guJbguLLguKHguIHguYjguK3guJnguJXguLHguJTguKrguLTguJnguYPguIggfAoK4Liq4LiW4Liy4LiZ4Liw4LiC4Lit4LiHICoq4LmE4Lif4Lil4LmMIEFzc2V0Kiog4LmB4Lii4LiB4LiI4Liy4LiB4Liq4LiW4Liy4LiZ4LiwIFNwZWM6IGBEUkFGVCDihpIgUkVWSUVXIOKGkiBBUFBST1ZFRCDihpIgSU5URUdSQVRFRCDihpIgVkVSSUZJRURgIOC5geC4peC4sCBgREVQUkVDQVRFRGAg4Liq4Liz4Lir4Lij4Lix4Lia4LiH4Liy4LiZ4LiX4Li14LmI4LmA4Lil4Li04LiB4LmD4LiK4LmJIOC5hOC4n+C4peC5jCBHZW5lcmF0ZWQvWklQL1ByZXZpZXcg4LiX4Li14LmI4Lih4Li14Lit4Lii4Li54LmI4LiI4Li24LiH4LmE4Lih4LmI4LmA4LiX4LmI4Liy4LiB4Lix4Lia4Lih4Li14LiB4Liy4Lij4Lit4LiZ4Li44Lih4Lix4LiV4Li04LiX4Li44LiB4Lig4Liy4Lie4Lir4Lij4Li34Lit4LmA4LiK4Li34LmI4Lit4Lih4LmA4LiC4LmJ4Liy4LiB4Lix4Lia4LmA4LiB4Lih4LiI4Lij4Li04LiH4LmB4Lil4LmJ4LinCgoqKuC4peC4s+C4lOC4seC4muC4geC4suC4o+C4leC4seC4lOC4quC4tOC4meC5g+C4iCoqIOC5gOC4oeC4t+C5iOC4reC4guC5ieC4reC4oeC4ueC4peC4guC4seC4lOC4geC4seC4mToKCi0g4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LmC4Lib4Lij4LmA4LiI4LiB4LiV4LmM4LmB4Lil4LiwIERlY2lzaW9uIExvZyDguJfguLXguYjguK3guJnguLjguKHguLHguJXguLTguKXguYjguLLguKrguLjguJQg4LiB4Liz4Lir4LiZ4LiUIFByb2R1Y3QgSW50ZW50IOC5geC4peC4sOC4geC4suC4o+C5gOC4m+C4peC4teC5iOC4ouC4mSBTcGVjCi0gTWFzdGVyIERhdGFiYXNlIC8gR0REIC8gQXJ0IEJpYmxlIC8gQXNzZXQgQ29udHJhY3Qg4LiJ4Lia4Lix4Lia4LiX4Li14LmI4Lit4LiZ4Li44Lih4Lix4LiV4Li04LmB4Lil4LmJ4LinIOC4geC4s+C4q+C4meC4lOC4geC4juC5g+C4meC4geC4suC4o+C4lOC4s+C5gOC4meC4tOC4meC4h+C4suC4mQotIFJlcG9zaXRvcnkg4LmB4Lil4LiwIE1hbmlmZXN0IOC4geC4s+C4q+C4meC4lOC4nuC4pOC4leC4tOC4geC4o+C4o+C4oeC4l+C4teC5iOC4oeC4teC4reC4ouC4ueC5iOC4iOC4o+C4tOC4h+C5geC4peC4sOC4o+C4ueC4m+C5geC4muC4muC5hOC4n+C4peC5jOC4iOC4o+C4tOC4hyDguKvguLLguIHguYTguKHguYjguJXguKPguIfguIHguLHguJogSW50ZW50IOC5g+C4q+C5ieC4o+C4suC4ouC4h+C4suC4meC5gOC4m+C5h+C4mSBHYXAg4LmE4Lih4LmI4LmB4LiB4LmJ4LmA4LiH4Li14Lii4LiaCi0gUHJvdG90eXBlLCBIVE1MIFBsYW4sIENvbmNlcHQgQXJ0IOC5geC4peC4sOC4m+C4o+C4sOC4p+C4seC4leC4tCBDaGF0IOC5gOC4m+C5h+C4meC4q+C4peC4seC4geC4kOC4suC4meC5gOC4quC4o+C4tOC4oSDguYPguIrguYnguKrguIHguLHguJQgUHJvcG9zYWwg4Lir4Lij4Li34Lit4LiB4Li54LmJ4Lia4Lij4Li04Lia4LiXIOC5hOC4oeC5iOC5geC4l+C4mSBTcGVjIOC4l+C4teC5iOC4nOC5iOC4suC4meC5geC4peC5ieC4pwoK4LiB4Liz4Lir4LiZ4LiUIHZlcnNpb24g4LmB4Lii4LiB4LiB4Lix4LiZIOC5geC4peC4sOC4reC4ouC5iOC4suC5gOC4o+C4teC4ouC4gSBWMTAg4LmA4Lie4Li14Lii4LiH4LmA4Lie4Lij4Liy4Liw4LmA4Lie4Li04LmI4LihIEFzc2V0IOC5g+C4q+C4oeC5iOC4q+C4meC4tuC5iOC4h+C4iuC4uOC4lDoKCnwg4Lij4Liy4Lii4LiB4Liy4LijIHwg4LiE4LmI4Liy4Lib4Lix4LiI4LiI4Li44Lia4Lix4LiZIHwKfC0tLXwtLS18CnwgUHJvamVjdCBpbnN0cnVjdGlvbiB8IDAuMi4wIHwKfCBBcnQgfCBWOSB8CnwgR2FtZXBsYXkgc3BlYyB8IGBkb2NzL0xlYXJuL1NwZWMvR0FNRS5tZGAg4Liq4LmI4Lin4LiZIEEgfAp8IFNhdmUgc2NoZW1hIHwgYHZlcnNpb246IDJgICjguK3guYjguLLguJkgc2F2ZSDguILguK3guIcgdmVyc2lvbiAxIOC5hOC4lOC5iSkgfAp8IEFzc2V0IHBhY2sgfCDguYPguIrguYkgdmVyc2lvbiDguYPguJkgTWFuaWZlc3Qg4LiC4Lit4LiH4LmB4LiV4LmI4Lil4LiwIFBhY2sgfAp8IEdhbWUgYnVpbGQgfCDguKLguLHguIfguYTguKHguYjguKHguLXguYDguKXguIIgYnVpbGQg4LmD4Lir4LmJ4Lit4LmJ4Liy4LiH4Lit4Li04LiH4LiU4LmJ4Lin4LiiIEdpdCBjb21taXQgfAoKIyMgMDMgwrcgR2FtZSBpZGVudGl0eSDguYHguKXguLAgQ29yZSBMb29wCgoqKkxPQ0tFRCDigJQgTWV0YWwgRVZPKiog4LmA4Lib4LmH4LiZ4LmA4LiB4Lih4Liq4Liw4Liq4Lih4LmB4Lil4Liw4LmB4Lib4Lil4LiH4Lij4LmI4Liy4LiH4Liq4Lix4LiV4Lin4LmM4Lir4Li44LmI4LiZ4Lii4LiZ4LiV4LmM4LmB4Lif4LiZ4LiV4Liy4LiL4Li14LiV4Li04LiU4Lit4Liy4Lin4Li44LiYIOC4l+C4teC5iOC4nOC4ueC5ieC5gOC4peC5iOC4meC5gOC4lOC4tOC4meC4peC5iOC4siDguYDguIHguYfguJrguIrguLTguYnguJnguKrguYjguKfguJkg4Lie4Lix4LiS4LiZ4Liy4Lie4Lil4Lix4LiHIOC5geC4peC4sOC4hOC5ieC4meC4q+C4suC4o+C5iOC4suC4h+C4q+C4suC4ouC4suC4gSDguYDguJnguYnguJnguIjguLTguJnguJXguJnguLLguIHguLLguKPguILguK3guIfguYDguJTguYfguIHguKfguLHguKLguKPguLjguYjguJkg4LiE4Lin4Liy4Lih4Liq4LiZ4Li44LiB4LiC4Lit4LiH4LiB4Liy4Lij4LmE4LiU4LmJ4Lij4LmI4Liy4LiH4LmD4Lir4Lih4LmIIOC5geC4peC4sOC4hOC4p+C4suC4oeC4o+C4ueC5ieC4quC4tuC4geC4l+C4o+C4h+C4nuC4peC4seC4h+C4iOC4suC4geC4geC4suC4o+C5guC4iOC4oeC4leC4tQoKLSDguYPguIrguYkgU2NpLUZpIFNhbmRib3ggLyBFdm9sdXRpb24gTGFiIOC5gOC4m+C5h+C4meC4mOC4teC4oeC4leC4seC5ieC4h+C4leC5ieC4mQotIOC5gOC4meC5ieC4meC4geC4suC4o+C4leC5iOC4reC4quC4ueC5ieC5geC4peC4sOC4geC4suC4o+C4quC4sOC4quC4oSDguYTguKHguYjguYPguIrguYjguIHguLLguKPguKrguKfguKHguK3guLjguJvguIHguKPguJPguYzguJfguLXguKXguLDguIrguLTguYnguJnguJrguJnguJXguLHguKfguKXguLDguITguKPguYPguJkgUHJvdG90eXBlCi0g4LmD4LiK4LmJIDJEIFNwcml0ZSBTaGVldCDguYHguJrguJrguKPguYjguLLguIfguKrguLPguYDguKPguYfguIgg4LmA4Lih4Li34LmI4LitIEV2b2x1dGlvbiDguKrguLPguYDguKPguYfguIjguYPguKvguYnguYDguJvguKXguLXguYjguKLguJnguKPguLnguJvguKXguLHguIHguKnguJPguYzguJfguLHguYnguIfguKPguYjguLLguIcKLSDguYHguKLguIEgKipGaWVsZCAoUm9ndWVsaWtlKSoqIOC4geC4seC4miAqKkJhdHRsZSAoQXJlbmEpKiog4LiK4Lix4LiU4LmA4LiI4LiZOiBGaWVsZCDguYPguKvguYnguYDguJTguLTguJnguKvguKXguJog4Lir4Li44LmI4LiZ4LmC4LiI4Lih4LiV4Li14LmA4Lit4LiHIOC5geC4peC4sOC5gOC4geC5h+C4muC4guC4reC4h+C4iOC4suC4geC4oeC4lOC4l+C4teC5iOC4muC4uOC4geC5gOC4m+C5h+C4mSB3YXZlOyBCYXR0bGUg4LmD4LiK4LmJ4LiB4Lix4LiaIFNvbGRpZXIsIFF1ZWVuIOC5geC4peC4sCBNdXRhbnQg4LmA4LiX4LmI4Liy4LiZ4Lix4LmJ4LiZIOC5hOC4oeC5iOC5gOC4m+C4tOC4lCBCYXR0bGUg4Liq4Liz4Lir4Lij4Lix4LiaIFdvcmtlcgotIENvcmUgTG9vcDog4LmA4Lil4Li34Lit4LiBIE1hcCDguYHguKXguLDguKPguLDguJTguLHguJog4oaSIDMgd2F2ZSAo4LmA4LiB4LmH4Lia4LiC4Lit4LiH4LmB4Lil4LmJ4Lin4LmA4Lil4Li34Lit4LiB4LiB4Liy4Lij4LmM4LiUIDEg4LiI4Liy4LiBIDMpIOKGkiDguKrguLnguYkgUXVlZW4g4oaSIOC5hOC4lOC5ieC5gOC4qOC4qS9QYXJ0L1NlZWQg4LmA4Lih4Li34LmI4Lit4LiI4Lia4LiU4LmI4Liy4LiZIOKGkiDguJvguKPguLDguIHguK3guJogUGFydCDihpIgRXZvbHV0aW9uIC8g4LmA4Lil4Li34LmI4Lit4LiZ4LmA4LiB4Lij4LiUIC8gVHVuZS11cCDihpIg4Lij4Liw4LiU4Lix4Lia4LiX4Li14LmI4Lii4Liy4LiB4LiC4Li24LmJ4LiZCi0g4Lij4Liw4LiU4Lix4Lia4LiC4Lit4LiHIE1hcCAoMeKAkzUpLCBFdm9sdXRpb24gVGllciAoMeKAkzUpLCDguYDguIHguKPguJQgKFJhcml0eSkg4LmB4Lil4Liw4LmA4Lil4LmA4Lin4LilIFR1bmUtdXAg4LmA4Lib4LmH4LiZ4LiE4LiZ4Lil4Liw4LmB4LiB4LiZ4LiB4Lix4LiZIOC4q+C5ieC4suC4oeC5g+C4iuC5ieC4hOC4s+C5geC4l+C4meC4geC4seC4mQotICoq4LmE4Lih4LmI4Lih4Li1IEVYUCDguYHguKXguLDguYTguKHguYjguKHguLXguYDguKXguYDguKfguKXguILguK3guIfguJXguLHguKfguKXguLDguITguKMqKiDguITguKfguLLguKHguYHguKPguIfguKPguLDguKvguKfguYjguLLguIfguJTguYjguLLguJnguKHguLLguIjguLLguIHguIHguLLguKPguYzguJQgKOC4q+C4oeC4lOC5gOC4oeC4t+C5iOC4reC4iOC4muC4lOC5iOC4suC4mSkg4LiE4Lin4Liy4Lih4LmB4Lij4LiH4LiW4Liy4Lin4Lij4Lih4Liy4LiI4Liy4LiBIEV2b2x1dGlvbiDguYHguKXguLAgVHVuZS11cAoKIyMjIOC4geC4leC4tOC4geC4suC5g+C4meC5gOC4geC4oeC4leC4reC4meC4meC4teC5iSAo4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinKQoKfCDguKPguLDguJrguJogfCDguIHguJXguLTguIHguLIgfAp8LS0tfC0tLXwKfCBNYXAgfCA1IE1hcCDDlyA1IOC4o+C4sOC4lOC4seC4miDguIrguJnguLDguYHguKXguYnguKfguYDguJvguLTguJTguKPguLDguJTguLHguJrguJbguLHguJTguYTguJvguILguK3guIcgTWFwIOC4meC4seC5ieC4mSB8CnwgV2F2ZSB8IDMgd2F2ZSwgd2F2ZSDguKXguLAgMyDguJ3guLnguIcg4LmB4Lil4LmJ4Lin4Lie4LiaIFF1ZWVuOyDguYDguKPguLXguKLguIHguJ3guLnguIfguIHguYjguK3guJnguYDguKfguKXguLLguYTguJTguYnguILguK3guIcgw5cxLjUgfAp8IOC4mOC4suC4leC4uCB8IOC4iuC4meC4sOC4l+C4suC4h+C4leC4teC5geC4o+C4hyDDlzEuMywg4LmB4Lie4LmJ4LiX4Liy4LiHIMOXMC44OiBFbWJlciA+IFZlbm9tID4gQm91bGRlciA+IEdhbGUgPiBUaWRlID4gRW1iZXIgfAp8IEJhdHRsZSB8IOC5gOC4peC4t+C4reC4geC4nuC4o+C5ieC4reC4oeC4geC4seC4mTogQVRUQUNLIOC4iuC4meC4sCBTS0lMTCwgU0tJTEwg4LiK4LiZ4LiwIEdVQVJELCBHVUFSRCDguIrguJnguLAgQVRUQUNLOyDguYPguIrguYkgU0tJTEwg4LmB4Lil4LmJ4Lin4Lie4Lix4LiBIDIg4LmA4LiX4Li04Lij4LmM4LiZOyDguYPguIrguYnguYTguK3guYDguJfguKHguYDguKrguLXguKIgMSDguYDguJfguLTguKPguYzguJkgfAp8IOC4l+C5iOC4suC4l+C4teC4guC4reC4h+C4oeC4lCB8IOC4oeC4lOC5geC4quC4lOC4h+C4l+C5iOC4suC4geC5iOC4reC4meC4reC4reC4gSDguJXguKPguIfguIHguLHguJrguJfguYjguLLguIjguKPguLTguIfguKPguLLguKcgNzAlIOC4l+C4teC5iOC5gOC4q+C4peC4t+C4reC4hOC4t+C4reC4q+C4peC4reC4gSB8Cnwg4LmB4Lie4LmJIHwg4LmB4Lie4LmJIFNvbGRpZXIg4Lir4Lij4Li34LitIFF1ZWVuIOC4iOC4muC4lOC5iOC4suC4mSDguYHguJXguYjguKLguLHguIfguYTguJTguYnguILguK3guIfguJfguLXguYjguYDguIHguYfguJrguKHguLI7IOC5geC4nuC5iSBNdXRhbnQg4LmE4Lih4LmI4LiI4Lia4LiU4LmI4Liy4LiZIHwKfCBBVVRPIHwg4LmD4LiK4LmJ4LmE4LiU4LmJ4LmA4LiJ4Lie4Liy4Liw4Lij4Liw4LiU4Lix4Lia4LiX4Li14LmI4LmA4LiE4Lii4LiK4LiZ4Liw4LmA4Lit4LiH4LmB4Lil4LmJ4LinOyBCYXR0bGUg4LiV4LmJ4Lit4LiH4LmA4Lil4LmI4LiZ4LmA4Lit4LiHOyDguKPguK3guJrguJfguLXguYjguYPguIrguYkgQVVUTyDguYTguKHguYjguJvguKXguJTguKXguYfguK3guIHguKPguLDguJTguLHguJrguYPguKvguKHguYggfAoKKirguKHguJTguYDguKPguLXguKLguJnguKPguLnguYnguIjguLLguIHguJzguLnguYnguYDguKXguYjguJkgKOC5g+C4meC5gOC4geC4oeC5geC4peC5ieC4pyDCtyDguIjguLjguJTguILguLLguKLguILguK3guIfguYDguIHguKEpOioqIFF1ZWVuIOC4guC4reC4h+C5geC4leC5iOC4peC4sOC4mOC4suC4leC4uOC4iOC4s+C4guC5ieC4suC4oeC4o+C4reC4muC4p+C5iOC4suC4oeC4lOC4iuC4meC4tOC4lOC5hOC4q+C4meC5geC4peC4sOC5geC4nOC4meC4muC4uOC4geC5geC4muC4muC5hOC4q+C4meC4l+C4s+C4nOC4ueC5ieC5gOC4peC5iOC4meC5gOC4iOC5h+C4miDguYHguKXguYnguKfguKrguYjguIfguYHguJrguJrguJnguLHguYnguJnguKHguLLguIHguILguLbguYnguJkg4Liq4LmI4Lin4LiZ4Lih4LiU4LmD4LiZIEJhdHRsZSDguJnguLHguJrguJnguLTguKrguLHguKLguIHguLLguKPguK3guK3guIHguJfguYjguLLguILguK3guIfguJzguLnguYnguYDguKXguYjguJnguYHguKXguYnguKfguYDguJTguLLguJfguLLguIcg4LmA4LiB4Lih4LiV4LmJ4Lit4LiH4Lia4Lit4LiB4Lia4LiZ4LiI4Lit4Lin4LmI4Liy4Lih4LiU4LmA4Lij4Li14Lii4LiZ4Lit4Liw4LmE4Lij4LmE4LibIOC5geC4peC4sOC4o+C4reC4muC4l+C4teC5iOC5g+C4iuC5iSBBVVRPIOC5hOC4oeC5iOC4luC4ueC4geC4meC4seC4mgoKIyMjIFNhdmUgKOC5g+C4meC5gOC4geC4oeC5geC4peC5ieC4pykKCi0g4Lia4Lix4LiZ4LiX4Li24LiB4LmD4LiZIGJyb3dzZXIgKGxvY2FsU3RvcmFnZSBrZXkgYG1ldGFsLWV2b2AsIGB2ZXJzaW9uOiAyYCkg4LmA4Lih4Li34LmI4Lit4LiI4Lia4LiU4LmI4Liy4LiZLCBUdW5lLXVwLCBFdm9sdXRpb24g4LmB4Lil4Liw4LmA4Lil4Li34LmI4Lit4LiZ4LmA4LiB4Lij4LiUCi0g4LiC4Lit4LiH4LiX4Li14LmI4LmA4LiB4LmH4Lia4LmD4LiZ4LiU4LmI4Liy4LiZ4LmA4Lib4LmH4LiZ4LiC4Lit4LiH4Lic4Li54LmJ4LmA4Lil4LmI4LiZ4LmA4Lih4Li34LmI4Lit4LiU4LmI4Liy4LiZ4LiI4Lia4LmA4LiX4LmI4Liy4LiZ4Lix4LmJ4LiZICjguIrguJnguLDguKvguKPguLfguK3guYHguJ7guYnguIHguYfguYTguJTguYkpOyDguK3guK3guIHguKvguKPguLfguK3guJvguLTguJTguKvguJnguYnguLLguYDguKfguYfguJrguIHguKXguLLguIfguJTguYjguLLguJnguYTguKHguYjguYTguJTguYnguILguK3guIcKLSDguJvguLjguYjguKEgU0FWRSDguITguLHguJTguKXguK3guIHguKPguKvguLHguKogKOC4guC4tuC5ieC4meC4leC5ieC4mSBgTUVWTy5gKSwg4LmC4Lir4Lil4LiU4Lij4Lir4Lix4LiqIOC5geC4peC4sOC5gOC4o+C4tOC5iOC4oeC5g+C4q+C4oeC5iOC4l+C4seC5ieC4h+C4q+C4oeC4lOC5hOC4lOC5iQotIElEIOC4guC4reC4h+C5hOC4reC5gOC4l+C4oSDguKPguYjguLLguIcg4LmB4Lil4Liw4LiY4Liy4LiV4Li44LiW4Li54LiB4Lil4LmH4Lit4LiB4LiU4LmJ4Lin4LiiIHRlc3QgKGBnYW1lL3Rlc3Qvc2F2ZS1pZHMuanNvbmApIOC4luC5ieC4suC4leC5ieC4reC4h+C5gOC4m+C4peC4teC5iOC4ouC4meC5g+C4q+C5ieC5gOC4nuC4tOC5iOC4oSBNaWdyYXRpb24g4LmB4Lil4Liw4LiC4Li24LmJ4LiZIHZlcnNpb24KCioq4Lii4Lix4LiH4LmE4Lih4LmI4Lih4Li14LmD4LiZ4LmA4LiB4LihOioqIGxvZ2luLCBzYXZlIOC4muC4mSBjbG91ZCAo4LiB4Liz4Lil4Lix4LiH4Lie4Li04LiI4Liy4Lij4LiT4LiyIEZpcmViYXNlIOC4q+C4o+C4t+C4rSBHb29nbGUgU2hlZXQg4Lir4Lil4Lix4LiH4Lic4Li54LmJ4LmD4LiK4LmJ4LiI4Lij4Li04LiH4LiX4LiU4Liq4Lit4LiaKSwgY28tb3Ag4LmB4Lil4LiwIFB2UAoKIyMgMDQgwrcgQXJ0IEJpYmxlIOKAlCDguJfguLTguKjguJfguLLguIcgVjkKCiMjIyDguIHguI7guKPguLnguJvguKXguLHguIHguKnguJPguYwKCi0gKipMT0NLRUQ6Kiog4LmA4Lib4LmH4LiZ4Liq4Lix4LiV4Lin4LmM4Lir4Li44LmI4LiZ4Lii4LiZ4LiV4LmM4LiV4Li04LiU4Lit4Liy4Lin4Li44LiYIDEwMCUg4LmE4Lih4LmI4LmD4LiK4LmI4Liq4Lix4LiV4Lin4LmMIEJJTyDguJzguKrguKEgUm9ib3Q7IOC4leC4suC5gOC4m+C5h+C4meC5gOC4peC4meC4quC5jC9MRUQvdmlzb3IsIOC4guC4meC4q+C4o+C4t+C4reC5gOC4geC4peC5h+C4lOC5geC4l+C4meC4lOC5ieC4p+C4ouC5geC4nOC5iOC4meC5gOC4geC4o+C4suC4sCwg4LiC4LmJ4Lit4LiV4LmI4Lit4LmB4Lil4Liw4Lit4Liy4Lin4Li44LiY4LmA4Lib4LmH4LiZ4LiB4Lil4LmE4LiBIOC5hOC4oeC5iOC5gOC4q+C5h+C4meC5gOC4meC4t+C5ieC4rSDguYDguKXguLfguK3guJQg4Lir4Lij4Li34Lit4Lic4Li04Lin4Lir4LiZ4Lix4LiH4LiK4Li14Lin4Lig4Liy4LieCi0g4LmD4LiK4LmJIENoaWJpICsgRXhhZ2dlcmF0ZWQgR2VvbWV0cnk6IOC5gOC4peC4t+C4reC4geC4guC4ouC4suC4ouC4quC5iOC4p+C4meC4l+C4teC5iOC4quC4t+C5iOC4reC4nuC4peC4seC4h+C4guC4reC4h+C5geC4leC5iOC4peC4sOC4quC4suC4oiDguYDguIrguYjguJkg4Lir4Lix4LinIOC4geC4o+C4h+C5gOC4peC5h+C4miDguIHguKPguLLguKEg4Lib4Li14LiBIOC4h+C4siDguKXguLPguJXguLHguKcg4Lir4Lij4Li34Lit4Lir4Liy4LiHIOC5guC4lOC4ouC5hOC4oeC5iOC4guC4ouC4suC4ouC4l+C4uOC4geC4quC5iOC4p+C4meC5gOC4l+C5iOC4suC4geC4seC4mQotIOC4oeC4uOC4oSAzLzQg4LmA4Lir4Lih4Li34Lit4LiZ4LiB4Lil4Li44LmI4LihIFY5LCDguJXguLHguKfguKXguLDguITguKPguKvguKXguLHguIHguKvguLHguJnguIvguYnguLLguKLguYDguJvguYfguJnguITguYjguLLguYDguKPguLTguYjguKHguJXguYnguJk7IOC5g+C4iuC5ieC4geC4suC4oyBmbGlwIFgg4LmA4Lih4Li34LmI4Lit4Lir4Lix4LiZ4Lit4Li14LiB4LiU4LmJ4Liy4LiZ4LiV4Liy4LihIENvbnRyYWN0IOC4guC4reC4hyBQYWNrCi0gKipCQVNFTElORToqKiDguYDguKrguYnguJnguJXguLHguJTguILguK3guJrguYDguILguYnguKHguIrguLHguJQg4Lij4Li54Lib4LiX4Lij4LiH4LiB4Lil4Lih4Lih4LiZ4Lic4Liq4Lih4Lih4Li44Lih4LmA4LiB4Lij4Liy4LiwIOC4quC4teC4quC4lOC5geC4muC4muC5gOC4geC4oeC4geC4suC4o+C5jOC4leC4ueC4mSAyRCDguKHguLXguYDguIfguLIgQ2VsIHNoYWRpbmcg4LmB4Lil4LiwIEhpZ2hsaWdodCDguYDguJfguYjguLLguJfguLXguYjguIjguLPguYDguJvguYfguJnguYDguJ7guLfguYjguK3guKrguLfguYjguK3guKfguLHguKrguJTguLjguYLguKXguKvguLDguYHguKXguLDguJvguKPguLTguKHguLLguJXguKMKLSDguKvguYnguLLguKHguKLguYnguK3guJnguIHguKXguLHguJrguYTguJvguYPguIrguYnguKDguLLguJ7guIHguKPguLDguJTguLLguKnguYDguIHguYjguLIv4Lil4Liy4Lii4LmA4Liq4LmJ4LiZIEJlc3RpYXJ5IOC4q+C4o+C4t+C4reC4quC5hOC4leC4peC5jCBGbGF0IOC4l+C4teC5iOC4nOC4ueC5ieC5g+C4iuC5ieC4l+C4lOC4peC4reC4h+C5geC4peC5ieC4p+C4m+C4j+C4tOC5gOC4quC4mOC5gOC4m+C5h+C4mSBTdHlsZSDguKvguKXguLHguIEg4Lir4LmJ4Liy4Lih4LmD4LiK4LmJ4Lig4Liy4LieIDNEIOC4quC4oeC4iOC4o+C4tOC4h+C4q+C4o+C4t+C4reC4hOC4seC4lOC4peC4reC4gSBDaGFyYWN0ZXIg4LiI4Liy4LiB4LmA4LiB4Lih4Lit4LmJ4Liy4LiH4Lit4Li04LiHCi0g4Lij4Liy4Lii4Lil4Liw4LmA4Lit4Li14Lii4LiU4LiV4LmJ4Lit4LiH4Lit4LmI4Liy4LiZ4LmE4LiU4LmJ4LmA4Lih4Li34LmI4Lit4Lii4LmI4Lit4LmA4LiX4LmI4Liy4LiC4LiZ4Liy4LiU4LmA4Lil4LmI4LiZ4LiI4Lij4Li04LiHOiBzaWxob3VldHRlIOC4iuC4seC4lCDguJXguLLguYHguKXguLDguKvguJnguYnguLLguK3guYjguLLguJnguK3guK3guIEg4Lit4Liy4Lin4Li44LiY4Lih4Li14LmA4Lit4LiB4Lil4Lix4LiB4Lip4LiT4LmMIOC5hOC4oeC5iOC5g+C4quC5iCB0ZXh0dXJlL+C4o+C4suC4ouC4peC4sOC5gOC4reC4teC4ouC4lOC5gOC4peC5h+C4geC4iOC4meC4oOC4suC4nuC4o+C4gQotIOC4quC4suC4ouC5gOC4lOC4teC4ouC4p+C4geC4seC4meC5g+C4iuC5ieC4oOC4suC4qeC4suC4o+C4ueC4m+C4l+C4o+C4h+C5geC4peC4sOC4quC4teC4leC5iOC4reC5gOC4meC4t+C5iOC4reC4h+C4l+C4uOC4gSBUaWVyIC8gUmFyaXR5OyBSYXJpdHkg4LmE4Lih4LmI4LiE4Lin4Lij4LmA4Lib4Lil4Li14LmI4Lii4LiZ4LiK4LiZ4Li04LiU4Liq4Lix4LiV4Lin4LmM4Lir4Lij4Li34Lit4Lit4Liy4Lin4Li44LiY4Lib4Lij4Liw4LiI4Liz4LiV4Lix4Lin4LiI4LiZ4LiI4Liz4LmE4Lih4LmI4LmE4LiU4LmJCgojIyMg4Lig4Liy4Lip4LiyIFNoYXBlICYgQ29sb3Ig4Lib4Lij4Liw4LiI4Liz4Liq4Liy4LiiIChCQVNFTElORSkKCnwgRWxlbWVudCB8IFJvbGUgLyBGYW1pbHkgfCBTaGFwZSAmIFdlYXBvbiB8IOC4quC4teC4q+C4peC4seC4gSB8CnwtLS18LS0tfC0tLXwtLS18CnwgRW1iZXIgfCBBc3NhdWx0IC8g4Liq4Li04LiH4LmC4LiVIHwg4LiB4Lij4LiH4LmA4Lil4LmH4Lia4LmD4Lir4LiN4LmIIOC5gOC4geC4o+C4suC4sOC4muC5iOC4siDguIjguKPguKfguJQgfCDguYHguJTguIcg4Liq4LmJ4LihIOC4l+C4reC4hyB8CnwgR2FsZSB8IFNwZWVkIC8gQWVyaWFsIC8g4LiB4Lij4Li04Lif4Lif4Li04LiZIHwg4Lib4Li14LiB4LmD4Lia4Lih4Li14LiUIOC4q+C4seC4p+C4meC4gSDguYDguJfguK3guKPguYzguYTguJrguJnguYwgfCDguJ/guYnguLIg4LiZ4LmJ4Liz4LmA4LiH4Li04LiZIOC4guC4suC4pyB8CnwgVmVub20gfCBBcnRpbGxlcnkgLyDguITguLLguIfguITguIEgfCDguIHguKPguLLguKHguYPguKvguI3guYgg4Lib4LmJ4Lit4Lih4Lib4Li34LiZIOC4luC4seC4h+C4nuC4peC4seC4h+C4h+C4suC4mSB8IOC5gOC4guC4teC4ouC4pyDguYDguKvguKXguLfguK3guIcg4LmA4LiC4Li14Lii4Lin4Lih4Liw4LiZ4Liy4LinIHwKfCBCb3VsZGVyIHwgRGVmZW5zZSAvIOC5geC4oeC4oeC4oeC4reC4mCB8IOC4peC4s+C4leC4seC4p+C5g+C4q+C4jeC5iCDguIfguLIg4LmA4LiB4Lij4Liy4Liw4Lir4LiZ4Lix4LiBIOC4leC4teC4meC4leC4sOC4guC4suC4miB8IOC4oeC5iOC4p+C4hyDguJfguK3guIcg4LmA4LiX4Liy4Lir4Li04LiZIHwKfCBUaWRlIHwgVGFjdGljYWwgLyDguKHguLHguIfguIHguKPguJnguYnguLMgfCDguKXguLPguJXguLHguKfguYLguITguYnguIcg4Lir4Liy4LiH4LmD4Lia4Lih4Li14LiUL+C4hOC4teC4oSDguITguKPguLXguJogfCDguYDguILguLXguKLguKfguJ/guYnguLIg4LmA4LiX4Lit4Lij4LmM4LiE4Lin4Lit4Lii4LiL4LmMIOC5geC4lOC4h+C4m+C4sOC4geC4suC4o+C4seC4hyB8CgrguKrguLXguJXguLIv4Lie4Lil4Lix4LiH4LiH4Liy4LiZIOC4o+C4reC4ouC4leC5iOC4rSDguKfguLHguKrguJTguLgg4LmB4Lil4Liw4Lit4Liy4Lin4Li44LiY4LiV4LmJ4Lit4LiH4Lit4LmJ4Liy4LiH4Lit4Li04LiH4Lig4Liy4LieIE5vcm1hbCBWOSDguILguK3guIcgQ2hhcmFjdGVyIOC4meC4seC5ieC4meC5gOC4m+C5h+C4meC4q+C4peC4seC4gSDguYTguKHguYjguYPguIrguYnguITguLPguJrguKPguKPguKLguLLguKLguIHguKfguYnguLLguIcg4LmGIOC5gOC4nuC4teC4ouC4h+C4reC4ouC5iOC4suC4h+C5gOC4lOC4teC4ouC4pyDguYHguJnguKfguJfguLLguIfguJXguLLguKPguLLguIfguJnguLXguYnguIrguYjguKfguKLguKrguLfguYjguK3guKrguLLguKMg4LmB4LiV4LmI4LmE4Lih4LmI4LmB4LiX4LiZ4Lig4Liy4LieIFJlZmVyZW5jZSDguJfguLXguYjguK3guJnguLjguKHguLHguJXguLTguYHguKXguYnguKcKCiMjIDA1IMK3IENoYXJhY3RlciAvIEV2b2x1dGlvbiAvIFJhcml0eQoKIyMjIEV2b2x1dGlvbiBUcmVlICjguYPguJnguYDguIHguKHguYHguKXguYnguKcpCgp8IEVsZW1lbnQgLyBMaW5lIHwgVDEgfCBUMiB8IFQzIHwgVDQgfCBUNSB8CnwtLS18LS0tfC0tLXwtLS18LS0tfC0tLXwKfCBFbWJlciAvIEFzc2F1bHQgfCBTcHJvdXQgfCBDbGF3a2l0IHwgQmxhemVmYW5nIHwgUmFtY2xhdyB8IFNpZWdlbWFuZSB8CnwgR2FsZSAvIEFlcmlhbCB8IFNwcm91dCB8IENsYXdraXQgfCBKZXRncmlmZiB8IFNreXJha2UgfCBTdHJhdG9yZXggfAp8IFZlbm9tIC8gQXJ0aWxsZXJ5IHwgU3Byb3V0IHwgUGViYmxlcG9wIHwgTW9ydG9hZCB8IEphd2ZvcnQgfCBDYWxkZXJhIHwKfCBCb3VsZGVyIC8gRGVmZW5zZSB8IFNwcm91dCB8IFR1c2tidWQgfCBNYW1tb3RocmF4IHwgSXJvbmh1bXAgfCBCYXN0aW9uIHwKfCBUaWRlIC8gVGFjdGljYWwgfCBTcHJvdXQgfCBGaW5iaXQgfCBUb3JwZW50IHwgUmF6b3J0aWRlIHwgQWJ5c3Njb2lsIHwKCi0gU3Byb3V0IOC5g+C4iuC5ieC4o+C5iOC4p+C4oeC4geC4seC4meC4l+C4uOC4geC4quC4suC4ouC5geC4peC4sOC4oeC4teC5gOC4nuC4teC4ouC4h+C4o+C5iOC4suC4h+C5gOC4lOC4teC4ouC4pzsgQ2xhd2tpdCDguYDguJvguYfguJkgVDIg4Lij4LmI4Lin4Lih4LiC4Lit4LiHIEVtYmVyL0dhbGUgKEFtYmVyIFNlZWQpIOC5geC4peC4sOC5geC4leC4geC4quC4suC4ouC4l+C4teC5iCBUMzsg4LmE4Lih4LmI4Liq4Lij4LmJ4Liy4LiHIEVtYmVyIFQyIOC5gOC4nuC4tOC5iOC4oeC5gOC4reC4hwotIDIwIEJhc2UgU3BlY2llczogVDEgPSAxLCBUMiA9IDQsIFQz4oCTVDUgPSA1IOC4leC5iOC4rSBUaWVyLiDguKrguLnguJXguKMgRXZvIOC4iOC4s+C4meC4p+C4mSAxOSDguYDguJvguYnguLLguKvguKHguLLguKIKLSDguKPguYjguLLguIfguYDguJTguLTguKHguYTguKHguYjguKvguLLguKLguKvguKXguLHguIcgRXZvbHV0aW9uIOC4nOC4ueC5ieC5gOC4peC5iOC4meC4geC4peC4seC4muC5hOC4m+C5g+C4iuC5ieC4o+C5iOC4suC4h+C4l+C4teC5iOC4oeC4teC5geC4peC5ieC4p+C5hOC4lOC5iQotIOC4o+C4seC4geC4qeC4suC4iuC4t+C5iOC4reC5g+C4mSBNYW5pZmVzdCDguKPguKfguKHguJbguLbguIfguIrguLfguYjguK3guYDguJTguLTguKHguJfguLXguYjguYTguKHguYjguJXguKPguIfguKDguLLguKnguLIgQXJ0IOC4o+C4uOC5iOC4meC5g+C4q+C4oeC5iCDguYDguIrguYjguJkgYEZ1cnJ5UGxhdGVgIOC5gOC4m+C5h+C4mSBJRCDguKLguYnguK3guJnguKvguKXguLHguIcg4LmE4Lih4LmI4LmD4LiK4LmI4LiE4Liz4Liq4Lix4LmI4LiH4LmD4Lir4LmJ4Lin4Liy4LiU4LiC4LiZIEJJTwotICoqTE9DS0VEOioqIOC4reC4meC4uOC4jeC4suC4leC5g+C4q+C5ieC5gOC4m+C4peC4teC5iOC4ouC4meC4quC4suC4ouC5g+C4geC4peC5ieC5gOC4hOC4teC4ouC4h+C5guC4lOC4ouC5g+C4iuC5iSBTZWVkIOC4quC4suC4ouC4m+C4peC4suC4ouC4l+C4suC4h+C5gOC4nuC4tOC5iOC4oTsgKirguYPguJnguYDguIHguKHguYHguKXguYnguKc6Kiog4Lir4LiB4LmA4Liq4LmJ4LiZ4LiX4Liy4LiHIFQz4oaSVDQg4LiE4Li34LitIEpldGdyaWZm4oaSUmFtY2xhdywgQmxhemVmYW5n4oaSU2t5cmFrZSwgVG9ycGVudOKGklNreXJha2UsIE1hbW1vdGhyYXjihpJKYXdmb3J0LCBNb3J0b2Fk4oaSSXJvbmh1bXAg4LmB4Lil4LiwIE1vcnRvYWTihpJSYXpvcnRpZGUuIOC5hOC4oeC5iOC4luC4t+C4reC4p+C5iOC4suC5gOC4quC5ieC4meC4l+C4suC4h+C4reC4t+C5iOC4meC5hOC4lOC5ieC4o+C4seC4muC4reC4meC4uOC4jeC4suC4lQoKIyMjIOC5gOC4geC4o+C4lCAoUmFyaXR5IC8gU2V0IENvc3BsYXkpIOKAlCDguYPguJnguYDguIHguKHguYHguKXguYnguKcg4LiI4Liz4LiZ4Lin4LiZ4Lij4Liw4LiU4Lix4LiaIExPQ0tFRAoKfCBUaWVyIHwgTm9ybWFsIHwgSGlnaCB8IFNwZWNpYWwgfCBHb2QgfCDguIjguLPguJnguKfguJnguKPguYjguLLguIfguKPguKfguKEgfAp8LS0tfC0tLXwtLS18LS0tfC0tLXwtLS06fAp8IFQxIHwg4pyTIHwg4oCUIHwg4oCUIHwg4oCUIHwgMSB8CnwgVDIgfCDinJMgfCDinJMgfCDigJQgfCDigJQgfCA4IHwKfCBUMyB8IOKckyB8IOKckyB8IOKckyB8IOKAlCB8IDE1IHwKfCBUNCB8IOKckyB8IOKckyB8IOKckyB8IOKckyB8IDIwIHwKfCBUNSB8IOKckyB8IOKckyB8IOKckyB8IOKckyB8IDIwIHwKCuC4o+C4p+C4oSAqKjY0IOC4o+C4ueC4m+C4peC4seC4geC4qeC4k+C5jCoqICgyMCBOb3JtYWwgKyA0NCBWYXJpYW50KTsgQ2xhd2tpdCDguJnguLHguJrguYDguJ7guLXguKLguIfguITguKPguLHguYnguIfguYDguJTguLXguKLguKcKCnwgUmFyaXR5IHwgVmlzdWFsIGludGVudCB8CnwtLS18LS0tfAp8IE5vcm1hbCB8IOC4o+C5iOC4suC4h+C5gOC4lOC4tOC4oSBWOSDguKvguYnguLLguKHguYDguJvguKXguLXguYjguKLguJnguYDguJvguYfguJnguKDguLLguJ7guYPguKvguKHguYjguYLguJTguKLguJ7guKXguIHguLLguKMgfAp8IEhpZ2ggfCBDb3N0dW1lL+C5gOC4geC4o+C4suC4sOC4m+C4o+C4seC4muC5g+C4q+C5ieC4lOC4ueC5geC4guC5h+C4h+C5geC4o+C4h+C4guC4tuC5ieC4mSB8CnwgU3BlY2lhbCB8IOC5gOC4nuC4tOC5iOC4oSBFbGVtZW50IFJlYWN0b3IgLyDguIrguLTguYnguJnguJXguIHguYHguJXguYjguIfguJfguLXguYjguK3guKXguLHguIfguIHguLLguKPguYHguKXguLDguK3guYjguLLguJnguYDguK3guIHguKXguLHguIHguKnguJPguYzguJjguLLguJXguLjguYTguJTguYkgfAp8IEdvZCB8IOC5gOC4geC4o+C4suC4sCBEaXZpbmUg4LmC4LiX4LiZ4Liq4Lin4LmI4Liy4LiHL+C4l+C4reC4h+C4q+C4o+C4t+C4reC4quC4teC4mOC4suC4leC4uOC5geC4peC4sCBBdXJhIOC5geC4ouC4gSBMYXllciB8CgoqKuC5hOC4oeC5iOC4oeC4teC4geC4suC4o+C4quC4uOC5iOC4oeC5gOC4geC4o+C4lCAo4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LiV4Lix4LiU4Liq4Li04LiZIDI3IOC4mOC4seC4meC4p+C4suC4hOC4oSAyMDI2KToqKgoKLSBFdm9sdXRpb24g4LiE4Lij4Lix4LmJ4LiH4LmB4Lij4LiB4LmE4LiU4LmJIE5vcm1hbCDguYDguKrguKHguK0KLSDguYDguKXguLfguYjguK3guJnguYDguIHguKPguJTguJfguLXguKXguLDguILguLHguYnguJkgTm9ybWFsIOKGkiBIaWdoIOKGkiBTcGVjaWFsIOKGkiBHb2Qg4LiU4LmJ4Lin4Lii4LiB4Liy4Lij4LiI4LmI4Liy4Lii4Liq4Li54LiV4Lij4LmB4Lij4LiB4LiC4Lit4LiH4Lij4LmI4Liy4LiH4LiZ4Lix4LmJ4LiZ4LiL4LmJ4LizIChTZWVkICsgUGFydCDguK3guKLguYjguLLguIfguKXguLAgMSkg4Liq4Liz4LmA4Lij4LmH4LiIIDEwMCUg4LiI4Li24LiH4LmE4Lih4LmI4LiV4LmJ4Lit4LiH4Lih4Li1IHJlcm9sbCDguKvguKPguLfguK0gcGl0eQotIOC5gOC4geC4o+C4lOC5gOC4m+C4peC4teC5iOC4ouC4meC4o+C4ueC4m+C4peC4seC4geC4qeC4k+C5jOC5geC4peC4sOC5gOC4nuC4lOC4suC4mSBUdW5lLXVwIOC5gOC4m+C5h+C4mSAxMCAvIDE1IC8gMjAgLyAyNSDguYDguKXguYDguKfguKUgKirguYTguKHguYjguYDguJ7guLTguYjguKHguITguYjguLLguJ7guKXguLHguIfguYDguK3guIcqKgotIOC5gOC4peC4t+C4reC4geC5g+C4quC5iOC4iuC4uOC4lOC4guC4reC4h+C5gOC4geC4o+C4lOC5g+C4lOC4geC5h+C5hOC4lOC5ieC4l+C4teC5iOC4oeC4teC5geC4peC5ieC4pzsg4LmA4LiB4Lij4LiU4LmA4Lib4LmH4LiZ4LiC4Lit4LiH4LmB4LiV4LmI4Lil4Liw4Lij4LmI4Liy4LiHIOC5hOC4oeC5iOC4leC4tOC4lOC5hOC4m+C4geC4seC4muC4o+C5iOC4suC4h+C4l+C4teC5iCBFdm8g4LiV4LmI4LitCgojIyMgVHVuZS11cCAo4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinKQoKfCDguITguYjguLIgfCDguJzguKXguJXguYjguK3guYDguKXguYDguKfguKUgfAp8LS0tfC0tLXwKfCBIUCB8ICszJSB8CnwgQVRLIHwgKzMlIHwKfCBERUYgfCDguYDguIjguYfguJrguJnguYnguK3guKLguKXguIcgMiUg4LiX4Lix4LmJ4LiHIEZpZWxkIOC5geC4peC4sCBCYXR0bGUgfAoK4LmA4Lil4LmA4Lin4Lil4LiX4Li14LmIIG4g4LmD4LiK4LmJIFBhcnQg4LiI4Liy4LiB4Liq4Li54LiV4Lij4LiC4Lit4LiH4Lij4LmI4Liy4LiH4LiZ4Lix4LmJ4LiZIG4g4LiK4Li04LmJ4LiZ4LiB4Lix4LiaIEdlYXIgQ29pbiAxMG47IOC5gOC4peC5gOC4p+C4peC5gOC4m+C5h+C4meC4guC4reC4h+C5geC4leC5iOC4peC4sOC4o+C5iOC4suC4hzsgU3Byb3V0IOC4l+C4syBUdW5lLXVwIOC5hOC4oeC5iOC5hOC4lOC5iQoKIyMgMDYgwrcg4Lio4Lix4LiV4Lij4Li54LmB4Lil4LiwIE1hcAoKIyMjIDUgTWFwIC8g4LiY4Liy4LiV4Li4ICjguYPguJnguYDguIHguKHguYHguKXguYnguKcpCgp8IE1hcCB8IEVsZW1lbnQgfCBFdm8gU2VlZCB8IEZpbmFsIHRhcmdldCB8CnwtLS18LS0tfC0tLXwtLS18CnwgRW1iZXIgRm91bmRyeSB8IEVtYmVyIHwgQ3JpbXNvblNlZWQgKFQyIEFtYmVyU2VlZCkgfCBTaWVnZW1hbmUgfAp8IEdhbGUgU2t5IFN0YXRpb24gfCBHYWxlIHwgQXp1cmVTZWVkIChUMiBBbWJlclNlZWQpIHwgU3RyYXRvcmV4IHwKfCBWZW5vbSBCaW8gR2FyZGVuIHwgVmVub20gfCBPbGl2ZVNlZWQgfCBDYWxkZXJhIHwKfCBCb3VsZGVyIENyeXN0YWwgTWluZSB8IEJvdWxkZXIgfCBWaW9sZXRTZWVkIHwgQmFzdGlvbiB8CnwgVGlkZSBDb3JhbCBEb21lIHwgVGlkZSB8IE9jZWFuU2VlZCB8IEFieXNzY29pbCB8CgrguKPguLDguJTguLHguJrguILguK3guIcgTWFwIOC4geC4s+C4q+C4meC4lOC4guC4reC4h+C4l+C4teC5iOC5hOC4lOC5iTog4Lij4Liw4LiU4Lix4LiaIEwg4LmD4Lir4LmJ4LiC4Lit4LiH4LiV4Liy4Lih4Liq4Li54LiV4LijIHRpZXIgTCsxIOC4guC4reC4h+C4quC4suC4ouC4meC4seC5ieC4mSAo4Lij4Liw4LiU4Lix4LiaIDQg4LmB4Lil4LiwIDUg4LmD4Lir4LmJ4LiC4Lit4LiHIHRpZXIgNSkKCuC4iuC4t+C5iOC4rSBWZW5vbSBCaW8gR2FyZGVuIOC5gOC4m+C5h+C4meC4iuC4t+C5iOC4reC4lOC5iOC4suC4meC5gOC4lOC4tOC4oSDguYTguKHguYjguK3guJnguLjguI3guLLguJXguYPguKvguYnguJXguLHguKfguKXguLDguITguKPguIHguKXguLHguJrguYTguJvguYDguJvguYfguJkgQklPOyDguJbguYnguLLguIjguLDguYDguJvguKXguLXguYjguKLguJnguIrguLfguYjguK0gTWFwIOC5g+C4q+C5ieC4l+C4syBNaWdyYXRpb24g4LmB4Lii4LiB4LiI4Liy4LiBIEFydAoKfCBBbnQgY2xhc3MgfCDguKvguJnguYnguLLguJfguLXguYggfAp8LS0tfC0tLXwKfCBXb3JrZXIgfCDguJrguLjguIHguYPguJkgRmllbGQg4LmA4Lib4LmH4LiZ4Lid4Li54LiHIOC4oeC4tSAzIOC5geC4muC4mjog4Lid4Li54LiH4LmA4Lij4LmH4LinLCDguJXguLHguKfguYPguKvguI3guYgsIOC4leC4seC4p+C4nuC5iOC4meC4geC4o+C4lDsg4LmD4Lir4LmJ4LiC4Lit4LiH4Liq4Liz4Lir4Lij4Lix4Lia4LmA4Lil4Li34Lit4LiB4LiB4Liy4Lij4LmM4LiULCBHZWFyIENvaW4sIFNjcmFwIOC5geC4peC4sOC4oeC4teC5guC4reC4geC4suC4quC5hOC4lOC5iSBTZWVkL+C5gOC4qOC4qSB8CnwgQm9udXMgLyBTcGVjaWFsIFdvcmtlciAo4LmD4LiZ4LmC4LiE4LmJ4LiU4LmA4Lij4Li14Lii4LiBIENhcnJpZXIpIHwg4LmB4Lia4LiBIFNpZ25hdHVyZSBQYXJ0IOC5geC4peC4sOC4p+C4tOC5iOC4h+C4q+C4meC4tTsg4LiV4Li14LmC4LiU4LiZIDMg4LiE4Lij4Lix4LmJ4LiH4LmD4LiZIDE1IOC4p+C4tOC4meC4suC4l+C4teC5hOC4lOC5iSBQYXJ0IOC5gOC4leC5h+C4oSAxIOC4iuC4tOC5ieC4mSDguYHguKXguYnguKcgU29sZGllciDguJfguLXguYjguITguLjguYnguKHguIHguLHguJnguYDguILguYnguLIgQmF0dGxlIOC4l+C4seC4meC4l+C4tTsg4Lih4Li14LmB4LiZ4LmI4LiZ4Lit4LiZ4Lit4Lii4LmI4Liy4LiH4LiZ4LmJ4Lit4LiiIDEg4LiV4Lix4Lin4LmD4LiZIHdhdmUgMiDguJnguK3guIHguJnguLHguYnguJnguYHguKXguYnguKfguYHguJXguYjguYLguIrguIQgfAp8IFNvbGRpZXIgfCBCYXR0bGUg4Lir4Lil4Lix4LiH4LiI4Lix4LiaIEJvbnVzIOC5hOC4lOC5iTsg4LiX4Li14LmI4Lih4Liy4Lir4Lil4Lix4LiB4LiC4Lit4LiHIFdlYXBvbiB8CnwgUXVlZW4gfCBCb3NzIOC4l+C5ieC4suC4ouC4lOC5iOC4suC4mTsg4LmD4Lir4LmJIFNlZWQsIOC5gOC4qOC4qSBIZWFydCDguYHguKXguLDguYDguJvguYfguJnguJfguLXguYjguKHguLLguYDguJTguLXguKLguKfguILguK3guIcgTGVnZW5kYXJ5IENvcmUgfAoKMjAgQW50IOC4nuC4t+C5ieC4meC4kOC4suC4mSAoNSDguJjguLLguJXguLggw5cgNCBjbGFzcykg4LiI4Liy4LiBIFY5LiBCb251cyDguYTguKHguYjguYPguIrguYggTXV0YW50IOC5geC4peC4sOC5hOC4oeC5iOC4hOC4p+C4o+C4lOC4o+C4reC4myBQYXJ0IOC4guC5ieC4suC4oeC4lOC5iOC4suC4meC5guC4lOC4ouC5hOC4oeC5iOC4oeC4teC4geC4leC4tOC4geC4suC4l+C4teC5iOC4reC4meC4uOC4oeC4seC4leC4tAoKIyMjIE11dGFudCBBbnQgLyBEYW5nZXIgRXZlbnQgKExPQ0tFRCDguJTguYnguLLguJnguYHguJnguKfguITguLTguJQ7IOC5g+C4meC5gOC4geC4oeC5geC4peC5ieC4pykKCnwgTXV0YXRpb24gfCDguYDguK3guIHguKXguLHguIHguKnguJPguYwgLyBTaWxob3VldHRlIHwg4Lij4Li54Lib4LmB4Lia4Lia4LmC4LiI4Lih4LiV4Li1IHwKfC0tLXwtLS18LS0tfAp8IERhcmsgfCDguYDguIHguKPguLLguLDguJTguLPguJXguLHguKfguYDguJXguLXguYnguKLguIHguKfguYnguLLguIcg4LmC4Lil4LmI4LiE4Li54LmIIHwg4Lib4LmJ4Lit4LiH4LiB4Lix4LiZ4Liq4Li54LiHIOC4nOC4peC4seC4gS/guIHguKPguLDguYHguJfguIHguYLguKXguYggfAp8IERlYXRoIHwg4Lil4Liz4LiV4Lix4Lin4Liq4Li54LiH4LmB4LiE4LiaIOC4geC4o+C4o+C5hOC4geC4o+C5g+C4muC5gOC4hOC4teC4ouC4p+C4ouC4suC4pyB8IOC5guC4iOC4oeC4leC4teC5geC4o+C4hyDguKHguLXguIjguLHguIfguKvguKfguLDguYDguJXguLfguK3guJnguIHguYjguK3guJnguJ/guLHguJkgfAp8IE1hZCB8IOC4guC4suC4peC4ueC4geC4quC4ueC4muC4ouC4suC4pyDguJrguLnguKrguYDguJXguK3guKPguYwg4Lir4LiZ4Lin4LiU4LiL4Li04LiB4LmB4LiL4LiBIHwg4LmA4Lij4LmH4LinIOC4nuC4uOC5iOC4h+C5geC4peC4sOC5gOC4m+C4peC4teC5iOC4ouC4meC4l+C4tOC4qCB8CnwgQmVyc2VyayB8IOC4geC4o+C4suC4oeC5geC4peC4sOC4guC4suC4q+C4meC5ieC4suC4guC4meC4suC4lOC5g+C4q+C4jeC5iCDguKPguYjguK3guIfguJ7guKXguLHguIcgUmFnZSB8IOC5gOC4nuC4tOC5iOC4oeC4hOC4p+C4suC4oeC4lOC4uOC4lOC4seC4meC5gOC4oeC4t+C5iOC4rSBIUCDguKXguJTguKXguIcgfAoKMjAg4Lij4Li54Lib4LmB4Lia4LiaIE11dGFudCAoNSDguJjguLLguJXguLggw5cgNCBtdXRhdGlvbikuIOC4nOC4ueC5ieC5gOC4peC5iOC4meC5gOC4peC4t+C4reC4geC4q+C4meC4teC4iOC4meC4q+C4oeC4lOC5gOC4p+C4peC4suC4q+C4o+C4t+C4reC4quC4ueC5ieC4geC5h+C5hOC4lOC5iQoKfCDguYDguKPguLfguYjguK3guIcgfCDguIHguJXguLTguIHguLLguYPguJnguYDguIHguKEgfAp8LS0tfC0tLXwKfCDguYLguK3guIHguLLguKrguYDguIHguLTguJQgfCAzMCUg4LiV4LmI4Lit4Lij4Lit4LiaIOC4reC4reC4geC4oeC4suC5g+C4mSB3YXZlIDIg4Lir4Lij4Li34LitIDMg4Lij4Lit4Lia4Lil4Liw4LmE4Lih4LmI4LmA4LiB4Li04LiZIDEg4LiV4Lix4LinIHwKfCDguKPguYjguLLguIfguJfguLXguYjguYDguIjguK0gfCB0aWVyIDIg4LiC4Li24LmJ4LiZ4LmE4LibOyBNYWQg4Lih4Liy4LmA4LiJ4Lie4Liy4LiwIHRpZXIgMyDguILguLbguYnguJnguYTguJs7IFNwcm91dCAoVDEpIOC5hOC4oeC5iOC5gOC4iOC4rSB8Cnwg4LmA4Lin4Lil4Liy4LiX4Li14LmI4LiV4LmJ4Lit4LiH4Lir4LiZ4Li1IHwgRGFyayAyMi41LCBEZWF0aCAxNSwgTWFkIDEyLjUsIEJlcnNlcmsgMjAg4Lin4Li04LiZ4Liy4LiX4Li1ICjguITguKPguLbguYjguIfguKvguJnguLbguYjguIfguILguK3guIfguITguYjguLLguYPguJkgTWFuaWZlc3QpIHwKfCDguYLguJTguJnguIjguLHguJogfCDguYDguILguYnguLIgQmF0dGxlIDEg4LiV4LmI4LitIDEgfAp8IOC4hOC5iOC4suC4nuC4tOC5gOC4qOC4qSB8IERhcmsg4Lil4LiU4LiU4Liy4LmA4Lih4LiI4LiX4Li14LmI4LmC4LiU4LiZIMO3MS43NTsgQmVyc2VyayDguYHguKPguIfguILguLbguYnguJnguYDguKHguLfguYjguK0gSFAg4Lil4LiUIOC4iOC4suC4gSDDlzIg4LiW4Li24LiHIMOXNSB8Cnwg4LmB4Lie4LmJIHwg4LmE4Lih4LmI4LiI4Lia4Lij4Lit4LiaIOC4geC4peC4seC4muC4quC4meC4suC4oeC4lOC5ieC4p+C4oiBIUCAxNSUgfAp8IOC4iuC4meC4sCB8IFBhcnQg4LmA4LiV4LmH4LihIDEg4LiK4Li04LmJ4LiZIChIZWFydDsg4LiW4LmJ4LiyIE1hcCDguKPguLDguJTguLHguJrguJnguLHguYnguJnguYTguKHguYjguKHguLUgSGVhcnQg4LmD4Lir4LmJIFNpZ25hdHVyZSkgKyBHZWFyIENvaW4gMjA7IOC5hOC4oeC5iOC5g+C4q+C5iSBMZWdlbmRhcnkgQ29yZSB8CgoqKuC5gOC4m+C4peC4teC5iOC4ouC4meC4iOC4suC4geC5guC4iOC4l+C4ouC5jOC5gOC4lOC4tOC4oToqKiB2ZXJzaW9uIDAuMS4wIOC5gOC4guC4teC4ouC4meC4p+C5iOC4siBUMeKAk1QyIOC5hOC4oeC5iOC4hOC4p+C4o+C5hOC4lOC5ieC4o+C4seC4muC4lOC4suC5gOC4oeC4iOC4iOC4suC4gSBNdXRhbnQg4LmD4LiZ4LmA4LiB4Lih4LiV4Lit4LiZ4LiZ4Li14LmJIFQxIOC5hOC4oeC5iOC5gOC4iOC4rSBNdXRhbnQg4LmA4Lil4LiiIOC4quC5iOC4p+C4mSBUMiDguYDguIjguK3guYHguKXguLDguYDguKrguLXguKIgSFAg4LmE4LiU4LmJIOC4leC4suC4oeC4l+C4teC5iOC5gOC4iOC5ieC4suC4guC4reC4h+C5gOC4peC4t+C4reC4geC5gOC4oeC4t+C5iOC4rSAyNyDguJjguLHguJnguKfguLLguITguKEgMjAyNiAo4LmA4Liq4Li14LiiIEhQIOC5geC4peC5ieC4p+C5gOC4peC5iOC4meC4leC5iOC4rSkKCiMjIDA3IMK3IENyYWZ0aW5nLCBEcm9wIOC5geC4peC4sCBVdGlsaXR5CgojIyMgRXZvbHV0aW9uIEVjb25vbXkKCioqTE9DS0VEOioqIOC4quC4sOC4quC4oSBGcmFnbWVudCDguYPguKvguYnguITguKPguJrguYHguKXguYnguKcgQ3JhZnQg4LmA4Lib4LmH4LiZIFBhcnQg4LmA4LiV4LmH4LihIOC4iOC4suC4geC4meC4seC5ieC4meC4meC4syBQYXJ0IOC4leC4suC4oeC4quC4ueC4leC4oyArIEV2byBTZWVkIOC4quC4suC4ouC4l+C4teC5iOC4leC4o+C4h+C4geC4seC4meC4oeC4siBFdm8g4LiX4Lix4LmJ4LiH4Lij4LmI4Liy4LiHLiBQYXJ0IOC4reC5ieC4suC4h+C4reC4tOC4h+C4iuC4tOC5ieC4meC4quC5iOC4p+C4meC4guC4reC4h+C4o+C5iOC4suC4h+C5gOC4m+C5ieC4suC4q+C4oeC4suC4oiDguYDguIrguYjguJkgSGVhcnQsIFdlYXBvbiwgU2lnbmF0dXJlIOC5geC4peC4sCBDb3JlOyBTZWVkIOC4iOC4s+C5gOC4m+C5h+C4meC4l+C4uOC4geC4guC4seC5ieC4mS4gQm9udXMg4LiX4Li14LmI4LiB4Liz4LiI4Lix4LiU4Liq4Liz4LmA4Lij4LmH4LiI4LmD4Lir4LmJIFBhcnQg4LmA4LiV4LmH4Lih4LmC4LiU4Lii4LmE4Lih4LmI4LiV4LmJ4Lit4LiHIENyYWZ0IOC4iOC4suC4geC5gOC4qOC4qQoKfCDguILguLHguYnguJkgfCBQYXJ0IOC5gOC4leC5h+C4oSB8IFNlZWQgfCDguYDguKjguKnguJXguYjguK0gUGFydCB8IOC5gOC4qOC4qeC4o+C4p+C4oSB8CnwtLS18LS0tfC0tLTp8LS0tfC0tLTp8CnwgVDHihpJUMiB8IFNpZ25hdHVyZSB8IDEgfCAxIHwgMSB8CnwgVDLihpJUMyB8IFNpZ25hdHVyZSArIEhlYXJ0IHwgMSB8IDUgLyAzIHwgOCB8CnwgVDPihpJUNCB8IFNpZ25hdHVyZSArIEhlYXJ0ICsgV2VhcG9uIHwgMiB8IDggLyA1IC8gNSB8IDE4IHwKfCBUNOKGklQ1IHwgU2lnbmF0dXJlICsgSGVhcnQgKyBXZWFwb24gKyBMZWdlbmRhcnkgQ29yZSB8IDMgfCAxMiAvIDEwIC8gMTAgLyA1IHwgMzcgfAoK4LmD4LiK4LmJIFBhcnQg4Lit4Lii4LmI4Liy4LiH4Lil4LiwIDEg4LiK4Li04LmJ4LiZIOC4leC4seC4p+C5gOC4peC4guC4l+C4seC5ieC4h+C4q+C4oeC4lOC5g+C4meC4leC4suC4o+C4suC4hyoq4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinKiog4Lit4LmI4Liy4LiZ4LiI4Liy4LiBIGBjb25zdCBjZmdgIOC4guC4reC4hyBDcmFmdGluZyBQbGFuIOC4nOC5iOC4suC4mSBgbnBtIHJ1biBldm8tcGxhbnNgICjguIjguLPguJnguKfguJkgU2VlZCDguYPguJkgTWFuaWZlc3QgVjkg4LmA4LiU4Li04Lih4LiE4Li34LitIDEg4LiX4Li44LiB4LiC4Lix4LmJ4LiZIOC5gOC4geC4oeC5g+C4iuC5ieC4hOC5iOC4suC5g+C4meC4leC4suC4o+C4suC4h+C4meC4teC5iSkKCioqQ3Jvc3MtbGluZSBTZWVkICjguYPguJnguYDguIHguKHguYHguKXguYnguKcpOioqIOC5g+C4iuC5iSBTZWVkIOC4quC4suC4ouC4m+C4peC4suC4ouC4l+C4suC4hyA9IFNlZWQg4Lib4LiB4LiV4Li0ICsg4LmA4Lil4LiCIFRpZXIg4Lib4Lil4Liy4Lii4LiX4Liy4LiHIOC4hOC4t+C4rSAyICsgNCA9IDYg4LmA4LiJ4Lie4Liy4Liw4Lir4LiB4LmA4Liq4LmJ4LiZ4LiX4Liy4LiHIFQz4oaSVDQg4LmD4LiZ4LiC4LmJ4LitIDA1CgoqKuC4l+C4teC5iOC4oeC4suC4guC4reC4h+C4guC4reC4hyAo4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinKToqKgoKfCDguYHguKvguKXguYjguIcgfCBFdm9sdXRpb24gfCBVdGlsaXR5IHwKfC0tLXwtLS18LS0tfAp8IFdvcmtlciB8IFNlZWQgNSUsIOC5gOC4qOC4qSBTaWduYXR1cmUgMTUlLCDguYDguKjguKkgV2VhcG9uIDUlIChNYXAg4LiX4Li14LmI4LmD4Lir4LmJ4LiC4Lit4LiHIFQ04oCTVDUpOyDguJXguLHguKfguYPguKvguI3guYjguYLguK3guIHguLLguKogw5cyLjUsIOC4oeC4lOC4l+C4teC5iOC5gOC4o+C4teC4ouC4geC4oeC4suC4geC5iOC4reC4meC5gOC4p+C4peC4siDDlzEuNSB8IEdlYXIgQ29pbiAxLCBTY3JhcCAzNSUgfAp8IOC4iOC4miB3YXZlIDEgfCBTaWduYXR1cmU6IOC5gOC4qOC4qSAxICjguILguK3guIcgVDIg4LmA4Lib4LmH4LiZIFBhcnQg4LmA4LiV4LmH4LihKSB8IOKAlCB8CnwgQm9udXMgfCBTaWduYXR1cmUg4LmA4LiV4LmH4LihIDEgfCBHZWFyIENvaW4gNSB8CnwgU29sZGllciB8IOC5gOC4qOC4qSBXZWFwb24gMeKAkzMg4LmB4Lil4LiwIFdlYXBvbiDguYDguJXguYfguKEgNSUgKE1hcCDguJfguLXguYjguYPguKvguYnguILguK3guIcgVDTigJNUNSkgfCBHZWFyIENvaW4gOCwgU2NyYXAgMyB8CnwgUXVlZW4gfCBTZWVkIDEsIOC5gOC4qOC4qSBIZWFydCAxICjguILguK3guIcgVDMg4LiC4Li24LmJ4LiZ4LmE4LibKSwg4LmA4Lio4LipIExlZ2VuZGFyeSBDb3JlIDUlICjguILguK3guIcgVDUpIHwgR2VhciBDb2luIDE1LCBTY3JhcCA1IHwKfCBNdXRhbnQgfCBQYXJ0IOC5gOC4leC5h+C4oSAxIOC4leC4suC4oeC4guC5ieC4rSAwNiB8IEdlYXIgQ29pbiAyMCB8CgrguYTguJTguYnguILguK3guIfguIjguLLguIEgU29sZGllciwgUXVlZW4g4LmB4Lil4LiwIE11dGFudCDguYDguInguJ7guLLguLDguYDguKHguLfguYjguK3guIrguJnguLAg4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LmA4Lil4Li34Lit4LiB4Lit4Lix4LiV4Lij4LiyIEhlYXJ0L0NvcmUg4LmB4Lia4Lia4LiK4LmJ4LiyICjguYHguJrguJogRCwgMjcg4LiY4Lix4LiZ4Lin4Liy4LiE4LihIDIwMjYpOyBib3Qg4LmD4LiK4LmJ4LmA4Lin4Lil4Liy4LiW4Li24LiHIFQ1IOC4o+C4suC4pyAy4oCTMTAuNSDguIrguLHguYjguKfguYLguKHguIcg4Lii4Lix4LiH4LmE4Lih4LmI4Lih4Li14LiC4LmJ4Lit4Lih4Li54Lil4LiI4Liy4LiB4LiE4LiZ4LmA4Lil4LmI4LiZ4LiI4Lij4Li04LiHLiDguKvguYnguLLguKHguYDguJvguKXguLXguYjguKLguJnguK3guLHguJXguKPguLLguYLguJTguKLguIHguLLguKPguYHguIHguYnguKPguLnguJvguKDguLLguJ4KCioqRGV2IGNvbnRyYWN0OioqCgotIEludmVudG9yeSDguYHguKLguIEgRnJhZ21lbnQsIFBhcnQsIFNlZWQg4LmB4Lil4LiwIFV0aWxpdHkg4LiV4Liy4LihIElEOyDguYDguIHguYfguJrguKrguYjguKfguJnguYDguIHguLTguJnguKvguKXguLHguIcgQ3JhZnQKLSDguJXguKPguKfguIggTWFwICsgVGFyZ2V0IFRpZXIgKyBFbmVteSBjbGFzcyDguIHguYjguK3guJnguIHguLPguKvguJnguJQgTG9vdDsgQm9udXMg4Lih4Li1IHBhcnRJZCDguJXguLHguYnguIfguYHguJXguYjguYDguIHguLTguJQKLSBDcmFmdC9Fdm8g4LiV4LmJ4Lit4LiHIHZhbGlkYXRlIOKGkiBjb25zdW1lL2dyYW50IOKGkiBwZXJzaXN0IOC5gOC4m+C5h+C4mSBBdG9taWMgVHJhbnNhY3Rpb247IOC5hOC4oeC5iOC4q+C4seC4geC4guC4reC4h+C4q+C4suC4geC5gOC4h+C4t+C5iOC4reC4meC5hOC4guC5hOC4oeC5iOC4hOC4o+C4miDguYHguKXguLDguJvguYnguK3guIfguIHguLHguJnguITguLPguKrguLHguYjguIfguIvguYnguLMKLSDguKvguYnguLLguKHguILguYnguLLguKEgVGllcjsg4LiV4Lij4Lin4LiIIGFsbG93ZWQgZWRnZXMsIHNlZWRJZCwgUGFydCDguJfguLHguYnguIfguKvguKHguJTguYHguKXguLAgUmFyaXR5IHJ1bGUg4LiB4LmI4Lit4LiZIEV2bwotIOC4o+C5iOC4suC4h+C4l+C4teC5iOC4oeC4teC5geC4peC5ieC4pyBFdm8g4LiL4LmJ4Liz4LmE4Lih4LmI4LmE4LiU4LmJIOC4geC4suC4o+C4nOC4quC4oeC4i+C5ieC4s+C4hOC4t+C4reC4geC4suC4o+C5gOC4peC4t+C5iOC4reC4meC5gOC4geC4o+C4lDsgUGFydCDguKrguYjguKfguJnguYDguIHguLTguJnguYPguIrguYkgVHVuZS11cAoKIyMjIFV0aWxpdHkgSXRlbXMgKFAwIOC5g+C4meC5gOC4geC4oeC5geC4peC5ieC4pzsgUDEg4LmA4Lib4LmH4LiZIFBST1BPU0FMKQoKVXRpbGl0eSDguJXguYnguK3guIfguIrguYjguKfguKLguYPguKvguYnguIHguLLguKPguKXguYjguLLguYDguKXguLfguK3guIHguIHguKXguKLguLjguJfguJjguYzguYTguJTguYkg4LmB4LiV4LmI4LmE4Lih4LmI4LmD4LiK4LmJ4LmB4LiX4LiZIEV2byBTZWVkIOC4q+C4o+C4t+C4rSBQYXJ0IOC5geC4peC4sOC5hOC4oeC5iOC4l+C4s+C5g+C4q+C5ieC4nOC4ueC5ieC5gOC4peC5iOC4meC4l+C4teC5iOC5hOC4oeC5iOC5g+C4iuC5iSBVdGlsaXR5IOC5gOC4peC5iOC4mSBDb3JlIExvb3Ag4LmE4Lih4LmI4LmE4LiU4LmJCgp8IOC4geC4peC4uOC5iOC4oSB8IElEIOC4leC4suC4oSBWOSAvIFV0aWxpdHkgUGxhbiB8CnwtLS18LS0tfAp8IEZpZWxkIHwgUm9ja2V0Qm9vc3QsIFJhZGFyLCBNYWduZXQsIFRlbGVwb3J0ZXIgfAp8IEJhdHRsZSB8IEVuZXJneVNoaWVsZCwgQ29vbGFudCwgU2hvY2tCb21iLCBPdmVyZHJpdmUgfAp8IEZpZWxkICsgQmF0dGxlIHwgUmVwYWlyS2l0LCBSZXZpdmVDaGlwIHwKfCBSZXNvdXJjZSAvIExhYiB8IFNjcmFwLCBHZWFyQ29pbiwgRW5lcmd5Q2VsbCwgRGF0YUNoaXAgfAp8IExhYiB1c2UgfCBYUGNyeXN0YWwsIEJvbnVzQ2hlc3QgfAoK4Lij4Lin4LihIDE2IOC4iuC4meC4tOC4lCDguJfguLjguIEgSUQg4Lit4Lii4Li54LmI4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinIOC5geC4leC5iOC5gOC4m+C4tOC4lOC5g+C4iuC5ieC5gOC4ieC4nuC4suC4sCBQMDoKCnwgUDAgfCDguJzguKUgfCDguJXguYnguJnguJfguLjguJnguJfguLXguYggV29ya3Nob3AgfAp8LS0tfC0tLXwtLS18CnwgUmVwYWlyS2l0IHwg4Lif4Li34LmJ4LiZIEhQIDM1JSDguYPguIrguYnguYTguJTguYnguJfguLHguYnguIcgRmllbGQg4LmB4Lil4LiwIEJhdHRsZSB8IFNjcmFwIDMgKyBHZWFyIENvaW4gNiB8CnwgUm9ja2V0Qm9vc3QgfCDguYDguJTguLTguJnguYDguKPguYfguKcgKzQwJSDguJnguLLguJkgNiDguKfguLTguJnguLLguJfguLUgKEZpZWxkKSB8IFNjcmFwIDQgKyBHZWFyIENvaW4gOCB8CnwgUmFkYXIgfCDguIrguLXguYnguJXguLPguYHguKvguJnguYjguIcgQm9udXMgMTUg4Lin4Li04LiZ4Liy4LiX4Li1IChGaWVsZCkgfCBTY3JhcCA1ICsgR2VhciBDb2luIDEwIHwKfCBFbmVyZ3lTaGllbGQgfCDguYDguIHguKPguLLguLAgMzAlIOC4guC4reC4hyBNYXggSFAg4Lij4Lix4Lia4LmE4LiU4LmJ4LmE4Lih4LmI4LmA4LiB4Li04LiZIDIg4LiB4Liy4Lij4LmC4LiI4Lih4LiV4Li1IChCYXR0bGUpIHwgU2NyYXAgNSArIEdlYXIgQ29pbiAxMCB8CgpQb3VjaCAzIOC4iuC4meC4tOC4lCDguKPguKfguKHguYTguKHguYjguYDguIHguLTguJkgNiDguIrguLTguYnguJkg4LiK4LiZ4Li04LiU4Lil4Liw4LmE4Lih4LmI4LmA4LiB4Li04LiZIDM7IOC4nOC4ueC5ieC5gOC4peC5iOC4meC5g+C4q+C4oeC5iOC5hOC4lOC5iSBSZXBhaXJLaXQgMiDguYHguKXguLAgUmFkYXIgMS4gKipQUk9QT1NBTCAoUDEg4Lii4Lix4LiH4LmE4Lih4LmI4LmA4Lib4Li04LiUKToqKiBNYWduZXQsIENvb2xhbnQsIFNob2NrQm9tYiwgT3ZlcmRyaXZlLCBUZWxlcG9ydGVyLCBSZXZpdmVDaGlwLCBFbmVyZ3lDZWxsLCBEYXRhQ2hpcCwgWFBjcnlzdGFsIOC5geC4peC4sCBCb251c0NoZXN0CgrguYPguIrguYkgSUQg4LmA4LiU4Li04Lih4LiV4Liy4Lih4LiV4Lix4Lin4Lie4Li04Lih4Lie4LmM4LmD4LiZ4LmA4Lit4LiB4Liq4Liy4LijL01hbmlmZXN0IOC4o+C4p+C4oeC4luC4tuC4hyBgWFBjcnlzdGFsYCDguYDguKfguYnguJnguYHguJXguYjguJzguYjguLLguJkgTWlncmF0aW9uOyDguYPguJnguYLguITguYnguJTguYHguKXguLAgc2F2ZSDguJXguLHguKfguYHguKPguIHguYDguJvguYfguJnguJXguLHguKfguYDguKXguYfguIEg4LmA4LiK4LmI4LiZIGByZXBhaXJLaXRgLCBgeFBjcnlzdGFsYAoKIyMgMDggwrcgU2tpbGwsIENhcmRzIOC5geC4peC4sCBDb21iYXQgVkZYCgojIyMgU2tpbGwg4Lib4Lij4Liw4LiI4Liz4Liq4Liy4LiiIC8gVWx0aW1hdGUg4Lie4Li34LmJ4LiZ4LiQ4Liy4LiZICjguYPguJnguYDguIHguKHguYHguKXguYnguKcpCgp8IExpbmUgLyBDaGFyYWN0ZXIgfCBTa2lsbCAoYXNzZXQgSUQpIHwgVDUgVWx0aW1hdGUgfAp8LS0tfC0tLXwtLS18CnwgU3Byb3V0IHwgUm9hciAoYHNraWxsLXJvYXJgKSB8IOKAlCB8CnwgR2FsZSAvIENsYXdraXQgfCBTb25pYyBEaXZlIChgc2tpbGwtc29uaWMtZGl2ZWApIHwgU2t5IERvbWluaW9uIChgdWx0LXN0cmF0b3JleGApIHwKfCBFbWJlciDguIjguLLguIEgVDMgfCBSb2NrZXQgU2Fsdm8gKGBza2lsbC1yb2NrZXQtc2Fsdm9gKSB8IEtpbmcgQnJlYWtlciAoYHVsdC1zaWVnZW1hbmVgKSB8CnwgVmVub20gfCBNYWdtYSBCdXJzdCAoYHNraWxsLW1hZ21hLWJ1cnN0YCkgfCBWb2xjYW5pYyBDYXRhY2x5c20gKGB1bHQtY2FsZGVyYWApIHwKfCBCb3VsZGVyIHwgSXJvbiBGb3J0cmVzcyAoYHNraWxsLWlyb24tZm9ydHJlc3NgKSB8IFRpdGFuIEJ1bHdhcmsgKGB1bHQtYmFzdGlvbmApIHwKfCBUaWRlIHwgQWJ5c3MgUmVhcGVyIChgc2tpbGwtYWJ5c3MtcmVhcGVyYCkgfCBMZXZpYXRoYW4gVm9ydGV4IChgdWx0LWFieXNzY29pbGApIHwKClVsdGltYXRlIOC5g+C4iuC5ieC4geC4leC4tOC4geC4suC5gOC4lOC4teC4ouC4p+C4geC4seC4miBTa2lsbCDguILguK3guIfguKrguLLguKLguJnguLHguYnguJkg4LiV4LmI4Liy4LiH4LiB4Lix4LiZ4LiX4Li14LmI4LiK4Li34LmI4LitIOC5hOC4reC4hOC4reC4mSDguYHguKXguLAgRlgKCuC4geC4suC4o+C5jOC4lOC5g+C4meC4lOC5iOC4suC4mSAxMSDguYHguJrguJogKEljb24gUGFjayDguYDguKPguLXguKLguIEgTGV2ZWwgVXAgQ2FyZHMpOiBQT1dFUiwgT1ZFUkNMT0NLLCBSRUFDSCwgUk9DS0VULCBGTEFNRSBSSU5HLCBURVNMQSwgRFJPTkUsIEFSTU9SLCBSRVBBSVIsIFNFUlZPLCBGVUxMIFJFUEFJUi4g4LmD4LiK4LmJ4Lij4LmI4Lin4Lih4LiX4Li44LiB4Liq4Liy4LiiOyDguK3guYnguLLguIfguK3guLTguIcgSWNvbiBJRCDguYPguJkgU2tpbGwtQ2FyZCBQYWNrLiDguYDguIHguYfguJrguILguK3guIfguITguKPguJrguYHguKXguYnguKfguYDguKXguLfguK3guIEgMSDguIjguLLguIEgMzsg4LiB4Liy4Lij4LmM4LiUIDEwIOC5geC4muC4muC5geC4o+C4geC4i+C5ieC4reC4meC5hOC4lOC5ieC5g+C4muC4peC4sCA1IOC4guC4seC5ieC4mSDguKrguYjguKfguJkgRlVMTCBSRVBBSVIg4Lif4Li34LmJ4LiZIEhQIOC5gOC4leC5h+C4oTsg4LiB4Liy4Lij4LmM4LiU4Lir4Lih4LiU4LmA4Lih4Li34LmI4Lit4LiI4Lia4LiU4LmI4Liy4LiZCgojIyMgR29kIENvbWJhdCBGWCAoTE9DS0VEIOC5geC4meC4p+C4hOC4tOC4lDsg4LmD4LiZ4LmA4LiB4Lih4LmB4Lil4LmJ4LinKQoKfCBHb2QgVDUgfCBOb3JtYWwgQXR0YWNrIEZYIHwgVWx0aW1hdGUgRlggfCBBdXJhIHwKfC0tLXwtLS18LS0tfC0tLXwKfCBTaWVnZW1hbmUgfCBTb2xhciBGYW5nIHwgRGl2aW5lIEtpbmcgQnJlYWtlciB8IFNvbGFyIEhhbG8gfAp8IFN0cmF0b3JleCB8IFNlcmFwaGljIFRhbG9uIHwgSGVhdmVuJ3MgRG9taW5pb24gfCBTa3kgQ3Jvd24gfAp8IENhbGRlcmEgfCBEaXZpbmUgTWFnbWEgQml0ZSB8IERpdmluZSBDYXRhY2x5c20gfCBFbWVyYWxkIENydWNpYmxlIHwKfCBCYXN0aW9uIHwgQ2VsZXN0aWFsIEJ1bHdhcmsgfCBIZWF2ZW5seSBGb3J0cmVzcyB8IFRpdGFuIEFlZ2lzIHwKfCBBYnlzc2NvaWwgfCBUaWRhbCBDcmVzY2VudCB8IERpdmluZSBMZXZpYXRoYW4gfCBMZXZpYXRoYW4gSGFsbyB8CgoxNSBGWCwgOTAg4LmA4Lif4Lij4LihLiBJRCDguKPguLnguJvguYHguJrguJrguYDguJTguLTguKEgYGdvZC1hdHRhY2stPGNoYXJhY3Rlci1sb3dlcmNhc2U+YCwgYGdvZC11bHRpbWF0ZS08Y2hhcmFjdGVyLWxvd2VyY2FzZT5gLCBgZ29kLWF1cmEtPGNoYXJhY3Rlci1sb3dlcmNhc2U+YC4g4LmD4LiK4LmJIE92ZXJyaWRlIOC5gOC4ieC4nuC4suC4sCAqKlRpZXIgNSArIEdvZCArIENoYXJhY3RlciDguJXguKPguIcgSUQqKjsgVDQgR29kIOC5g+C4iuC5iSBGWCDguJ7guLfguYnguJnguJDguLLguJnguIHguLHguJrguK3guK3guKPguYjguLLguKPguKfguKEgKGBkaXZpbmUtYXVyYWApIOC5geC4peC4sOC5geC4quC4h+C4l+C4reC4h+C4leC4reC4meC4geC4o+C4sOC4l+C4mjsgUmFyaXR5IOC4reC4t+C5iOC4meC5g+C4iuC5iSBGWCDguJ7guLfguYnguJnguJDguLLguJnguYDguJTguLTguKEuIOC5hOC4oeC5iOC4l+C4s+C4peC4suC4oiA2IFNraWxsLzUgVWx0aW1hdGUg4LmA4LiU4Li04LihLCDguYTguKHguYjguJvguKPguLHguJogU3RhdC9Ta2lsbCBsb2dpYyDguIjguLLguIHguIHguLLguKPguYDguJvguKXguLXguYjguKLguJkgRlgg4LmA4Lie4Li14Lii4LiH4Lit4Lii4LmI4Liy4LiH4LmA4LiU4Li14Lii4LinCgojIyMgQXJ0L0RldiBGWCBwb2xpY3kKCi0g4Liq4Li34LmI4Lit4Lie4Lil4Lix4LiH4LiI4Liy4LiBIHNpbGhvdWV0dGUsIGFudGljaXBhdGlvbiwgaW1wYWN0LCBmb2xsb3ctdGhyb3VnaCwgcmVjb3Zlcnkg4LmB4Lil4Liw4Liq4Li14LiY4Liy4LiV4Li4IOC5hOC4oeC5iOC5g+C4iuC5iOC5gOC4nuC4teC4ouC4h+C5gOC4m+C4peC4teC5iOC4ouC4meC4quC4tSBGWCDguYDguJTguLTguKEKLSBCb2R5LCBBdXJhIOC5geC4peC4sCBGWCDguJfguLXguYjguKrguKPguYnguLLguIfguYHguKLguIHguYPguKvguYnguYDguJvguYfguJkgcmVuZGVyIGxheWVyIOC4reC4tOC4quC4o+C4sC4gQXVyYSDguK3guKLguLnguYjguKvguKXguLHguIcgQ2hhcmFjdGVyIOC5geC4peC4sOC5hOC4oeC5iOC4muC4seC4h+C4leC4suC4q+C4o+C4t+C4rSBVSQotIOC4nOC4ueC4gSBkYW1hZ2UgZXZlbnQsIHRpbWluZywgcGl2b3QsIG1pcnJvciDguYHguKXguLAgYXR0YWNoIHBvaW50IOC4geC4seC4miBkYXRhLiBBbmltYXRpb24gZnJhbWUg4LmA4Lib4LmH4LiZ4Liq4Lix4LiN4LiN4Liy4LiTIHN5bmMg4LmE4Lih4LmI4LmD4LiK4LmI4Lic4Li54LmJ4LiV4Lix4LiU4Liq4Li04LiZIERhbWFnZSDguJfguLjguIHguYDguJ/guKPguKEKLSBIaXQgU3RvcCwgU2NyZWVuIFNoYWtlLCBGbGFzaCwgUGFydGljbGVzIOC5gOC4m+C5h+C4meC4hOC5iOC4suC4m+C4o+C4seC4muC5hOC4lOC5ieC5geC4peC4sOC5hOC4oeC5iOC4geC4o+C4sOC4l+C4miBzaW11bGF0aW9uOyDguKPguLDguKfguLHguIfguKDguLLguJ7guIHguKPguLDguJ7guKPguLTguJrguYHguKPguIcg4LmB4Lil4Liw4Lij4Lit4LiH4Lij4Lix4Lia4Lil4LiUIEZYL1NoYWtlCi0g4LiW4LmJ4LiyIEFuaW1hdGlvbiDguKHguLUgRlgg4Lin4Liy4LiU4Lij4Lin4Lih4LmD4LiZ4LmA4Lif4Lij4LihICjguYDguIrguYjguJkgTXV0YW50IFY5KSDguKvguYnguLLguKHguYDguJvguLTguJQgRlgg4LmA4LiU4Li04Lih4LiX4Lix4Lia4LiL4LmJ4LizOyDguJXguKPguKfguIjguYPguJnguYDguIHguKHguIjguKPguLTguIfguJfguLjguIEgc3RhdGUKCiMjIDA5IMK3IEFzc2V0IENvbnRyYWN0IOKAlCDguKrguLTguYjguIfguJfguLXguYjguJXguYnguK3guIfguKPguLHguIHguKnguLIKCiMjIyDguKPguLnguJvguYHguJrguJrguYTguJ/guKXguYzguJfguLXguYjguKHguLXguKvguKXguLHguIHguJDguLLguJnguYHguKXguYnguKcgKEJBU0VMSU5FKQoKfCBQYWNrIC8gVHlwZSB8IENvbnRyYWN0IOC4l+C4teC5iOC4oeC4teC4reC4ouC4ueC5iCB8CnwtLS18LS0tfAp8IFY5IFNwcml0ZXMgfCBQTkcg4LmC4Lib4Lij4LmI4LiH4LmD4LiqOyAyNTbDlzI1Ni9jZWxsLCBzaGVldCAxNTM2w5cyNTYgKDbDlzEpOyAyMCBDaGFyYWN0ZXIgKyAyMCBBbnQg4Lie4Li34LmJ4LiZ4LiQ4Liy4LiZOyDguKvguLHguJnguIvguYnguLLguKI7IHBpdm90IG5vcm1hbGl6ZWQgKDAuNSwgMC4wMzEyNSkg4LiI4Liy4LiB4Lil4LmI4Liy4LiH4LiL4LmJ4Liy4LiiIHwKfCBWOSBSYXJpdHkgRnVsbCBEZXNpZ24gfCA2NCBjb25jZXB0L2lkbGUgKDUxMsOXNTEyIC8gMjU2w5cyNTYpLCBOb3JtYWwgc2hlZXQg4LmA4LiU4Li04LihOyBBdXJhIOC5geC4ouC4gSB8CnwgVjkgUmFyaXR5IEFuaW1hdGlvbiB8IDY0IOC4o+C5iOC4suC4h+C5gOC4m+C5ieC4suC4q+C4oeC4suC4oiwgNi1mcmFtZSBjb250cmFjdCDguYDguJTguLXguKLguKfguIHguLHguJogVjk7IOC5g+C4iuC5iSBNYW5pZmVzdCDguJXguKPguKfguIggY29tcGxldGVuZXNzL2lzc3VlIOC4guC4reC4h+C5geC4leC5iOC4peC4sOC4o+C5iOC4suC4hyB8CnwgVjkgTXV0YW50IEFudCBBbmltYXRpb24gfCAyMCBNdXRhbnQgw5cgNiBmcmFtZXM7IDMyMMOXMzIwL2NlbGwsIDE5MjDDlzMyMCBzaGVldDsgZWxlbWVudCBhdGxhcyAxOTIww5cxMjgwOyBwaXZvdCAoMTYwLDI3MCkg4LiI4Liy4LiB4Lia4LiZ4LiL4LmJ4Liy4LiiIHwKfCBWOSBDb21iYXQgRlggfCA2IHNraWxsIMOXIDYgZnJhbWVzICgyNTbDlzI1Nik7IDUgdWx0aW1hdGUgw5cgOCBmcmFtZXMgKDUxMsOXNTEyKTsg4LiV4Liz4LmB4Lir4LiZ4LmI4LiHL3RpbWluZyDguJXguLLguKEgTWFuaWZlc3QgfAp8IFY5IEdvZCBDb21iYXQgRlggfCAxNSDDlyA2IGZyYW1lczsgQXR0YWNrL0F1cmEgMjU2w5cyNTYsIDbDlzE7IFVsdGltYXRlIDUxMsOXNTEyLCAzw5cyOyBBbHBoYSBsYXllciDguYHguKLguIEgfAp8IFNraWxsIC8gQ2FyZCBJY29uIHwgUE5HIOC5guC4m+C4o+C5iOC4h+C5g+C4qiAyNTbDlzI1NiDguJXguYjguK0gSWNvbjsg4LiK4Li34LmI4LitIGBza2lsbC0qLnBuZ2AsIGB1bHQtKi5wbmdgLCBgY2FyZC0qLnBuZ2AgfAp8IFBhcnRzIC8gSXRlbXMgLyBNYXBzIC8gR1VJIHwg4LmD4LiK4LmJ4LiK4Li34LmI4LitLCDguILguJnguLLguJQsIHJlY3QsIHBhdGgg4LiV4Liy4LihIE1hbmlmZXN0IOC4guC4reC4hyBQYWNrIOC5guC4lOC4ouC4leC4o+C4hzsg4LmE4Lih4LmI4Lia4Lix4LiH4LiE4Lix4Lia4LiX4Li44LiB4LiK4LiZ4Li04LiU4LmA4Lib4LmH4LiZIDI1NsOXMjU2IHwKClY5IGJvZHkgZnJhbWUgb3JkZXI6IDAgSWRsZSDCtyAxIFdhbGsgQSDCtyAyIFdhbGsgQiDCtyAzIEF0dGFjayDCtyA0IERhbWFnZWQgwrcgNSBEaWUuIElkbGUg4LmA4LiU4Li04Lih4LmA4Lib4LmH4LiZ4Lig4Liy4Lie4LmA4LiU4Li14Lii4LinOyDguIHguLLguKPguILguKLguLHguJrguJrguLLguIfguKrguYjguKfguJnguYPguJkgUHJldmlldyDguYDguJvguYfguJkgYW5pbWF0aW9uIOC4iOC4suC4geC5guC4hOC5ieC4lC4gQ2xpcCBzZXF1ZW5jZSwgbXMvZnJhbWUsIGxvb3Ag4LmB4Lil4LiwIGRlYXRoIGhvbGQg4LmD4Lir4LmJ4Lit4LmI4Liy4LiZIGBtYW5pZmVzdC5qc29uYC4KCk11dGFudCBmcmFtZSBvcmRlcjogMOKAkzEgSWRsZSDCtyAyIFdpbmQtdXAgwrcgMyBJbXBhY3QgwrcgNCBGb2xsb3ctdGhyb3VnaCDCtyA1IFJlY292ZXJ5LiBBdHRhY2sgRlgg4Lid4Lix4LiH4Lih4Liy4LiB4Lix4Lia4LmA4Lif4Lij4LihOyBQYWNrIOC4meC4teC5ieC4ouC4seC4h+C5hOC4oeC5iOC5g+C4iuC5iCBXYWxrL0RhbWFnZWQvRGllIHNldC4g4Lit4Lii4LmI4Liy4LmD4LiK4LmJIGZyYW1lIG9yZGVyIOC4guC4reC4hyBWOSBCb2R5IOC4geC4seC4miBNdXRhbnQg4LmC4LiU4Lii4LiV4Lij4LiHCgojIyMg4LmA4LiB4Lih4LmB4Lib4Lil4LiH4Lig4Liy4Lie4Lit4Lii4LmI4Liy4LiH4LmE4LijICjguYPguJnguYDguIHguKHguYHguKXguYnguKcpCgotIGBnYW1lL2V2by9hcnQucHlgIOC4reC5iOC4suC4meC4leC5ieC4meC4ieC4muC4seC4muC4iOC4suC4gSBgZG9jcy9HYW1lQ29uY2VwdC8zTWV0YWwtRVZPLUJhdHRsZS1TcHJpdGVzL2Ag4LmB4Lil4LmJ4Lin4Liq4Lij4LmJ4Liy4LiHIFdlYlAg4LmD4LiZIGBnYW1lL2V2by9hcnQvYCDguYDguIHguKHguYTguKHguYjguYDguJvguLTguJTguJXguYnguJnguInguJrguLHguJrguYLguJTguKLguJXguKPguIcKLSBVbHRpbWF0ZSA1MTIgcHgg4LmB4Lil4LiwIE11dGFudCAzMjAgcHgg4LiW4Li54LiB4Lii4LmI4Lit4LmA4Lib4LmH4LiZIGNlbGwgMjU2IHB4OyDguYTguK3guITguK3guJnguKrguIHguLTguKUv4LiB4Liy4Lij4LmM4LiU4LmA4Lib4LmH4LiZIDE2MCBweAotIOC4hOC5iOC4siB0aW1pbmcsIHNjYWxlIOC5geC4peC4sOC4hOC5iOC4suC4guC4reC4hyBNdXRhbnQg4Lit4LmI4Liy4LiZ4LiI4Liy4LiBIE1hbmlmZXN0IOC5hOC4m+C4l+C4teC5iCBgZ2FtZS9ldm8vY29uZmlnL2Z4Lmpzb25gIOC5geC4peC4sCBgbXV0YW50Lmpzb25gOyDguKvguYnguLLguKHguYHguIHguYnguKrguK3guIfguYTguJ/guKXguYzguJnguLXguYnguJTguYnguKfguKLguKHguLfguK0KLSBgUmFyaXR5LUZ1bGwtRGVzaWduYCDguKLguLHguIfguYTguKHguYjguYPguIrguYnguYPguJnguYDguIHguKEg4LmA4LiB4LmH4Lia4LmE4Lin4LmJ4LmA4Lib4LmH4LiZIFZpc3VhbCBSZWZlcmVuY2UKCiMjIyDguIHguI7guKrguYjguIfguKHguK3guJogQXNzZXQg4LmD4Lir4Lih4LmIIChQUk9QT1NBTCDguYDguJvguYfguJnguKHguLLguJXguKPguJDguLLguJnguIfguLLguJnguJbguLHguJTguYTguJspCgotIOC4leC5ieC4reC4h+C4oeC4tSBQTkcgYWxwaGEg4LiI4Lij4Li04LiHIOC5hOC4oeC5iOC4oeC4teC4nuC4t+C5ieC4meC4q+C4peC4seC4hywg4LiC4Lit4Lia4LmE4Lih4LmI4LiV4Li04LiUIGNlbGwsIOC5hOC4oeC5iOC4oeC4tSB0ZXh0L3dhdGVybWFyaywg4LmE4Lih4LmI4Lih4Li14LiB4Liy4Lij4LiV4Lix4LiU4Liq4LmI4Lin4LiZ4Liq4Liz4LiE4Lix4LiNOyDguYTguJ/guKXguYwgUHJldmlldyDguJfguLPguYHguKLguIHguYTguJTguYkKLSBNb2RlbCDguYPguJnguJfguLXguYjguJnguLXguYnguITguLfguK0gMkQgY2hhcmFjdGVyIGRlc2lnbi9tb2RlbCBzaGVldDsg4LiE4LiHIHNpbGhvdWV0dGUsIHByb3BvcnRpb24sIGRpcmVjdGlvbiwgd2VhcG9uLCBwYWxldHRlIOC5geC4peC4sOC4iOC4uOC4lOC4ouC4tuC4lOC4o+C4sOC4q+C4p+C5iOC4suC4h+C4l+C4uOC4gSBmcmFtZS4g4Lir4LmJ4Liy4Lih4Lii4Li34LiU4LmB4LiV4LmI4Lil4Liw4LmA4Lif4Lij4Lih4LmA4Lie4Li34LmI4Lit4LmD4Lir4LmJ4Lie4Lit4LiU4Li1Ci0g4LmC4LiU4Lii4Lib4LiB4LiV4Li04Liq4LmI4LiHIFNvdXJjZSBSZWZlcmVuY2UsIFByZXZpZXcsIEluZGl2aWR1YWwgRnJhbWVzLCBBdGxhcy9TaGVldCwgTWFuaWZlc3Qg4LmB4Lil4LiwIFJFQURNRTsg4Liq4LmI4LiH4LmA4LiJ4Lie4Liy4Liw4Liq4LmI4Lin4LiZ4LiX4Li14LmI4LmA4Lib4Lil4Li14LmI4Lii4LiZ4LmA4Lih4Li34LmI4Lit4LmA4Lib4LmH4LiZIHBhdGNoCi0gTWFuaWZlc3Qg4LiC4Lix4LmJ4LiZ4LiV4LmI4Liz4LiX4Li14LmI4LmA4Liq4LiZ4LitOiBgYXNzZXRJZCwgY2hhcmFjdGVySWQvZW5lbXlJZCwgZWxlbWVudCwgdGllciwgcmFyaXR5LCBhcnRWZXJzaW9uLCBwYWNrVmVyc2lvbiwgc291cmNlUmVmLCBzdGF0dXMsIGZyYW1lU2l6ZSwgcmVjdHMsIHBpdm90LCBvcmlnaW4sIGRpcmVjdGlvbiwgY2xpcHMsIGZwcy9kdXJhdGlvbnMsIGltcGFjdEV2ZW50LCBmeE1vZGUsIGZpbGVQYXRoYCAo4LmD4LiK4LmJ4LmA4LiJ4Lie4Liy4Liw4Lif4Li04Lil4LiU4LmM4LiX4Li14LmI4LiV4Lij4LiH4Lib4Lij4Liw4LmA4Lig4LiXKQotIElEIOC5geC4peC4sCBwYXRoIOC5gOC4lOC4tOC4oeC4leC5ieC4reC4h+C4hOC4h+C4reC4ouC4ueC5iCDguK3guKLguYjguLLguKrguKPguYnguLLguIcgbmFtaW5nIGNvbnZlbnRpb24g4LmD4Lir4Lih4LmI4LmB4Lil4LmJ4Lin4LmA4Lib4Lil4Li14LmI4Lii4LiZ4LiC4Lit4LiH4LmA4LiB4LmI4Liy4LiX4Li14LmA4LiU4Li14Lii4LinLiDguJbguYnguLLguIjguLDguYDguJ7guLTguYjguKEgYWxpYXMg4LmD4Lir4LmJ4LmA4LiB4LmH4LiaIG1hcHBpbmcvY29tcGF0aWJpbGl0eSDguYHguKXguLDguJXguKPguKfguIggU2F2ZSDguYDguIHguYjguLIKLSDguJfguJTguKrguK3guJrguYTguJ/guKXguYzguYDguJvguLTguJTguYTguJTguYksIGFscGhhLCDguIjguLPguJnguKfguJnguYDguJ/guKPguKEsIOC4guC4meC4suC4lCwgcGFkZGluZywgcGl2b3QsIHJlY3Qg4LmE4Lih4LmI4LiX4Lix4LiaLCBmcmFtZeKGkmF0bGFzIOC4leC4o+C4h+C4geC4seC4mTsg4LiI4Liy4LiB4LiZ4Lix4LmJ4LiZIFFBIHZpc3VhbCDguYHguKXguLDguJfguJTguKXguK3guIfguYPguJkgZW5naW5lIOC4iOC4o+C4tOC4h+C4geC5iOC4reC4mSBtYXJrIFZFUklGSUVECi0g4LiB4LmI4Lit4LiZ4LmA4Lie4Li04LmI4LihIFJhcml0eS9UaWVyL0VuZW15IOC5g+C4q+C5ieC4hOC4s+C4meC4p+C4k+C4iOC4s+C4meC4p+C4meC5gOC4n+C4o+C4oSBNZW1vcnkvVGV4dHVyZSBhdGxhcyDguYHguKXguLAgQXNzZXQg4LiX4Li14LmIIHJldXNlIOC5hOC4lOC5iTsg4LmE4Lih4LmI4Liq4Lij4LmJ4Liy4LiHIGJvZHkgYW5pbWF0aW9uIOC5g+C4q+C4oeC5iOC5gOC4nuC4t+C5iOC4reC4nOC4peC4l+C4teC5iOC4l+C4s+C4lOC5ieC4p+C4oiBBdXJhL0ZYIG92ZXJsYXkg4LmE4LiU4LmJCgojIyAxMCDCtyDguYLguITguKPguIfguKrguKPguYnguLLguIcgUHJvamVjdCBSZXNvdXJjZXMKCuC5guC4hOC4o+C4h+C4quC4o+C5ieC4suC4h+C4iOC4o+C4tOC4h+C5g+C4mSBSZXBvc2l0b3J5IChgMTNnb2F0L2FudC1raW5nZG9tYCk6CgpgYGB0ZXh0CmFudC1raW5nZG9tLwogIGRvY3MvR2FtZUNvbmNlcHQvICAgICAgICAgICAgICAgICAjIOC4leC5ieC4meC4ieC4muC4seC4muC4guC4reC4h+C5gOC4iOC5ieC4suC4guC4reC4hwogICAgSW5zdHJ1Y3Rvci8gICAgICAgICAgICAgICAgICAgICAjIOC5hOC4n+C4peC5jOC4meC4teC5iSAoTUQpIOC5geC4peC4sOC4ieC4muC4seC4muC4reC5iOC4suC4mSAoSFRNTCkKICAgIDFFdm8vICAyR2FtZVBsYXkvICAgICAgICAgICAgICAgIyDguKDguLLguJ7guYHguKXguLDguKvguJnguYnguLLguYHguJnguKfguITguLTguJQKICAgIDNNZXRhbC1FVk8tQmF0dGxlLVNwcml0ZXMvICAgICAgIyBBcnQgVjksIE1hcHMsIEdVSSwgSXRlbXMg4LmB4Lil4Liw4LmB4Lic4LiZIENyYWZ0aW5nL1V0aWxpdHkKICBkb2NzL0xlYXJuL1NwZWMvR0FNRS5tZCAgICAgICAgICAgIyBHYW1lIFNwZWMKICBkb2NzL0xlYXJuL1JlZmVyZW5jZS8gICAgICAgICAgICAgIyBtZXRhbC1ldm8tYXJjaGl0ZWN0dXJlLmh0bWwgKOC5guC4hOC4o+C4h+C4quC4o+C5ieC4suC4h+C5guC4hOC5ieC4lCkKICBkb2NzL2RlY2lzaW9ucy8wMDMzLW1ldGFsLWV2by5tZCAgIyBEZWNpc2lvbiBMb2cKICBkb2NzL1Byb2plY3QvICAgICAgICAgICAgICAgICAgICAgIyBXSVAsIFdPUktMT0csIOC4o+C4suC4ouC4h+C4suC4mSBwbGF5dGVzdAogIGRvY3Mvd2lraS8gICAgICAgICAgICAgICAgICAgICAgICAjIFdpa2kgNiDguKvguJnguYnguLIg4Liq4Lij4LmJ4Liy4LiH4LiI4Liy4LiB4LiC4LmJ4Lit4Lih4Li54Lil4LmA4LiB4LihCiAgZG9jcy9wbGF5LyAgICAgICAgICAgICAgICAgICAgICAgICMg4LmA4LiB4Lih4LiX4Li14LmIIGJ1aWxkIOC5geC4peC5ieC4pyAoR2l0SHViIFBhZ2VzKQogIGdhbWUvZXZvLyAgICAgICAgICAgICAgICAgICAgICAgICAjIOC5guC4hOC5ieC4lOC5gOC4geC4oSAoVHlwZVNjcmlwdCkKICBnYW1lL2V2by9jb25maWcvICAgICAgICAgICAgICAgICAgIyBjcmFmdGluZywgdXRpbGl0eSwgbXV0YW50LCBmeCAoSlNPTiDguJfguLXguYjguKrguKPguYnguLLguIfguIjguLLguIHguJXguYnguJnguInguJrguLHguJopCiAgZ2FtZS9ldm8vYXJ0LyAgICAgICAgICAgICAgICAgICAgICMg4Lig4Liy4LieIFdlYlAg4LiX4Li14LmI4LmA4LiB4Lih4LmD4LiK4LmJCiAgZ2FtZS90ZXN0LyAgICAgICAgICAgICAgICAgICAgICAgICMgVW5pdCB0ZXN0IOC5geC4peC4sCBzYXZlLWlkcy5qc29uCmBgYAoK4LiV4LmJ4LiZ4LiJ4Lia4Lix4Lia4Lig4Liy4LieIDYgUGFjayDguKLguLHguIfguK3guKLguLnguYjguYPguJnguYDguITguKPguLfguYjguK3guIfguILguK3guIfguYDguIjguYnguLLguILguK3guIfguYDguJfguYjguLLguJnguLHguYnguJkg4LmE4Lih4LmI4LmE4LiU4LmJ4Lit4Lii4Li54LmI4LmD4LiZIEdpdDogQ29tYmF0LUZYLCBHb2QtQ29tYmF0LUZYLCBNdXRhbnQtQW50LUFuaW1hdGlvbiwgUmFyaXR5LUFuaW1hdGlvbiwgUmFyaXR5LUZ1bGwtRGVzaWduIOC5geC4peC4sCBTa2lsbC1DYXJkLUljb25zLiDguJzguLnguYnguJfguLXguYjguJXguYnguK3guIfguKPguLHguJkgYGFydC5weWAg4LiV4LmJ4Lit4LiH4LiC4Lit4LmE4Lif4Lil4LmM4LiI4Liy4LiB4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LiB4LmI4Lit4LiZCgojIyMgU2luZ2xlIFNvdXJjZSBvZiBUcnV0aAoKLSDguILguYnguK3guKHguLnguKXguIHguKXguLLguIfguJXguK3guJnguJnguLXguYnguITguLfguK0gYGdhbWUvZXZvL2NvbmZpZy8qLmpzb25gIOC4geC4seC4miBgZ2FtZS9ldm8vZGF0YS50c2AsIGBtdXRhbnQudHNgIOC5geC4peC4sCBgbWV0YS50c2Ag4Liq4Liz4Lir4Lij4Lix4LiaIENoYXJhY3RlciwgRW5lbXksIEl0ZW0sIFJlY2lwZSwgU2tpbGwsIEZYIOC5geC4peC4sCBNYXA7IOC5g+C4iuC5iSBzdGFibGUgSUQg4LmA4LiK4Li34LmI4Lit4Lih4LiC4LmJ4Lit4Lih4Li54LilIOC5hOC4oeC5iCBjb3B5IOC4leC4seC4p+C5gOC4peC4guC4i+C5ieC4s+C4q+C4peC4suC4oiBEb2MKLSBHREQg4LiB4Liz4Lir4LiZ4LiU4Lir4Lil4Lix4LiB4LiB4Liy4LijLCBBcnQgQmlibGUg4LiB4Liz4Lir4LiZ4LiU4Lig4Liy4LieLCBNYW5pZmVzdCDguIHguLPguKvguJnguJTguYTguJ/guKXguYzguIjguKPguLTguIcsIERlY2lzaW9uIExvZyDguIHguLPguKvguJnguJTguYDguKvguJXguLjguJzguKUv4LiB4Liy4Lij4Lit4LiZ4Li44Lih4Lix4LiV4Li0LCBXaWtpIOC5gOC4m+C5h+C4meC4q+C4meC5ieC4suC4reC5iOC4suC4meC4l+C4teC5iOC4quC4o+C5ieC4suC4h+C4iOC4suC4geC4guC5ieC4reC4oeC4ueC4peC5gOC4q+C4peC5iOC4suC4meC4seC5ieC4mSDguYTguKHguYjguYPguIrguYjguYHguKvguKXguYjguIfguJfguLXguYjguYHguIHguYkgQmFsYW5jZSDguYHguKLguIEKLSAqKlBST1BPU0FMOioqIEFzc2V0IFJlZ2lzdHJ5IOC5gOC4geC5h+C4miBwYWNrIG5hbWUsIHBhdGgvbGluaywgdmVyc2lvbiwgY2hlY2tzdW0sIGFzc2V0IHR5cGUsIGFzc29jaWF0ZWQgSURzLCBzdXBlcnNlZGVzLCBhcHByb3ZhbCBzdGF0dXMsIGludGVncmF0aW9uIHN0YXR1cyDguYHguKXguLAgUUEgZXZpZGVuY2UKLSDguYPguKvguYnguYDguJvguKXguLXguYjguKLguJkgU3BlYyDguJzguYjguLLguJkgQ2hhbmdlIFJlcXVlc3Qg4LmA4LiX4LmI4Liy4LiZ4Lix4LmJ4LiZIOC4o+C4sOC4muC4uCBvbGQvbmV3LCDguYDguKvguJXguLjguJzguKUsIGltcGFjdGVkIElEcy9maWxlcywgYmFja3dhcmQgY29tcGF0aWJpbGl0eSwgdGVzdCBwbGFuLCBvd25lciwgYXBwcm92YWwsIGVmZmVjdGl2ZSB2ZXJzaW9uIOC5geC4peC4sOC4p+C4seC4meC4l+C4teC5iAotIOC4quC4s+C4q+C4o+C4seC4miBDaGF0R1BUIFByb2plY3Qg4LmD4Lir4LmJ4LmD4Liq4LmIIE1EIOC4meC4teC5ieC5g+C4mSBSZXNvdXJjZXMg4LmB4Lil4Liw4LiZ4Liz4LiB4LiO4LiC4LmJ4LitIDAxIOC5hOC4m+C5g+C4quC5iCBQcm9qZWN0IEluc3RydWN0aW9uczsg4LmB4LiZ4LiaIFJlZmVyZW5jZS9NYW5pZmVzdCDguJfguLXguYjguYPguIrguYnguJrguYjguK3guKIuIOC4quC4s+C4q+C4o+C4seC4miBDbGF1ZGUgQ29kZS9Db2RleCDguYPguKvguYnguK3guYnguLLguIcgTUQg4LiI4Liy4LiB4LmE4Lif4Lil4LmMIGluc3RydWN0aW9uIOC4guC4reC4hyBSZXBvc2l0b3J5IOC5hOC4oeC5iOC4leC5ieC4reC4h+C4l+C4s+C4quC4s+C5gOC4meC4suC5gOC4meC4t+C5ieC4reC4q+C4suC4hOC4meC4peC4sOC4ieC4muC4seC4mgoKIyMgMTEgwrcgV29ya2Zsb3cg4LmB4Lil4LiwIERlZmluaXRpb24gb2YgRG9uZQoKMS4gKipCcmllZjoqKiDguYDguJvguYnguLLguKvguKHguLLguKIv4LiC4Lit4Lia4LmA4LiC4LiVICsgSUQgKyBTb3VyY2UgKyBTcGVjIHZlcnNpb247IOC4o+C4sOC4muC4uOC4quC4tOC5iOC4h+C4l+C4teC5iOC4q+C5ieC4suC4oeC5gOC4m+C4peC4teC5iOC4ouC4mQoyLiAqKlZhbGlkYXRlOioqIOC4leC4o+C4p+C4iOC4guC5ieC4reC4oeC4ueC4peC4iOC4o+C4tOC4h+C4l+C4teC5iOC4oeC4teC4reC4ouC4ueC5iCDguYDguJfguLXguKLguJogdmVyc2lvbiDguYHguKXguLDguKPguLLguKLguIfguLLguJkgY29uZmxpY3QvdW5rbm93bgozLiAqKlBpbG90OioqIOC4h+C4suC4mSBBcnQg4LmD4LiK4LmJIDEg4LiV4Lix4Lin4Lit4Lii4LmI4Liy4LiH4LmA4LiX4Li14Lii4LiaIFJlZmVyZW5jZTsg4LiH4Liy4LiZIERldiDguYPguIrguYkgc2xpY2Ug4LmA4Lil4LmH4LiB4Lir4Lij4Li34LitIHRlc3QgZml4dHVyZQo0LiAqKlJldmlldzoqKiBPd25lciDguJXguKPguKfguIggdmlzdWFsL2dhbWVwbGF5OyDguJrguLHguJnguJfguLbguIEgRGVjaXNpb24gSUQg4LiB4LmI4Lit4LiZ4LiX4LizIEJhdGNoIOC4q+C4o+C4t+C4reC5geC4geC5ieC4geC4juC4l+C4teC5iOC4peC5h+C4reC4gQo1LiAqKlByb2R1Y2U6Kiog4Lic4Lil4Li04LiV4LiV4Liy4LihIENvbnRyYWN0LCDguJfguLMgTWFuaWZlc3QvUHJldmlldyDguYHguKXguLAgVXBkYXRlIERhdGEg4LmC4LiU4Lii4LmE4Lih4LmI4Lil4Lia4LiC4Lit4LiH4LmA4LiB4LmI4Liy4LmC4LiU4Lii4Lie4Lil4LiB4Liy4LijCjYuICoqUUE6Kiog4LiV4Lij4Lin4LiIIHN0YXRpYyBmaWxlL2RhdGEgKyB2aXN1YWwgKyBhY3R1YWwgZW5naW5lLCBzYXZlL3JlbG9hZCwgZWRnZSBjYXNlOyDguKPguLDguJrguLggUEFTUy9GQUlML05PVCBURVNURUQg4LiV4Liy4Lih4Lir4Lil4Lix4LiB4LiQ4Liy4LiZCjcuICoqSGFuZG9mZjoqKiDguKrguYjguIfguYDguInguJ7guLLguLDguYTguJ/guKXguYzguYHguKXguLAgY2hhbmdlbG9nIOC4l+C4teC5iOC5gOC4geC4teC5iOC4ouC4p+C4guC5ieC4reC4hyDguJ7guKPguYnguK3guKHguKfguLTguJjguLUgaW50ZWdyYXRlIOC5geC4peC4sCByb2xsYmFjazsgdXBkYXRlIFJlZ2lzdHJ5L0RlY2lzaW9uIExvZy9XaWtpIOC4oOC4suC4ouC4q+C4peC4seC4h+C4iOC4suC4geC4leC5ieC4meC4ieC4muC4seC4mgoKKipDaGVja2xpc3Qg4LiB4LmI4Lit4LiZ4Liq4LmI4LiH4LiH4Liy4LiZKioKCi0gWyBdIOC4reC5ieC4suC4h+C4reC4tOC4hyBNZXRhbCBFVk8g4LmA4LiX4LmI4Liy4LiZ4Lix4LmJ4LiZLCBWOS9TcGVjIHZlcnNpb24g4LiW4Li54LiB4LiV4LmJ4Lit4LiHCi0gWyBdIElELCBUaWVyLCBSYXJpdHksIEVsZW1lbnQsIE1hcC9SZWNpcGUvU2tpbGwg4LiV4Lij4LiHIERhdGFiYXNlCi0gWyBdIOC4oOC4suC4niByb2JvdCAxMDAlIOC5geC4peC4sCBEZXNpZ24gbG9jayDguJXguKPguIcgUmVmZXJlbmNlOyBwcmV2aWV3IOC4quC4tS/guILguJnguLLguJQv4Lih4Li44LihL2FuaW1hdGlvbiDguJzguYjguLLguJkgdmlzdWFsIHJldmlldwotIFsgXSBBc3NldCBhbHBoYS9yZWN0L3Bpdm90L21ldGFkYXRhIOC4luC4ueC4geC4leC5ieC4reC4hyDguYTguKHguYjguKHguLUgRlgg4LiL4LmJ4LizCi0gWyBdIEdhbWVwbGF5IGNoYW5nZSDguKHguLUgY29uZmlnICsgdGVzdCDguYHguKXguLDguYTguKHguYjguYDguJvguKXguLXguYjguKLguJkgYmFsYW5jZS9TYXZlIOC5guC4lOC4ouC4nuC4peC4geC4suC4owotIFsgXSDguKHguLUgc291cmNlL21hbmlmZXN0L2RlY2lzaW9uIElELCDguJzguKXguJfguJTguKrguK3guJrguIjguKPguLTguIcg4LmB4Lil4Liw4Lij4Liy4Lii4LiB4Liy4Lij4LiX4Li14LmI4Lii4Lix4LiH4LmE4Lih4LmI4LiX4LiU4Liq4Lit4LiaCi0gWyBdIE93bmVyIGFwcHJvdmUg4LiV4Liy4LihIHdvcmtmbG93IOC4geC5iOC4reC4mSBwcm9tb3RlIOC5gOC4m+C5h+C4mSBQcm9kdWN0aW9uCgoqKkNoYW5nZSBSZXF1ZXN0IOC4leC4seC4p+C4reC4ouC5iOC4suC4hyAodGVtcGxhdGUpOioqIGBDUi1JRCAvIOC4p+C4seC4meC4l+C4teC5iCAvIOC4nOC4ueC5ieC5gOC4quC4meC4rSAvIFNwZWMg4LmA4LiU4Li04LihIC8gU3BlYyDguYPguKvguKHguYggLyDguYDguKvguJXguLjguJzguKUgLyDguKPguLDguJrguJrguKvguKPguLfguK0gQXNzZXQg4LiX4Li14LmI4LmE4LiU4LmJ4Lij4Lix4Lia4Lic4LilIC8gTWlncmF0aW9uIC8gUUEgLyDguKrguJbguLLguJnguLAgLyDguJzguLnguYnguK3guJnguLjguKHguLHguJXguLQgLyBFZmZlY3RpdmUgdmVyc2lvbmAKCiMjIDEyIMK3IFJlc291cmNlIEluZGV4IOC5geC4peC4sOC4o+C4suC4ouC4geC4suC4o+C4l+C4teC5iOC4leC5ieC4reC4h+C4reC4seC4m+C5gOC4lOC4lQoK4Lig4Liy4Lie4LmB4Lil4Liw4LmB4Lic4LiZ4Lit4Lii4Li54LmI4LmD4LiV4LmJIGBkb2NzL0dhbWVDb25jZXB0LzNNZXRhbC1FVk8tQmF0dGxlLVNwcml0ZXMvYCDguKLguIHguYDguKfguYnguJnguJfguLXguYjguKPguLDguJrguLjguYTguKfguYkg4LmB4Lic4LiZIEhUTUwg4Lih4Li14LiE4LmI4LiyIFByb3Bvc2FsIOC4m+C4meC4reC4ouC4ueC5iCDguYPguKvguYnguKLguLbguJTguYTguJ/guKXguYzguJnguLXguYnguIHguLHguJogR0FNRS5tZCDguYDguKHguLfguYjguK3guYTguKHguYjguJXguKPguIfguIHguLHguJkKCnwgUmVzb3VyY2UgfCDguYPguIrguYnguJfguLPguK3guLDguYTguKMgfCDguK3guKLguLnguYjguJfguLXguYjguYTguKvguJkgfAp8LS0tfC0tLXwtLS18Cnwg4LmA4LiB4LihIHwg4LmA4Lil4LmI4LiZ4LmB4Lil4Liw4LiX4LiU4Liq4Lit4LiaIHwgW0dpdEh1YiBQYWdlc10oaHR0cHM6Ly8xM2dvYXQuZ2l0aHViLmlvL2FudC1raW5nZG9tL3BsYXkvKSB8CnwgV2lraSB8IOC4o+C5iOC4suC4hyDguKHguJQgTXV0YW50IOC5hOC4reC5gOC4l+C4oSDguYHguKXguLAgRlggfCBbR2l0SHViIFBhZ2VzXShodHRwczovLzEzZ29hdC5naXRodWIuaW8vYW50LWtpbmdkb20vd2lraS8pIHwKfCBBcmNoaXRlY3R1cmUgfCDguYLguITguKPguIfguKrguKPguYnguLLguIfguYLguITguYnguJTguYHguKXguLAga2V5d29yZCB8IFttZXRhbC1ldm8tYXJjaGl0ZWN0dXJlLmh0bWxdKC4uLy4uL0xlYXJuL1JlZmVyZW5jZS9tZXRhbC1ldm8tYXJjaGl0ZWN0dXJlLmh0bWwpIHwKfCBHYW1lIFNwZWMgfCDguIHguJXguLTguIHguLLguILguK3guIfguYDguIHguKEgfCBbR0FNRS5tZF0oLi4vLi4vTGVhcm4vU3BlYy9HQU1FLm1kKSB8CnwgRGVjaXNpb24gTG9nIHwg4LmA4Lir4LiV4Li44Lic4Lil4LmB4Lil4Liw4LiB4Liy4Lij4LiV4Lix4LiU4Liq4Li04LiZ4LmD4LiIIHwgW0FEUiAwMDMzXSguLi8uLi9kZWNpc2lvbnMvMDAzMy1tZXRhbC1ldm8ubWQpIHwKfCBNZXRhbC1FVk8tVjktU3ByaXRlcyB8IOC4leC4seC4p+C4peC4sOC4hOC4o+C5geC4peC4sOC4oeC4lOC4nuC4t+C5ieC4meC4kOC4suC4mSwgTm9ybWFsIFJlZmVyZW5jZSwgZnJhbWUgY29udHJhY3QgfCDguYPguJkgR2l0IHwKfCBNZXRhbC1FVk8tVjktSXRlbXMgfCDguYTguK3guITguK3guJksIFJlY2lwZSBNYW5pZmVzdCwgQ3JhZnRpbmcgUGxhbiwgVXRpbGl0eSBJdGVtIFBsYW4gfCDguYPguJkgR2l0IHwKfCBNYXBzLCBHVUkgfCDguInguLLguIEgNSBNYXAgKyBMYWIsIOC4m+C4uOC5iOC4oeC5geC4peC4sCBIVUQgfCDguYPguJkgR2l0IHwKfCBNZXRhbC1FVk8tRmllbGRzLmh0bWwsIE1ldGFsLUVWTy1CYXR0bGUuaHRtbCB8IFByb3RvdHlwZSDguYHguJnguKfguITguLTguJQgRmllbGQvQmF0dGxlICjguYTguKHguYjguYPguIrguYjguYDguIHguKHguJvguLHguIjguIjguLjguJrguLHguJkpIHwg4LmD4LiZIEdpdCDguJfguLXguYggYGRvY3MvR2FtZUNvbmNlcHQvMkdhbWVQbGF5L2AgfAp8IE1ldGFsLUVWTy1WOS1Ta2lsbC1DYXJkLUljb25zIHwgNiBTa2lsbCwgNSBVbHRpbWF0ZSwgMTEgQ2FyZCBpY29ucyB8IOC5gOC4hOC4o+C4t+C5iOC4reC4h+C5gOC4iOC5ieC4suC4guC4reC4hyB8CnwgTWV0YWwtRVZPLVY5LVJhcml0eS1BbmltYXRpb24gfCDguIrguLjguJTguYDguIHguKPguJQgSGlnaC9TcGVjaWFsL0dvZCDguYHguKXguLAgYGRpdmluZS1hdXJhYCB8IOC5gOC4hOC4o+C4t+C5iOC4reC4h+C5gOC4iOC5ieC4suC4guC4reC4hyB8CnwgTWV0YWwtRVZPLVY5LVJhcml0eS1GdWxsLURlc2lnbiB8IDY0IOC4o+C5iOC4suC4h+C4quC4s+C4q+C4o+C4seC4miBWaXN1YWwgUmVmZXJlbmNlICjguKLguLHguIfguYTguKHguYjguYPguIrguYnguYPguJnguYDguIHguKEpIHwg4LmA4LiE4Lij4Li34LmI4Lit4LiH4LmA4LiI4LmJ4Liy4LiC4Lit4LiHIHwKfCBNZXRhbC1FVk8tVjktQ29tYmF0LUZYIHwgU2tpbGwvVWx0aW1hdGUgRlgg4Lie4Li34LmJ4LiZ4LiQ4Liy4LiZIHwg4LmA4LiE4Lij4Li34LmI4Lit4LiH4LmA4LiI4LmJ4Liy4LiC4Lit4LiHIHwKfCBNZXRhbC1FVk8tVjktR29kLUNvbWJhdC1GWCB8IEdvZCBUNSBGWCBvdmVycmlkZSArIGF1cmEgfCDguYDguITguKPguLfguYjguK3guIfguYDguIjguYnguLLguILguK3guIcgfAp8IE1ldGFsLUVWTy1WOS1NdXRhbnQtQW50LUFuaW1hdGlvbiB8IE11dGFudCBJZGxlL0F0dGFjayArIGJha2VkIEZYIHwg4LmA4LiE4Lij4Li34LmI4Lit4LiH4LmA4LiI4LmJ4Liy4LiC4Lit4LiHIHwKCiMjIyDguILguYnguK3guKHguLnguKXguYDguJfguITguJnguLTguITguJfguLXguYjguKLguLfguJnguKLguLHguJnguYHguKXguYnguKcKCnwg4Lij4Liy4Lii4LiB4Liy4LijIHwg4LiE4LmI4LiyIHwKfC0tLXwtLS18CnwgUGxhdGZvcm0gfCDguYDguKfguYfguJogKOC5gOC4peC5iOC4meC5g+C4mSBicm93c2VyKSB8CnwgRW5naW5lIHwg4LmA4LiC4Li14Lii4LiZ4LmA4Lit4LiH4LiU4LmJ4Lin4LiiIFR5cGVTY3JpcHQgKyBDYW52YXMgMkQ7IHNpbXVsYXRpb24gMzAgSHog4LmB4Lia4Lia4LiB4Liz4Lir4LiZ4LiUIHNlZWQg4LmE4LiU4LmJIHwKfCBSZXBvc2l0b3J5IHwgYDEzZ29hdC9hbnQta2luZ2RvbWAg4LmC4Lif4Lil4LmA4LiU4Lit4Lij4LmMIGBnYW1lL2V2b2AgfAp8IERlcGxveSB8IEdpdEh1YiBQYWdlcyDguIjguLLguIEgYGRvY3MvYCB8Cnwg4LiI4Liz4LiZ4Lin4LiZ4LmD4LiZ4LmA4LiB4LihIHwgMjAgc3BlY2llcywgNjQg4Lij4Li54Lib4Lil4Lix4LiB4Lip4LiT4LmMLCAyMCBBbnQg4Lie4Li34LmJ4LiZ4LiQ4Liy4LiZLCAyMCBNdXRhbnQsIDcxIOC5hOC4reC5gOC4l+C4oSB8CnwgUUEgfCBVbml0IHRlc3Qg4LmB4Lil4LiwIFBsYXl3cmlnaHQgcGxheXRlc3QgKOC4o+C4suC4ouC4h+C4suC4meC5g+C4mSBgZG9jcy9Qcm9qZWN0L3Jlc3VsdHMvZXZvLXBsYXl0ZXN0L2ApIHwKCiMjIyDguKrguLTguYjguIfguJfguLXguYggT3duZXIgLyBEZXYg4LiV4LmJ4Lit4LiH4Lii4Li34LiZ4Lii4Lix4LiZ4LiB4LmI4Lit4LiZ4LiB4Liz4Lir4LiZ4LiUIE1hc3RlciB2MS4wCgp8IFByaW9yaXR5IHwg4Lij4Liy4Lii4LiB4Liy4Lij4LiX4Li14LmI4Lii4Lix4LiH4LmA4Lib4Li04LiU4Lit4Lii4Li54LmIIHwg4LmA4LiI4LmJ4Liy4LiC4Lit4LiH4LiH4Liy4LiZ4LiX4Li14LmI4LmA4Liq4LiZ4LitIHwKfC0tLXwtLS18LS0tfAp8IFAwIHwg4Lic4Lil4LiI4Liy4LiB4Lic4Li54LmJ4LmD4LiK4LmJ4LiI4Lij4Li04LiHOiDguITguKfguLLguKHguKrguJnguLjguIEsIOC4hOC4p+C4suC4oeC4ouC4suC4gSwg4LmA4Lin4Lil4Liy4LiW4Li24LiHIFQ1LCDguK3guLHguJXguKPguLLguJTguKPguK3guJsgfCBPd25lciAvIEdhbWUgRGVzaWduIHwKfCBQMCB8IFJlZmVyZW5jZSBOb3JtYWwg4LiX4Li14LmIIExvY2sg4LiV4LmI4LitIENoYXJhY3RlciwgUmFyaXR5IHZhcmlhbnQg4LmB4Lil4LiwIEVuZW15OyDguJXguKPguKfguIggY29udGludWl0eSDguILguK3guIfguJfguLjguIHguYDguJ/guKPguKEgfCBBcnQgLyBPd25lciB8CnwgUDEgfCDguIjguLDguYDguIHguYfguJrguJXguYnguJnguInguJrguLHguJrguKDguLLguJ4gNiBQYWNrIOC5hOC4p+C5ieC4l+C4teC5iOC5hOC4q+C4meC5g+C4q+C5ieC4l+C4teC4oeC5gOC4guC5ieC4suC4luC4tuC4h+C5hOC4lOC5iSB8IE93bmVyIC8gRGV2IHwKfCBQMSB8IExvZ2luIOC5geC4peC4sCBzYXZlIOC4muC4mSBjbG91ZCB8IE93bmVyIC8gRGV2IHwKfCBQMSB8IOC4iOC4sOC5gOC4m+C4tOC4lCBVdGlsaXR5IFAxIOC4q+C4o+C4t+C4reC5hOC4oeC5iCDguYHguKXguLDguYDguJvguLTguJTguJXguLHguKfguYPguJTguIHguYjguK3guJkgfCBHYW1lIERlc2lnbiB8CnwgUDIgfCBDby1vcCwgUHZQLCDguYDguKXguIIgR2FtZSBidWlsZCDguYHguKXguLAgQXNzZXQgUmVnaXN0cnkgfCBPd25lciAvIERldiB8CgoqKuC4guC5ieC4reC4iOC4s+C4geC4seC4lDoqKiB2ZXJzaW9uIDAuMi4wIOC4leC4o+C4p+C4iOC5gOC4l+C4teC4ouC4muC4geC4leC4tOC4geC4suC5geC4peC4sOC4leC4seC4p+C5gOC4peC4guC4geC4seC4muC5guC4hOC5ieC4lOC5geC4peC4sCBjb25maWcg4LmA4LiX4LmI4Liy4LiZ4Lix4LmJ4LiZIOC5hOC4oeC5iOC5hOC4lOC5ieC4leC4o+C4p+C4iOC4oOC4suC4nuC4l+C4uOC4geC5gOC4n+C4o+C4oeC5g+C4q+C4oeC5iCDguIHguI4gQXJ0IOC5g+C4meC4guC5ieC4rSAwNCDguYHguKXguLAgQ29udHJhY3Qg4LiC4Lit4LiHIFBhY2sg4LmD4LiZ4LiC4LmJ4LitIDA5IOC4hOC4h+C4leC4suC4oSAwLjEuMAoKIyMjIFJldmlzaW9uIExvZwoKfCBWZXJzaW9uIHwg4Lin4Lix4LiZ4LiX4Li14LmIIHwg4Lij4Liy4Lii4Lil4Liw4LmA4Lit4Li14Lii4LiUIHwg4Liq4LiW4Liy4LiZ4LiwIHwKfC0tLXwtLS18LS0tfC0tLXwKfCAwLjIuMCB8IDIwMjYtMTItMjggfCDguJvguKPguLHguJrguYPguKvguYnguJXguKPguIfguIHguLHguJrguYDguIHguKHguJfguLXguYggY29tbWl0IGBkZWRkMDcyYDog4LmA4LiB4Lij4LiU4LmE4Lih4LmI4Liq4Li44LmI4LihLCDguYTguKHguYjguKHguLUgRVhQLCDguYDguJ7guLTguYjguKEgVHVuZS11cCAvIEJhdHRsZSAvIOC4geC4suC4o+C5gOC4o+C4teC4ouC4meC4o+C4ueC5ieC4guC4reC4h+C4oeC4lCAvIEFVVE8gLyBTYXZlLCDguITguYjguLLguIjguKPguLTguIfguILguK3guIcgQ3JhZnRpbmcsIERyb3AsIFV0aWxpdHkgUDAg4LmB4Lil4LiwIE11dGFudCwg4LmC4LiE4Lij4LiH4Liq4Lij4LmJ4Liy4LiHIFJlcG9zaXRvcnkg4LiI4Lij4Li04LiHIHwg4LiV4Lij4LiH4LiB4Lix4Lia4LmC4LiE4LmJ4LiUOyDguJXguLHguKfguYDguKXguILguKPguK3guJzguKXguJzguLnguYnguYPguIrguYnguIjguKPguLTguIcgfAp8IDAuMS4wIHwgMjAyNi0xMi0yOCB8IOC4o+C4p+C4muC4o+C4p+C4oSBQcm9qZWN0IEluc3RydWN0aW9ucyDguIjguLLguIEgTWV0YWwgRVZPLCBBcnQgVjksIENyYWZ0L1V0aWxpdHksIFJhcml0eSwgTXV0YW50IOC5geC4peC4sCBDb21iYXQgRlggfCBSZXZpZXcgYmFzZWxpbmU7IOC4ouC4seC4h+C4o+C4rSBPd25lciDguKLguLfguJnguKLguLHguJnguIHguLHguJrguYDguIHguKHguIjguKPguLTguIcgfAo=</script>
+<script>
+const source=document.getElementById('markdown-source').textContent.trim();
+function downloadMd(e){if(e)e.preventDefault();const bytes=Uint8Array.from(atob(source),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Metal-EVO-Project-Instructions.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+document.getElementById('download-md').addEventListener('click',downloadMd);
+document.getElementById('print-doc').addEventListener('click',()=>window.print());
+const toggle=document.getElementById('navigation-toggle'),navContent=document.getElementById('navigation-content');toggle.addEventListener('click',()=>{const opened=navContent.classList.toggle('open');toggle.setAttribute('aria-expanded',String(opened));});
+const links=[...document.querySelectorAll('nav a')];
+if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));}}},{rootMargin:'-10% 0px -62% 0px'});document.querySelectorAll('section.level2').forEach(s=>observer.observe(s));}
+</script>
+</body></html>

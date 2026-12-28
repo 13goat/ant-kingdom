@@ -853,3 +853,13 @@ test ที่เคยเทียบ `Drops.csv` (เจ้าของลบ�
 - unit tests 77/77 · Playwright 61/61 ข้อ ไม่มี error · เพิ่มกลุ่ม "การบันทึก" 3 ข้อ (ของกลางด่านไม่เข้า save, จบด่านแล้วเข้าและอยู่หลัง reload, รหัส save เริ่มใหม่แล้วโหลดคืน)
 - ยังไม่ทำ: login และ save บน cloud (Firebase หรือ Google Sheet) รอหลังผู้ใช้จริงทดสอบ
 - เอกสารใหม่: `docs/Learn/Reference/metal-evo-architecture.html` (Game Architecture Design)
+
+---
+
+## 2026-12-28 — Project Instructions 0.2.0 ตรงกับเกม
+
+เทียบ [Metal-EVO-Project-Instructions.md](../GameConcept/Instructor/Metal-EVO-Project-Instructions.md) กับโค้ดที่ `dedd072` แล้วแก้ให้ตรง
+- แก้ส่วนที่ขัดกับเกม: เกรดไม่สุ่ม, ไม่มี EXP, มดกลายพันธุ์กับร่าง tier 2
+- เพิ่มส่วนที่ขาด: Tune-up, กติกา Battle, การเรียนรู้ของมด, AUTO, Save, ตารางดรอปจริง, โครงสร้าง repo จริง
+- เปลี่ยนลิงก์ ChatGPT Library เป็นที่อยู่ไฟล์ใน repo เพราะทีมเปิดลิงก์เดิมไม่ได้
+- สร้าง HTML ใหม่จาก Markdown (ลองแปลง 0.1.0 แล้วได้เนื้อหาเท่ากับ HTML เดิม) เปิดใน Edge ไม่มี error
