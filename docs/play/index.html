@@ -107,6 +107,7 @@
   .card kbd { position: absolute; left: 14px; top: 10px; font: inherit; }
   .big { min-width: 330px; height: 106px; padding: 0 40px; background-image: url(evo/ui-enter.webp); color: #2b211b; font-size: 36px; }
   .flat { min-width: 260px; height: 84px; padding: 0 34px; border-radius: 18px; background: #24404a; border: 5px solid #d9c096; font-size: 28px; }
+  #saveCode { width: 1240px; height: 190px; padding: 12px 16px; border-radius: 16px; border: 5px solid #d9c096; background: #0d1a1f; color: #bfe9d6; font: 400 18px/1.35 Consolas, monospace; word-break: break-all; resize: none; user-select: text; -webkit-user-select: text; }
   .row { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .prize { width: 170px; padding: 12px 6px; font-size: 20px; line-height: 1.2; animation: rise .25s ease-out backwards; }
   .prize .item { width: 100px; height: 100px; }
@@ -229,6 +230,7 @@
     <div class="art middle ink" style="left:516px;top:6px;width:640px;height:160px;background-image:url(evo/ui-header.webp)"><h1 style="margin:14px 0 0;font-size:50px">METAL EVO</h1></div>
     <button id="toEvo" class="flat" style="position:absolute;left:1330px;top:44px">EVOLUTION</button>
     <button id="toShop" class="flat" style="position:absolute;left:30px;top:44px;min-width:230px">WORKSHOP</button>
+    <button id="toSave" class="flat" style="position:absolute;left:1172px;top:52px;min-width:0;width:146px;height:68px;padding:0;font-size:23px">💾 SAVE</button>
     <div id="packed" class="row" style="position:absolute;left:280px;top:40px;gap:6px"></div>
     <div id="tribes"></div>
     <div id="preview" class="art"></div>
@@ -260,7 +262,10 @@
 
   <div id="cards" class="cover" hidden><h1 class="glow">LEVEL UP</h1><div id="choices" class="row"></div></div>
   <div id="vs" class="cover" hidden><h1 id="vsTitle" class="glow" style="font-size:84px"></h1><p id="vsMore"></p></div>
-  <div id="paused" class="cover" hidden><h1>PAUSED</h1><div class="row"><button id="resume" class="big">เล่นต่อ</button><button id="quit" class="flat">ออกจากด่าน</button></div><p>WASD เดิน · Space สกิล · E เรียกมด · M เสียง</p></div>
+  <div id="paused" class="cover" hidden><h1>PAUSED</h1><div class="row"><button id="resume" class="big">เล่นต่อ</button><button id="quit" class="flat">ออกจากด่าน</button></div><p>WASD เดิน · Space สกิล · E เรียกมด · M เสียง</p><p style="font-size:23px;color:#ffd28a">ของที่เก็บได้จะเป็นของคุณเมื่อจบด่าน · ออกกลางด่านจะไม่ได้ของ</p></div>
+  <div id="saves" class="cover" style="background:#0b1419f2" hidden><h1>SAVE</h1><p id="savesMore" style="font-size:24px;min-height:66px"></p>
+    <textarea id="saveCode" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="รหัส save"></textarea>
+    <div class="row"><button id="saveCopy" class="flat">คัดลอกรหัส</button><button id="saveLoad" class="flat">โหลดรหัสนี้</button><button id="saveNew" class="flat">เริ่มใหม่ทั้งหมด</button><button id="saveBack" class="big" style="min-width:220px">กลับ</button></div></div>
   <div id="result" class="cover" hidden><h1 id="resultTitle" class="glow"></h1><p id="resultMore"></p><div id="prizes" class="row" style="gap:14px;max-width:1300px"></div><p id="lesson"></p><div class="row" id="resultButtons"></div></div>
   <div id="fuse" role="dialog" aria-label="วิวัฒนาการ" hidden></div>
   <div id="loading" class="cover" style="background:#101d23"><h1>METAL EVO</h1><p id="loadingText">กำลังโหลดภาพ…</p></div>

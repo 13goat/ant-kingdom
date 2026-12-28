@@ -9,9 +9,10 @@ import { EFFECTS, frameMs, profile, RARITY } from "../evo/fx.ts";
 import { readPlan } from "../evo/plans.ts";
 import { POUCH, pouchProblem, TUTORIAL, utilityLoot, UTILITIES } from "../evo/utility.ts";
 import { CARDS, duelSetup, Field, HZ, newOpinion, QUEEN, RULES } from "../evo/field.ts";
-import { assemble, craft, evolve, gradeOf, gradeProblem, gradeUp, lookOf, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneOf, tuneProblem, wear } from "../evo/meta.ts";
+import { assemble, bank, craft, evolve, gradeOf, gradeProblem, gradeUp, lookOf, mayAuto, missing, newSave, pack, queenLoot, readCode, readSave, saveCode, soldierLoot, spareParts, tune, tuneCap, tuneOf, tuneProblem, wear } from "../evo/meta.ts";
 import { Rng } from "../sim/rng.ts";
 import { DANGER, MUTANT_CLASS, MUTANTS, mutantBattle, mutantLoot } from "../evo/mutant.ts";
+import { TUNE_STATS } from "../evo/data.ts";
 
 const seconds = (f: Field, s: number): void => {
   for (let i = 0; i < s * HZ; i++) {
@@ -563,4 +564,43 @@ test("mutant classes: Dark is hard to hurt, Death hits hardest, Berserk grows st
   const full = b.antPower;
   b.ant.hp = 1;
   assert.ok(b.antPower > full * 2.4);
+});
+
+test("what a run found is banked in one step at its end, whole parts and fragments apart", () => {
+  const s = newSave();
+  s.bag.scrap = 2;
+  bank(s, { scrap: 3, powerClaw: 1 }, { blazeHeart: 2 });
+  assert.deepEqual(s.bag, { scrap: 5, powerClaw: 1 });
+  assert.deepEqual(s.frags, { blazeHeart: 2 });
+  const f = new Field(7, "ember", 1, "sprout", newOpinion());
+  f.gain("scrap", 2);
+  assert.deepEqual(s.bag, { scrap: 5, powerClaw: 1 }, "finding something in the field does not touch the save");
+});
+
+test("a save code gives the same save back, survives line breaks, and a wrong code gives nothing", () => {
+  const s = newSave();
+  s.bag.oceanSeed = 3;
+  s.frags.blazeHeart = 2;
+  s.forms.push("clawkit");
+  s.active = "clawkit";
+  s.tune.clawkit = { hp: 2, atk: 0, def: 1 };
+  s.open.tide = 4;
+  s.runs = 12;
+  const code = saveCode(s);
+  assert.match(code, /^MEVO\.[A-Za-z0-9+/=]+$/);
+  assert.deepEqual(readCode(code), s);
+  assert.deepEqual(readCode(`  ${code.slice(0, 40)}\n${code.slice(40)} `), s);
+  for (const bad of ["", "hello", code.slice(5), "MEVO.", "MEVO.!!!", `MEVO.${btoa("5")}`, `MEVO.${btoa("{}")}`, `MEVO.${btoa('{"version":9}')}`, code.slice(0, -9)]) assert.equal(readCode(bad), null, bad);
+  const odd = readCode(`MEVO.${btoa(JSON.stringify({ version: 2, bag: { gold: 9, scrap: "<img>" }, forms: ["dragon"], runs: -1 }))}`);
+  assert.deepEqual(odd, newSave(), "a code is read like any save: what does not look right is dropped");
+});
+
+test("ids that players' saves hold are never removed or renamed (adding is fine): a save would silently lose them", () => {
+  // If this fails you removed or renamed something real players have saved. Put the id back, or
+  // add a migration to readSave, raise Save.version, and only then update test/save-ids.json.
+  const was = JSON.parse(readFileSync(new URL("./save-ids.json", import.meta.url), "utf8")) as Record<"items" | "forms" | "tribes" | "tune" | "keys", string[]>;
+  const paths = (o: unknown, at = ""): string[] => typeof o === "object" && o !== null && !Array.isArray(o) && Object.keys(o).length ? Object.entries(o).flatMap(([k, v]) => paths(v, at ? `${at}.${k}` : k)) : [at];
+  const now = { items: ITEMS as readonly string[], forms: FORM_IDS as readonly string[], tribes: TRIBES as readonly string[], tune: TUNE_STATS as readonly string[], keys: paths(newSave()) };
+  for (const k of Object.keys(was) as (keyof typeof was)[]) assert.deepEqual(was[k].filter((id) => !now[k].includes(id)), [], `${k} gone from the game but still in saves`);
+  assert.equal(newSave().version, 2, "a new version needs a migration in readSave and in readCode");
 });

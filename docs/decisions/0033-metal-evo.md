@@ -62,6 +62,17 @@ battle scene when a bonus or boss appears. They expect ML to matter most in the 
     damage (1 + 0.25·(def − 1)), Berserk's atk range [2, 5] grows its power as its HP drops. The plan uses its own
     random stream, so runs without a mutant are unchanged. Bots (60 seeds a form): caught 0–59% by class, won
     42–67% of the duels they met; the run win rate stays about the same (62%).
+14. **Added 2026-12-28: loot is banked when a run ends, and the save can leave the browser (owner, before the first
+    real testers).** What the field finds stays in the field (`found`, `fragsFound`) and goes into the save in one
+    step in `finish()`, won or lost; quitting or closing the page mid-run gives nothing, and the pause screen says
+    so. Before, each pickup was saved at once, so leaving early kept the loot. Pouch items used in a run are still
+    spent at once. The save stays in localStorage at version 2; a 💾 SAVE panel gives it as a code (`MEVO.` + base64
+    of the JSON) to copy, load or wipe, with a second press to confirm. A loaded code goes through `readSave`, so
+    nothing in it is trusted. Why a code and not a file: it works the same on a phone, pastes into a chat, and lets
+    a tester send their save with a bug report; Safari also clears a site's storage after about a week unused.
+    `test/save-ids.json` lists every id and key a save can hold; a test fails if one is removed or renamed without
+    a migration. Not chosen yet: accounts and a cloud save (Firebase or a Google Sheet), until real testers have
+    played.
 7. **Added 2026-12-21: AUTO for the field only, earned per map and level by winning it by hand.** It farms parts.
    Battles stay manual, because that is where the choices and the battle ant's learning are. An AUTO run opens
    no new level, and the queen forgets what she learned in it, since it was not the player she fought.

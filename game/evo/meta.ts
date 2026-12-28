@@ -91,6 +91,29 @@ export function add(bag: Bag, item: Item, n = 1): void {
   bag[item] = (bag[item] ?? 0) + n;
 }
 
+/** What a run found becomes the player's only when the run ends, won or lost. Leaving a run early leaves it behind. */
+export function bank(s: Save, found: Bag, frags: Bag): void {
+  for (const [i, n] of Object.entries(found) as [Item, number][]) add(s.bag, i, n);
+  for (const [i, n] of Object.entries(frags) as [Item, number][]) add(s.frags, i, n);
+}
+
+/** A save as text the player can copy: to keep it, to move it to another device, or to send with a bug report. */
+const CODE = "MEVO.";
+export const saveCode = (s: Save): string => CODE + btoa(JSON.stringify(s));
+/** The save a code holds, or null if it is not a code of this game. It goes through readSave: nothing in it is trusted. */
+export function readCode(code: string): Save | null {
+  const text = code.replace(/\s+/g, ""); // chat apps break long lines
+  if (!text.startsWith(CODE)) return null;
+  try {
+    const json = atob(text.slice(CODE.length));
+    const raw = JSON.parse(json) as { version?: unknown } | null;
+    if (!raw || typeof raw !== "object" || (raw.version !== 1 && raw.version !== 2)) return null;
+    return readSave(json);
+  } catch {
+    return null;
+  }
+}
+
 const has = (bag: Bag, i: Item): number => bag[i] ?? 0;
 
 /** Why a recipe cannot be used yet, or null if it can. */

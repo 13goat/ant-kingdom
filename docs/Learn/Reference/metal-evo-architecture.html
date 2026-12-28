@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metal EVO: Game Architecture Design</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #f6f1e6; --card: #fffaf0; --ink: #23201b; --soft: #6a6258; --line: #d9cdb6; --accent: #b4551a; --accent2: #1f6f66; --code: #1b2a30; --codeink: #e6eef0; --warn: #fff0d6; --good: #e3f3ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131c20; --card: #1b282e; --ink: #f1e8d6; --soft: #a9b4b3; --line: #33464e; --accent: #ffa55e; --accent2: #7fd6c8; --code: #0c1417; --codeink: #dfe9ea; --warn: #3a2f1a; --good: #17332b; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 "Leelawadee UI", "Noto Sans Thai", "Thonburi", "Segoe UI", sans-serif; }
+  .wrap { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 36px; max-width: 1240px; margin: 0 auto; padding: 0 22px 80px; }
+  nav { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 26px 0; font-size: 15px; }
+  nav b { display: block; margin-bottom: 8px; color: var(--soft); font-size: 13px; letter-spacing: .06em; }
+  nav a { display: block; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--ink); text-decoration: none; }
+  nav a:hover { border-color: var(--accent); color: var(--accent); }
+  main { min-width: 0; padding-top: 26px; }
+  header h1 { margin: 0; font-size: 38px; line-height: 1.2; }
+  header p { margin: 8px 0 0; color: var(--soft); }
+  h2 { margin: 56px 0 8px; padding-top: 14px; border-top: 3px solid var(--line); font-size: 27px; line-height: 1.3; }
+  h2 small { display: block; color: var(--accent); font-size: 14px; letter-spacing: .08em; font-weight: 700; }
+  h3 { margin: 28px 0 6px; font-size: 20px; }
+  p { margin: 10px 0; }
+  a { color: var(--accent2); }
+  code { padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--line) 55%, transparent); font: 14.5px/1.5 Consolas, "Cascadia Mono", monospace; }
+  pre { margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: var(--code); color: var(--codeink); overflow-x: auto; font: 13.5px/1.55 Consolas, "Cascadia Mono", monospace; }
+  pre code { padding: 0; background: none; color: inherit; font: inherit; }
+  pre .c { color: #8fa3a8; } pre .k { color: #ffb37a; } pre .s { color: #a8e0a0; }
+  .file { margin: 16px 0 -8px; color: var(--soft); font-size: 14px; }
+  .file code { background: none; padding: 0; color: var(--accent); font-weight: 700; }
+  table { width: 100%; margin: 14px 0; border-collapse: collapse; font-size: 15.5px; }
+  .scroll { overflow-x: auto; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--soft); font-size: 13.5px; letter-spacing: .04em; white-space: nowrap; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .box { margin: 16px 0; padding: 14px 18px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .box.key { border-left: 6px solid var(--accent); }
+  .box.warn { background: var(--warn); }
+  .box.good { background: var(--good); }
+  .box > b:first-child { display: block; margin-bottom: 4px; }
+  .cores { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 16px 0; }
+  .cores div { padding: 14px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .cores b { display: block; color: var(--accent); }
+  .cores span { font-size: 15.5px; }
+  svg { display: block; width: 100%; height: auto; margin: 16px 0; }
+  svg text { font-family: inherit; fill: var(--ink); }
+  svg .b { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+  svg .hot { stroke: var(--accent); stroke-width: 3; }
+  svg .cool { stroke: var(--accent2); stroke-width: 3; }
+  svg .a { stroke: var(--soft); stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+  svg .t { font-size: 17px; font-weight: 700; } svg .d { font-size: 13.5px; fill: var(--soft); }
+  a.kw { color: inherit; font-weight: 600; text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }
+  a.kw:hover, a.kw:focus-visible { color: var(--accent); outline: none; }
+  #tip { position: fixed; z-index: 9; max-width: min(360px, calc(100vw - 16px)); padding: 10px 14px; border-radius: 10px; background: var(--code); color: var(--codeink); font-size: 15px; line-height: 1.55; box-shadow: 0 8px 24px #0006; pointer-events: none; }
+  #tip b { display: block; color: #ffb37a; }
+  table.words td:first-child { width: 30%; }
+  tr:target td { background: var(--warn); }
+  ul, ol { padding-left: 24px; } li { margin: 4px 0; }
+  footer { margin-top: 60px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14.5px; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; gap: 0; } nav { position: static; max-height: none; padding-bottom: 0; } nav a { display: inline-block; border-left: 0; border-bottom: 2px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>สารบัญ</b>
+  <a href="#core">1. แก่นการออกแบบ</a>
+  <a href="#layers">2. ภาพรวมของชั้นโค้ด</a>
+  <a href="#files">3. แผนที่ไฟล์</a>
+  <a href="#loop">4. Game loop</a>
+  <a href="#seed">5. Determinism และ seed</a>
+  <a href="#events">6. Event: กติกาคุยกับหน้าจอ</a>
+  <a href="#data">7. ข้อมูลเป็นตัวขับ</a>
+  <a href="#field">8. สนาม (field.ts)</a>
+  <a href="#queen">9. ราชินีเรียนรู้</a>
+  <a href="#battle">10. Battle และมดที่อ่านนิสัย</a>
+  <a href="#save">11. Save</a>
+  <a href="#draw">12. การวาดภาพ</a>
+  <a href="#page">13. หน้าจอและ state</a>
+  <a href="#bots">14. AUTO และ bot</a>
+  <a href="#tests">15. การทดสอบ 4 ชั้น</a>
+  <a href="#build">16. Build และ deploy</a>
+  <a href="#limits">17. ข้อจำกัดที่ควรรู้</a>
+  <a href="#cloud">18. ทางไป cloud save</a>
+  <a href="#howto">19. วิธีเพิ่มของใหม่</a>
+  <a href="#words">20. Keyword ทางเทคนิค</a>
+</nav>
+<main>
+<header>
+  <h1>Metal EVO: Game Architecture Design</h1>
+  <p>โครงสร้างโค้ดทั้งหมดของเกม เหตุผลของการออกแบบ และตัวอย่างโค้ดของแต่ละแนวคิด · ตรงกับโค้ดใน <code>game/evo</code> ณ วันที่ 2026-12-28</p>
+</header>
+
+<div class="box key"><b>อ่านอย่างไร</b>
+ข้อ 1–3 ให้ภาพรวมใน 10 นาที · ข้อ 4–7 คือแนวคิด 4 อย่างที่ทั้งเกมยืนอยู่ · ข้อ 8–16 ลงรายละเอียดทีละระบบ · ข้อ 17–19 คือสิ่งที่ผู้ออกแบบระบบต้องรู้ก่อนแก้หรือขยายเกม<br>
+โค้ดในกรอบสีเข้มคัดมาจากไฟล์จริงและตัดให้สั้น ชื่อไฟล์อยู่เหนือกรอบ · กรอบที่เขียนว่า "ข้อเสนอ" คือโค้ดที่ยังไม่มีในเกม<br>
+คำที่มีเส้นประใต้คำคือ <b>keyword ทางเทคนิค</b>ที่ใช้คุยกับทีมได้ ชี้หรือแตะที่คำเพื่อดูความหมาย รายการทั้งหมดอยู่ใน<a href="#words">ข้อ 20</a></div>
+
+<h2 id="core"><small>ข้อ 1</small>แก่นการออกแบบ</h2>
+<p>Metal EVO เป็นเกมหน้าเดียวที่เขียนด้วย TypeScript ไม่ใช้ <a class="kw" href="#kw-game-engine">game engine</a> และไม่ใช้ UI <a class="kw" href="#kw-framework">framework</a> ทั้งเกมยืนอยู่บนการตัดสินใจ 7 ข้อนี้ ถ้าจำได้แค่ส่วนเดียวของเอกสาร ให้จำส่วนนี้</p>
+<div class="cores">
+  <div><b>1. กติกาแยกจากภาพ (<a class="kw" href="#kw-separation-of-concerns">Separation of concerns</a>)</b><span><code>field.ts</code>, <code>battle.ts</code> และ <code>meta.ts</code> ไม่วาดภาพ ไม่แตะ DOM ไม่อ่านนาฬิกา จึงรันใน Node ได้โดยไม่มีหน้าจอ (<a class="kw" href="#kw-headless">Headless</a>)</span></div>
+  <div><b>2. เล่นซ้ำได้จาก seed (<a class="kw" href="#kw-determinism">Determinism</a>)</b><span>ความสุ่มทั้งหมดของสนามมาจาก <code>Rng</code> ตัวเดียวที่ตั้งต้นด้วย seed ป้อน seed และปุ่มเดิม ได้ผลเดิมทุกครั้ง</span></div>
+  <div><b>3. เวลาเดินเป็นก้าวคงที่ (<a class="kw" href="#kw-fixed-timestep">Fixed timestep</a>)</b><span>กติกาเดิน 30 ก้าวต่อวินาทีเสมอ ไม่ขึ้นกับความเร็วจอ ภาพวาดแทรกระหว่างสองก้าวให้ลื่น</span></div>
+  <div><b>4. กติกาส่ง event หน้าจอเป็นผู้ฟัง (<a class="kw" href="#kw-event-queue">Event queue</a>)</b><span>สนามไม่เคยเรียกเสียงหรือ effect เอง มันจดว่าเกิดอะไรขึ้น แล้วหน้าจออ่านไปแสดง</span></div>
+  <div><b>5. ข้อมูลเป็นตัวขับ (<a class="kw" href="#kw-data-driven-design">Data-driven design</a>)</b><span>ร่าง ไอเทม สูตร และตัวเลขอยู่ในตารางและไฟล์ config ที่คัดลอกจากแผนของเจ้าของ เกมและ Wiki อ่านจากที่เดียวกัน</span></div>
+  <div><b>6. ไม่เชื่อข้อมูลจากข้างนอก (<a class="kw" href="#kw-input-validation">Input validation</a>)</b><span>save ที่อ่านกลับมาถูกตรวจทุกค่า ค่าที่ผิดรูปถูกทิ้ง เกมจึงเปิดได้เสมอ</span></div>
+  <div><b>7. โค้ดเดียว ใช้หลายที่ (<a class="kw" href="#kw-code-reuse">Code reuse</a>)</b><span>ตัวเล่นอัตโนมัติตัวเดียวใช้ทั้งปุ่ม AUTO และ bot ที่ใช้ปรับสมดุล กติกาชุดเดียวใช้ทั้งเกม test และ bot</span></div>
+</div>
+<div class="box"><b>ทำไมแก่นข้อ 1 สำคัญที่สุด</b>
+เมื่อกติกาไม่ผูกกับหน้าจอ เราได้สามอย่างพร้อมกันโดยไม่ต้องเขียนเพิ่ม: <a class="kw" href="#kw-unit-test">unit test</a> ที่รันในไม่กี่วินาที, <a class="kw" href="#kw-bot">bot</a> ที่เล่นหลายร้อยรอบเพื่อวัดสมดุล (<a class="kw" href="#kw-game-balance">Game balance</a>), และ bug ที่เล่นซ้ำได้จาก seed (<a class="kw" href="#kw-reproducibility">Reproducibility</a>) ถ้ากติกาปนอยู่กับโค้ดวาดภาพ ทั้งสามอย่างนี้ต้องเปิด browser ทุกครั้ง</div>
+
+<h2 id="layers"><small>ข้อ 2</small>ภาพรวมของชั้นโค้ด</h2>
+<p>ลูกศรชี้จากผู้ใช้ไปหาสิ่งที่ถูกใช้ ชั้นล่างไม่รู้จักชั้นบน: <code>field.ts</code> ไม่ import <code>draw.ts</code> หรือ <code>main.ts</code> เลย โครงสร้างแบบนี้เรียกว่า <a class="kw" href="#kw-layered-architecture">Layered architecture</a> และกฎที่ว่าพึ่งกันได้ทางเดียวเรียกว่า <a class="kw" href="#kw-one-way-dependency">One-way dependency</a></p>
+<svg viewBox="0 0 980 560" role="img" aria-label="แผนภาพชั้นของโค้ด: ข้อมูล กติกา หน้าจอ และเครื่องมือ">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>
+  <rect class="b hot" x="20" y="20" width="600" height="120" rx="14"/>
+  <text class="t" x="40" y="52">หน้าจอ (รันใน browser เท่านั้น)</text>
+  <text class="d" x="40" y="78">main.ts: หน้าจอ ปุ่ม คีย์ game loop และ save ลง localStorage</text>
+  <text class="d" x="40" y="100">draw.ts: วาดสนามและ battle บน canvas · text.ts: ข้อความ · index.html: โครงหน้าและ CSS</text>
+  <text class="d" x="40" y="122">fort/sound.ts: เสียง (ใช้ร่วมกับเกมก่อนหน้า)</text>
+
+  <rect class="b cool" x="20" y="200" width="600" height="130" rx="14"/>
+  <text class="t" x="40" y="232">กติกา (รันได้ทุกที่ ไม่มีหน้าจอ)</text>
+  <text class="d" x="40" y="258">field.ts: สนาม 3 wave ราชินี มดกลายพันธุ์ · battle.ts: การต่อสู้ 1 ต่อ 1</text>
+  <text class="d" x="40" y="280">meta.ts: save, วิวัฒน์, Tune-up, เกรด, ของรางวัล · auto.ts: ตัวเล่นอัตโนมัติ</text>
+  <text class="d" x="40" y="302">mutant.ts, utility.ts, fx.ts: ระบบย่อยที่อ่าน config ของตัวเอง</text>
+
+  <rect class="b" x="20" y="390" width="600" height="130" rx="14"/>
+  <text class="t" x="40" y="422">ข้อมูล (ไม่มีพฤติกรรม)</text>
+  <text class="d" x="40" y="448">data.ts: เผ่า ไอเทม 71 ชนิด ร่าง 20 ร่าง สูตร ตารางของตก ค่าพลัง</text>
+  <text class="d" x="40" y="470">config/*.json: crafting, utility, fx, mutant (คัดลอกจากแผนและชุดภาพของเจ้าของ)</text>
+  <text class="d" x="40" y="492">sim/rng.ts: ตัวสุ่มที่ตั้ง seed ได้ · art/*.webp: ภาพที่ art.py สร้าง</text>
+
+  <rect class="b" x="700" y="20" width="260" height="500" rx="14"/>
+  <text class="t" x="720" y="52">เครื่องมือ (รันใน Node)</text>
+  <text class="d" x="720" y="84">bots.ts</text><text class="d" x="720" y="104">ผู้เล่นไม่มีจอ ใช้วัดสมดุล</text>
+  <text class="d" x="720" y="140">test/evo.test.ts</text><text class="d" x="720" y="160">unit test ของกติกา</text>
+  <text class="d" x="720" y="196">playtest.ts, playreport.ts</text><text class="d" x="720" y="216">เล่นจริงใน Edge และเขียนรายงาน</text>
+  <text class="d" x="720" y="252">wiki.ts</text><text class="d" x="720" y="272">สร้าง Wiki จากข้อมูลของเกม</text>
+  <text class="d" x="720" y="308">site.ts</text><text class="d" x="720" y="328">แพ็กเกมลง docs/play</text>
+  <text class="d" x="720" y="364">plans.ts, art.py</text><text class="d" x="720" y="384">แปลงแผนและภาพของเจ้าของ</text>
+  <text class="d" x="720" y="404">เป็น config และ art</text>
+
+  <path class="a" d="M320 140V198"/><path class="a" d="M320 330V388"/>
+  <path class="a" d="M700 250H622"/><path class="a" d="M700 440H622"/>
+  <text class="d" x="332" y="174">เรียกใช้ และอ่านสถานะ</text><text class="d" x="332" y="364">อ่านตารางและตัวเลข</text>
+</svg>
+<div class="box key"><b>กฎของทิศทาง</b>
+หน้าจอรู้จักกติกา กติกาไม่รู้จักหน้าจอ · เครื่องมือรู้จักกติกาและข้อมูล แต่เกมไม่รู้จักเครื่องมือ · เมื่อจะเพิ่มโค้ด ให้ถามก่อนว่ามันอยู่ชั้นไหน ถ้าโค้ดในชั้นกติกาต้อง import จากชั้นหน้าจอ แปลว่าวางผิดที่</div>
+
+<h2 id="files"><small>ข้อ 3</small>แผนที่ไฟล์</h2>
+<p>ทุกไฟล์อยู่ใน <code>game/evo/</code> ยกเว้นที่บอกไว้ จำนวนบรรทัดบอกว่าความซับซ้อนอยู่ตรงไหน</p>
+<div class="scroll"><table>
+<tr><th>ไฟล์</th><th>บรรทัด</th><th>หน้าที่</th><th>ห้ามทำ</th></tr>
+<tr><td><code>main.ts</code></td><td class="n">1,162</td><td>หน้าจอทั้ง 5 หน้า ปุ่ม คีย์ นิ้ว game loop เสียง และการบันทึก</td><td>ตัดสินผลของกติกาเอง</td></tr>
+<tr><td><code>field.ts</code></td><td class="n">875</td><td>กติกาของสนาม: หุ่น มด wave การ์ด ราชินี มดกลายพันธุ์ ของตก</td><td>วาดภาพ อ่านนาฬิกา ใช้ <code>Math.random</code></td></tr>
+<tr><td><code>draw.ts</code></td><td class="n">672</td><td>คลาส <code>Stage</code> วาดสนามและ battle บน canvas เดียว</td><td>แก้สถานะของเกม</td></tr>
+<tr><td><code>meta.ts</code></td><td class="n">268</td><td>สิ่งที่อยู่ข้ามรอบ: <code>Save</code>, อ่าน save, วิวัฒน์, Tune-up, เกรด, ของรางวัลจาก battle, รหัส save</td><td>แตะ <code>localStorage</code> โดยตรง</td></tr>
+<tr><td><code>battle.ts</code></td><td class="n">199</td><td>การต่อสู้ 1 ต่อ 1 และมดที่เรียนนิสัยผู้เล่น</td><td>เหมือน field.ts</td></tr>
+<tr><td><code>data.ts</code></td><td class="n">191</td><td>ตารางของทุกอย่างที่มีในเกม</td><td>มี state ที่เปลี่ยนได้</td></tr>
+<tr><td><code>auto.ts</code></td><td class="n">71</td><td>ตัวเล่นอัตโนมัติของสนาม</td><td>อ่านข้อมูลที่ผู้เล่นมองไม่เห็น</td></tr>
+<tr><td><code>mutant.ts</code> <code>utility.ts</code> <code>fx.ts</code></td><td class="n">59 / 58 / 32</td><td>Danger Event, ไอเทม Utility, การจับคู่ effect กับร่าง</td><td>ใส่ตัวเลขเองแทน config</td></tr>
+<tr><td><code>text.ts</code></td><td class="n">45</td><td>ข้อความที่ผู้เล่นอ่าน</td><td></td></tr>
+<tr><td><code>../sim/rng.ts</code></td><td class="n">19</td><td>ตัวสุ่ม mulberry32</td><td></td></tr>
+<tr><td><code>index.html</code></td><td class="n">276</td><td>โครงหน้า และ CSS ทั้งหมด</td><td></td></tr>
+<tr><td><code>bots.ts</code></td><td class="n">125</td><td>ผู้เล่นไม่มีจอ วัดอัตราชนะและเวลาถึง tier 5</td><td></td></tr>
+<tr><td><code>playtest.ts</code> <code>playreport.ts</code></td><td class="n">911 / 177</td><td>เล่นเกมจริงใน Edge ด้วย Playwright และเขียนรายงาน</td><td></td></tr>
+<tr><td><code>wiki.ts</code></td><td class="n">712</td><td>สร้าง <code>docs/wiki</code> 6 หน้า</td><td></td></tr>
+<tr><td><code>site.ts</code> <code>plans.ts</code> <code>art.py</code></td><td class="n">25 / 39 / 141</td><td>แพ็กเกม, คัดลอกตัวเลขจากแผน, สร้างภาพจาก <code>docs/GameConcept</code></td><td>แก้ต้นฉบับของเจ้าของ</td></tr>
+<tr><td><code>../test/evo.test.ts</code></td><td class="n">39 tests</td><td>ตรวจกติกา save และข้อมูล</td><td></td></tr>
+</table></div>
+
+<h2 id="loop"><small>ข้อ 4 · แนวคิดหลัก</small>Game loop: ก้าวคงที่ และภาพที่แทรกระหว่างก้าว</h2>
+<p>จอของผู้เล่นแต่ละคนเร็วไม่เท่ากัน (60, 120, 144 ภาพต่อวินาที) ถ้ากติกาเดินตามจำนวนภาพ เกมบนจอเร็วจะเดินเร็วกว่า วงที่เกมทำซ้ำทุกภาพเรียกว่า <a class="kw" href="#kw-game-loop">Game loop</a> และจำนวนภาพต่อวินาทีเรียกว่า <a class="kw" href="#kw-frame-rate">Frame rate</a> Metal EVO จึงแยกสองอย่างออกจากกัน (<a class="kw" href="#kw-fixed-timestep">Fixed timestep</a>): <b>กติกา</b>เดิน 30 ก้าวต่อวินาทีเสมอ (<code>HZ = 30</code>) และ<b>ภาพ</b>วาดเร็วเท่าที่จอทำได้</p>
+<p class="file"><code>main.ts</code> · ฟังก์ชัน <code>frame</code></p>
+<pre><code><span class="k">function</span> frame(now: number): void {
+  <span class="k">const</span> dt = Math.min(0.1, Math.max(0, now - last) / 1000); <span class="c">// เวลาที่ผ่านไปจริง ไม่เกิน 0.1 วินาที</span>
+  last = now;
+  <span class="c">// ...</span>
+  <span class="k">if</span> (running()) late += dt;                 <span class="c">// late = เวลาเล่นที่ยังไม่ได้จำลอง</span>
+  <span class="k">while</span> (running() &amp;&amp; late &gt;= 1 / HZ) {       <span class="c">// ใช้หนี้เวลาทีละก้าว ก้าวละ 1/30 วินาที</span>
+    late -= 1 / HZ;
+    steer();     <span class="c">// 1. อ่านปุ่มหรือ autopilot แล้วบอกสนามว่าจะเดินทางไหน</span>
+    f.step();    <span class="c">// 2. กติกาเดินหนึ่งก้าว</span>
+    hear();      <span class="c">// 3. อ่าน event ที่สนามจดไว้ ไปเล่นเสียงและ effect</span>
+  }
+  stage.field(f, now, running() ? Math.min(1, late * HZ) : 1); <span class="c">// วาด โดยบอกว่าอยู่ตรงไหนระหว่างสองก้าว</span>
+  requestAnimationFrame(frame);
+}</code></pre>
+<p>ในโค้ดข้างบน <code>dt</code> คือ <a class="kw" href="#kw-delta-time">Delta time</a> และ <code>late</code> คือ <a class="kw" href="#kw-accumulator">Accumulator</a> · ค่าสุดท้ายที่ส่งให้ <code>stage.field</code> คือเศษของก้าว (0 ถึง 1) ทุกตัวในสนามเก็บตำแหน่งก้าวก่อน (<code>px, py</code>) และก้าวนี้ (<code>x, y</code>) ตัววาดจึงวาดตำแหน่งที่อยู่ระหว่างกลางได้ (<a class="kw" href="#kw-interpolation">Interpolation</a>) ภาพลื่นบนจอ 144 Hz แม้กติกาเดินแค่ 30 ครั้งต่อวินาที</p>
+<p class="file"><code>draw.ts</code> · ใน <code>Stage.field</code></p>
+<pre><code><span class="k">const</span> mix = (a: number, b: number): number =&gt; a + (b - a) * part;  <span class="c">// part = เศษของก้าว</span>
+<span class="k">const</span> [hx, hy] = [mix(h.px, h.x), mix(h.py, h.y)];                 <span class="c">// ตำแหน่งหุ่นที่ใช้วาด</span></code></pre>
+<div class="box"><b>รายละเอียดที่ควรสังเกต</b>
+<ul>
+<li><code>Math.min(0.1, …)</code>: ถ้าผู้เล่นสลับแท็บไป 5 นาทีแล้วกลับมา เกมจะไม่จำลอง 9,000 ก้าวรวดเดียว (<a class="kw" href="#kw-spiral-of-death">Spiral of death</a>)</li>
+<li><code>running()</code> ถูกตรวจซ้ำในทุกรอบของ <code>while</code> เพราะก้าวเดียวอาจเปิดหน้าเลือกการ์ดหรือเริ่ม battle ซึ่งต้องหยุดสนามทันที</li>
+<li>Battle ไม่ใช้ก้าวคงที่ เพราะเป็นเกมผลัดตา (<a class="kw" href="#kw-turn-based">Turn-based</a>): <code>tickBattle(dt)</code> แค่นับเวลาของ animation ในเทิร์น</li>
+</ul></div>
+
+<h2 id="seed"><small>ข้อ 5 · แนวคิดหลัก</small>Determinism และ seed</h2>
+<p><a class="kw" href="#kw-determinism">Determinism</a> แปลว่า ข้อมูลเข้าเหมือนเดิม ผลออกเหมือนเดิมทุกครั้ง สนามทำได้เพราะไม่มีความสุ่มจากที่อื่นนอกจาก <code>Rng</code> ซึ่งเป็นตัวสุ่มแบบ <a class="kw" href="#kw-prng">PRNG</a> ที่ตั้งต้นด้วย <a class="kw" href="#kw-seed">seed</a> และไม่อ่านเวลาจริง (<code>f.time</code> คือจำนวนก้าวหารด้วย 30)</p>
+<p class="file"><code>sim/rng.ts</code> · ทั้งไฟล์</p>
+<pre><code><span class="c">/** Seeded random numbers (mulberry32). One 32-bit state, so a match replays exactly from its seed. */</span>
+<span class="k">export class</span> Rng {
+  state: number;
+  constructor(seed: number) { this.state = seed &gt;&gt;&gt; 0; }
+  next(): number {                       <span class="c">// เลขในช่วง [0, 1)</span>
+    this.state = (this.state + 0x6d2b79f5) &gt;&gt;&gt; 0;
+    <span class="k">let</span> t = this.state;
+    t = Math.imul(t ^ (t &gt;&gt;&gt; 15), t | 1);
+    t ^= t + Math.imul(t ^ (t &gt;&gt;&gt; 7), t | 61);
+    <span class="k">return</span> ((t ^ (t &gt;&gt;&gt; 14)) &gt;&gt;&gt; 0) / 4294967296;
+  }
+  int(n: number): number { <span class="k">return</span> Math.floor(this.next() * n); }
+}</code></pre>
+<h3>ประโยชน์ที่ได้จริง</h3>
+<ul>
+<li><b>เล่นซ้ำ bug:</b> เปิด <code>…/play/?seed=1004</code> จะได้สนามเดิม ลำดับมดเดิม</li>
+<li><b>Test ที่ไม่สุ่มผ่านสุ่มตก (<a class="kw" href="#kw-flaky-test">Flaky test</a>):</b> test ระบุ seed แล้วตรวจผลที่แน่นอนได้</li>
+<li><b>Bot ที่เทียบกันได้:</b> เปลี่ยนตัวเลขสมดุลแล้วรัน seed ชุดเดิม ผลที่ต่างกันมาจากตัวเลขที่เปลี่ยน ไม่ใช่จากโชค</li>
+</ul>
+<h3>เทคนิค: stream แยกสำหรับระบบใหม่ (<a class="kw" href="#kw-rng-stream">RNG stream</a>)</h3>
+<p>ตอนเพิ่มมดกลายพันธุ์ ถ้าให้มันสุ่มจาก <code>rng</code> ตัวเดิม ลำดับเลขสุ่มของทุก seed จะเลื่อน และผล bot เก่าทั้งหมดจะเทียบไม่ได้อีก มดกลายพันธุ์จึงมีตัวสุ่มของตัวเองที่ตั้งต้นจาก seed เดียวกัน รอบที่ไม่มีมดกลายพันธุ์จึงเหมือนเดิมทุกก้าว</p>
+<p class="file"><code>field.ts</code> · constructor</p>
+<pre><code>this.rng2 = <span class="k">new</span> Rng(seed * 17 + 0x6d61);   <span class="c">// ลูกเต๋าของมดกลายพันธุ์ แยกจากลูกเต๋าของสนาม</span></code></pre>
+<div class="box warn"><b>ขอบเขตของ determinism</b>
+เล่นซ้ำได้เฉพาะ<b>สนาม</b> ในหน้าเกมจริง battle และของรางวัลจาก battle ใช้ตัวสุ่มของหน้า (<code>new Rng(Math.random() …)</code> ใน <code>main.ts</code>) จึงไม่ซ้ำกับ seed ของสนาม ส่วน bot ส่ง Rng ที่มี seed ให้ battle เอง จึงเล่นซ้ำได้ทั้งรอบ</div>
+
+<h2 id="events"><small>ข้อ 6 · แนวคิดหลัก</small>Event: วิธีที่กติกาคุยกับหน้าจอ</h2>
+<p>สนามต้องบอกหน้าจอว่า "เพิ่งระเบิดตรงนี้" หรือ "เก็บของได้" แต่สนามห้ามรู้จักหน้าจอ (<a class="kw" href="#kw-decoupling">Decoupling</a>) ทางออกคือสนาม<b>จด</b>สิ่งที่เกิดขึ้นลงในรายการ <code>events</code> (<a class="kw" href="#kw-event-queue">Event queue</a>) แล้วหน้าจอมาอ่านหลังจบแต่ละก้าว</p>
+<p class="file"><code>field.ts</code> · ชนิดของ event (ย่อ) และตัวอย่างการจด</p>
+<pre><code><span class="k">export type</span> Event =
+  | { t: <span class="s">"swing"</span>; x: number; y: number; a: number; r: number; wide: number }
+  | { t: <span class="s">"pick"</span>; what: <span class="s">"gem"</span> | <span class="s">"kit"</span> } | { t: <span class="s">"item"</span>; item: Item; n: number; frag: boolean }
+  | { t: <span class="s">"squad"</span>; squad: Squad } | { t: <span class="s">"wave"</span>; wave: number }
+  | { t: <span class="s">"carrier"</span> | <span class="s">"found"</span> | <span class="s">"escaped"</span> | <span class="s">"offer"</span> | <span class="s">"duel"</span> | <span class="s">"end"</span> | <span class="s">"mutant"</span> | <span class="s">"gone"</span> };
+
+gain(item: Item, n = 1, frag = <span class="k">false</span>): void {
+  <span class="k">const</span> bag = frag ? this.fragsFound : this.found;
+  bag[item] = (bag[item] ?? 0) + n;                    <span class="c">// สถานะ: ของที่รอบนี้เก็บได้</span>
+  this.events.push({ t: <span class="s">"item"</span>, item, n, frag });       <span class="c">// ข่าว: ให้หน้าจอไปแสดง</span>
+}</code></pre>
+<p class="file"><code>main.ts</code> · ผู้ฟัง</p>
+<pre><code><span class="k">function</span> hear(): void {
+  <span class="k">const</span> f = field!;
+  <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> f.events) {
+    stage.event(e, f);   <span class="c">// ภาพ: ประกาย ตัวเลข effect สกิล</span>
+    react(e, f);         <span class="c">// เสียง ข้อความบนจอ และหน้าเลือกการ์ด</span>
+  }
+  f.events = [];
+}</code></pre>
+<div class="box"><b>ทำไมไม่ใช้ <a class="kw" href="#kw-callback">callback</a></b>
+ถ้าสนามเรียก <code>onExplode()</code> ที่หน้าจอส่งมา โค้ดหน้าจอจะรันอยู่กลางก้าวของกติกา และอาจเปลี่ยนสถานะระหว่างที่สนามยังคำนวณไม่จบ รายการ event ทำให้ลำดับชัดเจน: กติกาจบทั้งก้าวก่อน หน้าจอจึงเริ่มอ่าน และ bot ที่ไม่มีหน้าจอก็แค่ล้างรายการทิ้ง (<code>f.events.length = 0</code>)</div>
+
+<h2 id="data"><small>ข้อ 7 · แนวคิดหลัก</small>ข้อมูลเป็นตัวขับ และแหล่งความจริงเดียว</h2>
+<p>เกมมี 20 ร่าง 71 ไอเทม 5 เผ่า ถ้าเขียน <code>if</code> ต่อร่าง (<a class="kw" href="#kw-hard-code">Hard-code</a>) โค้ดจะบวมและตัวเลขจะกระจาย Metal EVO เก็บทุกอย่างเป็นตารางใน <code>data.ts</code> และไฟล์ <a class="kw" href="#kw-config">config</a> (<code>config/*.json</code>) โค้ดกติกาอ่านจากตารางเท่านั้น (<a class="kw" href="#kw-data-driven-design">Data-driven design</a>)</p>
+<p class="file"><code>data.ts</code> · ตารางเผ่า และกฎธาตุ</p>
+<pre><code><span class="c">/** Fire burns jungle, acid eats rock, rock stops wind, wind whips water, water quenches fire. */</span>
+<span class="k">const</span> BEATS: Record&lt;Tribe, Tribe&gt; = { ember: <span class="s">"venom"</span>, venom: <span class="s">"boulder"</span>, boulder: <span class="s">"gale"</span>, gale: <span class="s">"tide"</span>, tide: <span class="s">"ember"</span> };
+<span class="k">export function</span> edge(attacker: Tribe | null, target: Tribe | null): number {
+  <span class="k">if</span> (!attacker || !target) <span class="k">return</span> 1;
+  <span class="k">return</span> BEATS[attacker] === target ? 1.3 : BEATS[target] === attacker ? 0.8 : 1;
+}
+<span class="k">export const</span> TRIBE: Record&lt;Tribe, TribeInfo&gt; = {
+  ember: { name: <span class="s">"EMBER"</span>, place: <span class="s">"Foundry"</span>, color: <span class="s">"#ff9563"</span>, line: <span class="s">"assault"</span>,
+    ants: { hp: 1, speed: 1, bite: 1.2, spit: 1 }, blocks: [[460, 320, 143, 108], <span class="c">/* … */</span>] },
+  <span class="c">// gale, venom, boulder, tide</span>
+};</code></pre>
+<h3>เส้นทางของข้อมูลจากเจ้าของถึงผู้เล่น (<a class="kw" href="#kw-asset-pipeline">Asset pipeline</a>)</h3>
+<svg viewBox="0 0 980 250" role="img" aria-label="เส้นทางข้อมูล: แผนและภาพของเจ้าของ ผ่านเครื่องมือ เป็น config และ art แล้วไปที่เกมและ Wiki">
+  <rect class="b hot" x="10" y="30" width="230" height="190" rx="14"/>
+  <text class="t" x="28" y="62">ต้นฉบับของเจ้าของ</text>
+  <text class="d" x="28" y="90">docs/GameConcept</text>
+  <text class="d" x="28" y="118">แผน Crafting และ Utility</text>
+  <text class="d" x="28" y="140">(const cfg ในหน้า HTML)</text>
+  <text class="d" x="28" y="168">sprite sheet และ FX</text>
+  <text class="d" x="28" y="190">manifest ของแต่ละชุดภาพ</text>
+  <rect class="b" x="310" y="30" width="170" height="80" rx="14"/><text class="t" x="328" y="62">plans.ts</text><text class="d" x="328" y="88">อ่าน const cfg</text>
+  <rect class="b" x="310" y="140" width="170" height="80" rx="14"/><text class="t" x="328" y="172">art.py</text><text class="d" x="328" y="198">ตัด ย่อ แปลงเป็น webp</text>
+  <rect class="b cool" x="550" y="30" width="190" height="80" rx="14"/><text class="t" x="568" y="62">config/*.json</text><text class="d" x="568" y="88">ตัวเลขของเกม</text>
+  <rect class="b cool" x="550" y="140" width="190" height="80" rx="14"/><text class="t" x="568" y="172">art/*.webp</text><text class="d" x="568" y="198">ภาพ 199 ไฟล์</text>
+  <rect class="b" x="810" y="30" width="160" height="80" rx="14"/><text class="t" x="828" y="62">เกม</text><text class="d" x="828" y="88">docs/play</text>
+  <rect class="b" x="810" y="140" width="160" height="80" rx="14"/><text class="t" x="828" y="172">Wiki</text><text class="d" x="828" y="198">docs/wiki</text>
+  <path class="a" d="M240 70H308"/><path class="a" d="M240 180H308"/><path class="a" d="M480 70H548"/><path class="a" d="M480 180H548"/>
+  <path class="a" d="M480 165 548 85"/><path class="a" d="M740 70H808"/><path class="a" d="M740 180H808"/><path class="a" d="M740 85 808 165"/><path class="a" d="M740 165 808 85"/>
+</svg>
+<div class="box key"><b>แหล่งความจริงเดียว (<a class="kw" href="#kw-single-source-of-truth">Single source of truth</a>)</b>
+ตัวเลขหนึ่งตัวอยู่ที่เดียว แผนของเจ้าของคือต้นทาง เครื่องมือคัดลอกเป็น config เกมและ Wiki อ่าน config เดียวกัน Wiki จึงไม่มีวันบอกตัวเลขที่ต่างจากเกม · <code>art.py</code> เขียน <code>fx.json</code> และ <code>mutant.json</code> จาก <a class="kw" href="#kw-manifest">manifest</a> ของชุดภาพด้วย เพราะจังหวะของ effect มาพร้อมกับภาพ</div>
+
+<h2 id="field"><small>ข้อ 8</small>สนาม: หนึ่งก้าวทำอะไรบ้าง</h2>
+<p><code>Field</code> คือคลาสเดียวที่ถือสถานะทั้งหมดของหนึ่งรอบ (<a class="kw" href="#kw-game-state">Game state</a>): หุ่น มด กรด ของบนพื้น การ์ดที่เลือก wave และความเห็นของราชินี ผู้เล่นสั่งมันได้ 4 อย่างเท่านั้น (<a class="kw" href="#kw-api">API</a>): <code>walk</code>, <code>call</code>, <code>skill</code>, <code>choose</code> (และไอเทม 3 ชนิด) ที่เหลือเกิดใน <code>step()</code></p>
+<p class="file"><code>field.ts</code> · <code>step</code></p>
+<pre><code>step(): void {
+  <span class="k">if</span> (this.busy) <span class="k">return</span>;        <span class="c">// รอผู้เล่นเลือกการ์ด หรือรอ battle จบ</span>
+  this.tick++;
+  <span class="k">if</span> (this.time &gt;= this.nextOwn &amp;&amp; (this.resting || this.squadsSent &lt; 3)) this.send(<span class="k">false</span>); <span class="c">// ราชินีส่งฝูงถัดไป</span>
+  this.comeIn();                <span class="c">// มดเดินออกจากประตู</span>
+  this.moveHero();
+  <span class="k">if</span> (this.tick % 6 === 1) this.findWays();   <span class="c">// คำนวณเส้นทางใหม่ทุก 0.2 วินาที</span>
+  this.moveAnts();
+  this.moveMutant();
+  <span class="k">if</span> (this.duel) <span class="k">return</span>;        <span class="c">// ถูกจับได้: สนามหยุด รอ battle</span>
+  this.moveAcid();
+  <span class="k">if</span> (this.result) <span class="k">return</span>;
+  this.fight();                 <span class="c">// หุ่นโจมตีเอง อาวุธจากการ์ด มดกัด</span>
+  this.bury();                  <span class="c">// มดที่ตายทิ้งของ</span>
+  this.collect();               <span class="c">// เก็บของที่อยู่ใกล้</span>
+  this.waveOver();
+}</code></pre>
+<h3>มดหาทางอย่างไร (<a class="kw" href="#kw-pathfinding">Pathfinding</a>, <a class="kw" href="#kw-flow-field">Flow field</a>)</h3>
+<p>สนามมีสิ่งกีดขวาง 3–4 ก้อน ถ้ามดแต่ละตัวหาทางเอง (เช่น <a class="kw" href="#kw-astar">A*</a>) มด 60 ตัวต้องค้นหา 60 ครั้ง เกมจึงค้น<b>ครั้งเดียวจากตัวหุ่น</b>ออกไปทุกช่อง (<a class="kw" href="#kw-bfs">BFS</a>) ผลคือทุกช่องรู้ว่าตัวเองห่างหุ่นกี่ก้าว มดทุกตัวแค่เดินไปช่องข้างเคียงที่เลขน้อยกว่า</p>
+<p class="file"><code>field.ts</code> · <code>findWays</code></p>
+<pre><code><span class="k">private</span> findWays(): void {
+  <span class="k">const</span> f = this.flow.fill(-1);                                   <span class="c">// Int16Array ขนาด COLS × ROWS</span>
+  <span class="k">const</span> queue = [Math.floor(this.hero.y / CELL) * COLS + Math.floor(this.hero.x / CELL)];
+  f[queue[0]!] = 0;                                              <span class="c">// ช่องของหุ่น = 0</span>
+  <span class="k">for</span> (<span class="k">let</span> i = 0; i &lt; queue.length; i++) {
+    <span class="k">const</span> c = queue[i]!;
+    <span class="k">for</span> (<span class="k">const</span> d <span class="k">of</span> [1, -1, COLS, -COLS]) {                       <span class="c">// ขวา ซ้าย ล่าง บน</span>
+      <span class="k">const</span> n = c + d;
+      <span class="k">if</span> (f[n] !== -1 || !this.open(<span class="c">/* กลางช่อง n */</span>)) <span class="k">continue</span>;
+      f[n] = f[c]! + 1;
+      queue.push(n);
+    }
+  }
+}</code></pre>
+<p>ต้นทุนคงที่ไม่ว่ามดจะมีกี่ตัว และคำนวณแค่ 5 ครั้งต่อวินาที playtest วัดเวลาต่อภาพ (<a class="kw" href="#kw-frame-time">Frame time</a>) ที่มด 60 ตัวได้ราว 16.7 ms ซึ่งเท่ากับ 60 ภาพต่อวินาที</p>
+
+<h2 id="queen"><small>ข้อ 9</small>ราชินีเรียนรู้จากผู้เล่น</h2>
+<p>จุดขายของเกมคือมดที่ปรับตัว ราชินีไม่ใช้ <a class="kw" href="#kw-neural-network">neural network</a> เธอใช้สถิติง่าย ๆ สองขั้นที่อธิบายให้ผู้เล่นฟังได้: <b>จดว่าอะไรทำหุ่นเจ็บคุ้มราคา</b> แล้ว<b>ส่งสิ่งนั้นมากขึ้น</b></p>
+<h3>ขั้นที่ 1: หลังฝูงหนึ่งตายหมด ปรับความเห็น</h3>
+<p class="file"><code>field.ts</code> · <code>learn</code></p>
+<pre><code><span class="k">private</span> learn(t: Tally): void {
+  <span class="k">const</span> hurt = <span class="c">/* ดาเมจรวมที่ฝูงนี้ทำ */</span>, cost = <span class="c">/* ราคารวมของฝูง */</span>;
+  <span class="k">const</span> { memory } = this.queen;                     <span class="c">// 0.6: น้ำหนักของความเห็นเดิม</span>
+  <span class="k">const</span> harm = hurt / this.maxHp / (t.budget / 10);  <span class="c">// เจ็บแค่ไหนเทียบกับงบของฝูง</span>
+  <span class="k">const</span> o = this.opinion;
+  o.tactics[t.tactic] = memory * o.tactics[t.tactic] + (1 - memory) * Math.min(2.5, harm / this.usual);
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> KINDS)   <span class="c">// ชนิดนี้ทำดาเมจกี่ส่วน เทียบกับที่จ่ายไปกี่ส่วน</span>
+    <span class="k">if</span> (t.cost[k]) o.kinds[k] = memory * o.kinds[k] + (1 - memory) * Math.min(2.5, t.hurt[k] / hurt / (t.cost[k] / cost));
+}</code></pre>
+<p>สูตร <code>ใหม่ = memory × เดิม + (1 − memory) × ที่เพิ่งเห็น</code> เรียกว่า <a class="kw" href="#kw-exponential-moving-average">Exponential moving average</a> ความเห็นขยับตามสิ่งที่เพิ่งเกิด แต่ไม่เหวี่ยงตามฝูงเดียว ค่า 1 แปลว่า "ธรรมดา" ค่ามากกว่า 1 แปลว่า "ได้ผลกับผู้เล่นคนนี้"</p>
+<h3>ขั้นที่ 2: แปลงความเห็นเป็นสัดส่วนของฝูงถัดไป (<a class="kw" href="#kw-softmax">Softmax</a>)</h3>
+<p class="file"><code>field.ts</code> · <code>weigh</code></p>
+<pre><code><span class="k">private</span> weigh&lt;K <span class="k">extends</span> string&gt;(keys: readonly K[], opinion: Record&lt;K, number&gt;): Record&lt;K, number&gt; {
+  <span class="k">const</span> { learn, floor } = this.queen;                       <span class="c">// learn 1.8, floor 0.1</span>
+  <span class="k">const</span> w = keys.map((k) =&gt; Math.exp(learn * (opinion[k] - 1)));   <span class="c">// softmax</span>
+  <span class="k">const</span> sum = w.reduce((a, b) =&gt; a + b, 0);
+  <span class="k">return</span> <span class="c">/* ทุกตัวได้อย่างน้อย floor ที่เหลือแบ่งตาม w */</span>;
+}</code></pre>
+<div class="box"><b>สามตัวเลขที่คุมนิสัยของราชินี</b>
+<ul>
+<li><code>learn</code>: เธอเอนตามความเห็นแรงแค่ไหน ถ้าเป็น 0 เธอไม่เรียนเลย (bot ใช้ค่านี้เป็นกลุ่มควบคุม (<a class="kw" href="#kw-control-group">Control group</a>) เพื่อพิสูจน์ว่าการเรียนรู้มีผลจริง)</li>
+<li><code>memory</code>: เธอจำนานแค่ไหน</li>
+<li><code>floor</code>: มดทุกชนิดยังถูกส่งอย่างน้อย 10% ผู้เล่นจึงไม่เจอมดชนิดเดียวทั้งรอบ และเธอยังได้ข้อมูลใหม่ของชนิดที่ไม่ค่อยใช้ (<a class="kw" href="#kw-exploration-vs-exploitation">Exploration vs exploitation</a>)</li>
+</ul>
+ความเห็นถูกเก็บใน save แยกตามเผ่า (<code>opinions</code>) ราชินีจึงจำผู้เล่นข้ามรอบ และหน้าผลลัพธ์บอกผู้เล่นว่าเธอจำอะไรไว้</div>
+
+<h2 id="battle"><small>ข้อ 10</small>Battle และมดที่อ่านนิสัยผู้เล่น</h2>
+<p>Battle เป็นเป่ายิ้งฉุบสามท่าที่เลือกพร้อมกัน (<a class="kw" href="#kw-simultaneous-move-game">Simultaneous-move game</a>) ตารางเดียวบอกผลทุกคู่ (<a class="kw" href="#kw-payoff-matrix">Payoff matrix</a>) และทั้งสองฝ่ายใช้ตารางเดียวกัน</p>
+<p class="file"><code>battle.ts</code></p>
+<pre><code><span class="c">/** PAY[mine][theirs]: how much of my strength lands on them. */</span>
+<span class="k">export const</span> PAY: Record&lt;Move, Record&lt;Move, number&gt;&gt; = {
+  attack: { attack: 1,   guard: 0.15, skill: 1.3 },   <span class="c">// ATTACK ขัดจังหวะ SKILL</span>
+  guard:  { attack: 0.8, guard: 0,    skill: 0.2 },   <span class="c">// GUARD สวน ATTACK</span>
+  skill:  { attack: 0.3, guard: 1.7,  skill: 1.3 },   <span class="c">// SKILL ทะลุ GUARD</span>
+};</code></pre>
+<h3>มดจำอะไร</h3>
+<p>มดนับว่าผู้เล่นเลือกท่าไหนในแต่ละสถานการณ์ (<a class="kw" href="#kw-online-learning">Online learning</a>) สถานการณ์มี 3 ส่วน: ท่าทีที่มดแสดง (<code>sign</code>), สกิลของผู้เล่นพร้อมหรือยัง, และท่าล่าสุดของผู้เล่น ตารางนับนี้คือ <code>Memory</code> และถูกเก็บใน save</p>
+<pre><code><span class="k">private</span> remember(sign: Move, you: Move): void {
+  <span class="k">const</span> seen = this.memory[sign][this.ready][this.last];
+  <span class="k">for</span> (<span class="k">const</span> m <span class="k">of</span> MOVES) seen[m] *= 0.93;   <span class="c">// นิสัยเก่าค่อย ๆ จาง ผู้เล่นที่เปลี่ยนแนวจึงถูกสังเกตเห็น</span>
+  seen[you]++;
+}</code></pre>
+<h3>มดทำนายอย่างไร: จากกว้างไปแคบ (<a class="kw" href="#kw-backoff">Backoff</a>)</h3>
+<p>ปัญหาของการนับคือสถานการณ์ที่ละเอียดมีข้อมูลน้อย มดจึงเริ่มจาก "ทุกท่าเป็นไปได้เท่ากัน" แล้วค่อยเชื่อสถิติกว้าง แล้วจึงเชื่อสถิติของสถานการณ์ที่ตรงเป๊ะ เลข 3 ในสูตรคือน้ำหนักของความเชื่อก่อนหน้า (<a class="kw" href="#kw-prior">Prior</a>, <a class="kw" href="#kw-smoothing">Smoothing</a>) ถ้านับได้น้อย ความเชื่อเดิมยังมีเสียง</p>
+<pre><code>predict(sign: Move): Record&lt;Move, number&gt; {
+  <span class="k">const</span> open = MOVES.filter((m) =&gt; this.can(m));
+  <span class="k">const</span> p = { attack: 0, guard: 0, skill: 0 };
+  <span class="k">for</span> (<span class="k">const</span> m <span class="k">of</span> open) p[m] = 1 / open.length;                 <span class="c">// ขั้น 0: ไม่รู้อะไรเลย</span>
+  <span class="k">const</span> levels = [
+    (m) =&gt; <span class="c">/* นับรวมทุกท่าล่าสุด */</span>,                              <span class="c">// ขั้น 1: สถิติกว้าง</span>
+    (m) =&gt; this.memory[sign][this.ready][this.last][m],          <span class="c">// ขั้น 2: สถานการณ์นี้พอดี</span>
+  ];
+  <span class="k">for</span> (<span class="k">const</span> count <span class="k">of</span> levels) {
+    <span class="k">const</span> total = open.reduce((a, m) =&gt; a + count(m), 0);
+    <span class="k">for</span> (<span class="k">const</span> m <span class="k">of</span> open) p[m] = (count(m) + 3 * p[m]) / (total + 3);
+  }
+  <span class="k">return</span> p;
+}</code></pre>
+<h3>มดเลือกท่า แล้วอาจหลอก</h3>
+<p>มดคิดค่าที่คาดว่าจะได้ (<a class="kw" href="#kw-expected-value">Expected value</a>) ของแต่ละท่า (ดาเมจที่ทำได้ลบดาเมจที่โดน ถ่วงด้วยความน่าจะเป็นของท่าผู้เล่น) แล้วสุ่มเลือกโดยท่าที่ดีกว่ามีโอกาสมากกว่า ค่า <code>sharp</code> คุมว่าเข้มแค่ไหน: ถ้าเป็น 0 มดเล่นแบบสุ่ม ทหารใช้ 2.5 ราชินีและมดกลายพันธุ์ใช้ 4 จึงเล่นตามที่ทำนายบ่อยกว่า จากนั้นมดแสดงท่าที ซึ่งจริง 70% (<code>HONEST = 0.7</code>) ผู้เล่นจึงอ่านมดได้ แต่ไม่ถึงกับชนะทุกตา</p>
+<div class="box good"><b>ทำไมออกแบบแบบนี้</b>
+มดที่ใช้ตารางนับอธิบายได้ (<a class="kw" href="#kw-explainability">Explainability</a>) ตรวจได้ และทำงานได้ตั้งแต่ตาแรก หน้าจอบอกผู้เล่นได้ว่า "มดคาดว่าคุณจะ GUARD" (<code>guess</code>) ซึ่งทำให้การเรียนรู้ของมดเป็นส่วนหนึ่งของเกม ไม่ใช่กล่องดำ (<a class="kw" href="#kw-black-box">Black box</a>) งานวิจัยรุ่นก่อนของโปรเจกต์นี้ (Phase 4) พบว่า RL (<a class="kw" href="#kw-reinforcement-learning">Reinforcement learning</a>) ไม่ได้ดีกว่ากฎที่เขียนเองภายใน ±3% เกมจึงไม่พึ่ง RL</div>
+
+<h2 id="save"><small>ข้อ 11</small>Save: สิ่งที่อยู่ข้ามรอบ</h2>
+<p><code>Save</code> คือ object เดียวที่เก็บทุกอย่างที่ผู้เล่นเป็นเจ้าของ (<a class="kw" href="#kw-persistence">Persistence</a>) มันถูกแปลงเป็น JSON (<a class="kw" href="#kw-serialization">Serialization</a>) ลง <a class="kw" href="#kw-localstorage">localStorage</a> ใต้ key <code>metal-evo</code> รูปร่างของ object นี้คือ <a class="kw" href="#kw-schema">Schema</a> ของ save</p>
+<p class="file"><code>meta.ts</code></p>
+<pre><code><span class="k">export interface</span> Save {
+  version: 2;
+  bag: Bag;        <span class="c">// ชิ้นส่วนเต็ม, Seed, ไอเทม Utility, Scrap และ Gear Coin</span>
+  frags: Bag;      <span class="c">// เศษชิ้นส่วน</span>
+  pouch: Bag;      <span class="c">// ไอเทมที่จัดใส่กระเป๋าออกสำรวจ</span>
+  forms: FormId[]; active: FormId;
+  open: Record&lt;Tribe, number&gt;;   <span class="c">// ระดับสูงสุดที่เลือกได้</span>
+  beat: Record&lt;Tribe, number&gt;;   <span class="c">// ระดับสูงสุดที่ชนะด้วยตัวเอง (AUTO ใช้ได้ถึงระดับนี้)</span>
+  auto: boolean;
+  opinions: Record&lt;Tribe, Opinion&gt;;  <span class="c">// ความเห็นของราชินีแต่ละเผ่า</span>
+  memory: Memory;                    <span class="c">// สิ่งที่มดใน battle จำได้</span>
+  runs: number;
+  tune: Partial&lt;Record&lt;FormId, Tune&gt;&gt;;     <span class="c">// ระดับ Tune-up ของแต่ละร่าง</span>
+  grade: Partial&lt;Record&lt;FormId, number&gt;&gt;;  <span class="c">// เกรดสูงสุดที่ถึง 0 Normal ถึง 3 God</span>
+  look: Partial&lt;Record&lt;FormId, number&gt;&gt;;   <span class="c">// เกรดที่สวมอยู่</span>
+}</code></pre>
+<h3>บันทึกเมื่อไร</h3>
+<div class="scroll"><table>
+<tr><th>จังหวะ</th><th>สิ่งที่เปลี่ยนใน save</th><th>โค้ด</th></tr>
+<tr><td>จบด่าน (ชนะหรือแพ้)</td><td>ของที่เก็บได้ในด่าน, ด่านที่เปิด, ด่านที่ชนะเอง, จำนวนรอบ, ความเห็นของราชินี</td><td><code>finish()</code> เรียก <code>bank()</code> แล้ว <code>keep()</code></td></tr>
+<tr><td>Tune-up</td><td>ระดับของค่าที่อัป, ชิ้นส่วนและ Gear Coin ที่ใช้</td><td><code>tune()</code> แล้ว <code>keep()</code></td></tr>
+<tr><td>Evolve และผสมซ้ำเลื่อนเกรด</td><td>ร่างใหม่หรือเกรดใหม่, Seed และชิ้นส่วนที่ใช้</td><td><code>evolve()</code>, <code>gradeUp()</code> แล้ว <code>keep()</code></td></tr>
+<tr><td>จบ battle</td><td>สิ่งที่มดจำได้</td><td><code>endBattle()</code></td></tr>
+<tr><td>ประกอบเศษ, Workshop, จัดกระเป๋า, ใช้ไอเทม, เปลี่ยนร่าง, สลับ AUTO</td><td>ของที่เกี่ยวข้อง</td><td><code>keep()</code> หลังแต่ละการกระทำ</td></tr>
+</table></div>
+<div class="box key"><b>กติกาของของในด่าน (เจ้าของ 2026-12-28)</b>
+ของที่เก็บได้ระหว่างด่านอยู่ใน <code>field.found</code> และ <code>field.fragsFound</code> ยังไม่เข้า save จนกว่าด่านจะจบ ออกกลางด่านหรือปิดหน้าเว็บจึงไม่ได้ของ ส่วนไอเทมในกระเป๋าที่<b>ใช้ไป</b>ระหว่างด่านถูกหักทันที ผู้เล่นจึงปิดหน้าเว็บเพื่อเอาไอเทมคืนไม่ได้</div>
+<pre><code><span class="c">// meta.ts</span>
+<span class="k">export function</span> bank(s: Save, found: Bag, frags: Bag): void {
+  <span class="k">for</span> (<span class="k">const</span> [i, n] <span class="k">of</span> Object.entries(found) <span class="k">as</span> [Item, number][]) add(s.bag, i, n);
+  <span class="k">for</span> (<span class="k">const</span> [i, n] <span class="k">of</span> Object.entries(frags) <span class="k">as</span> [Item, number][]) add(s.frags, i, n);
+}
+<span class="c">// main.ts · finish()</span>
+bank(save, f.found, f.fragsFound);
+keep();</code></pre>
+<h3>อ่าน save กลับ: ตรวจทุกค่า ไม่เชื่ออะไรเลย</h3>
+<p><code>readSave</code> ไม่คัดลอก JSON มาใช้ตรง ๆ มันเริ่มจาก save ใหม่ที่ถูกต้องแน่นอน แล้วย้ายเข้ามาเฉพาะค่าที่ผ่านการตรวจ ผลคือ save ที่เสีย ถูกแก้มือ หรือมาจากรุ่นเก่า ไม่มีทางทำให้เกมพัง</p>
+<p class="file"><code>meta.ts</code> · <code>readSave</code> (ย่อ)</p>
+<pre><code><span class="k">export function</span> readSave(text: string | null): Save {
+  <span class="k">const</span> s = newSave();                                  <span class="c">// จุดเริ่ม: save ที่ถูกต้องเสมอ</span>
+  <span class="k">let</span> raw; <span class="k">try</span> { raw = JSON.parse(text ?? <span class="s">"null"</span>); } <span class="k">catch</span> { <span class="k">return</span> s; }
+  <span class="k">if</span> (!raw || raw.version !== 1 &amp;&amp; raw.version !== 2) <span class="k">return</span> s;
+  <span class="k">const</span> whole = (v, low, high, other) =&gt;                <span class="c">// จำนวนเต็มในช่วง ไม่งั้นใช้ค่าสำรอง</span>
+    typeof v === <span class="s">"number"</span> &amp;&amp; Number.isInteger(v) &amp;&amp; v &gt;= low &amp;&amp; v &lt;= high ? v : other;
+  <span class="k">for</span> (<span class="k">const</span> i <span class="k">of</span> ITEMS) {                              <span class="c">// วนตามรายการของเกม ไม่วนตามสิ่งที่อยู่ในไฟล์</span>
+    <span class="k">const</span> n = whole(raw.bag?.[i], 1, 1e6, 0);
+    <span class="k">if</span> (n) s.bag[i] = n;
+  }
+  <span class="k">if</span> (Array.isArray(raw.forms)) s.forms = FORM_IDS.filter((f) =&gt; f === <span class="s">"sprout"</span> || raw.forms.includes(f));
+  <span class="k">if</span> (raw.active &amp;&amp; s.forms.includes(raw.active)) s.active = raw.active;
+  <span class="c">// … open, beat, opinions, memory, grade, look, tune ตรวจแบบเดียวกัน</span>
+  <span class="k">return</span> s;
+}</code></pre>
+<div class="box"><b>รูปแบบนี้ชื่อว่า <a class="kw" href="#kw-allow-list">Allow-list</a></b>
+โค้ดวนตามสิ่งที่เกมรู้จัก (<code>ITEMS</code>, <code>FORM_IDS</code>) แล้วถามไฟล์ว่ามีค่าไหม ไม่ได้วนตามสิ่งที่ไฟล์ส่งมา key แปลกปลอมจึงเข้ามาไม่ได้ ข้อเสียคือถ้าเรา<b>เปลี่ยนชื่อ</b> id ในเกม ของชิ้นนั้นจะหายจาก save ของผู้เล่นอย่างเงียบ ๆ ดูหัวข้อถัดไป</div>
+<h3>Version และ migration (<a class="kw" href="#kw-schema-versioning">Schema versioning</a>, <a class="kw" href="#kw-migration">Migration</a>)</h3>
+<p><code>version</code> บอกว่า save เขียนด้วยรูปแบบรุ่นไหน ตอนนี้คือ 2 และ <code>readSave</code> ยังอ่านรุ่น 1 ได้ (<a class="kw" href="#kw-backward-compatibility">Backward compatibility</a>) (รุ่น 1 ไม่มีเศษและกระเป๋า จึงได้ค่าเริ่มต้นของสองอย่างนั้น) กฎที่ใช้:</p>
+<ul>
+<li><b>เพิ่ม</b> ไอเทม ร่าง หรือ field ใหม่: ไม่ต้องขึ้น version เพราะ save เก่าแค่ไม่มีค่านั้น และได้ค่าเริ่มต้น</li>
+<li><b>ลบ เปลี่ยนชื่อ หรือเปลี่ยนความหมาย</b>ของสิ่งที่อยู่ใน save: ต้องเขียน migration ใน <code>readSave</code> และขึ้น version</li>
+</ul>
+<p>มี test ที่บังคับกฎข้อสอง (<a class="kw" href="#kw-regression-test">Regression test</a>) ไฟล์ <code>test/save-ids.json</code> เก็บ id และ key ทุกตัวที่ save มีได้ (<a class="kw" href="#kw-snapshot">Snapshot</a>) ถ้าตัวไหนหายไปจากเกม test จะ fail พร้อมบอกวิธีแก้</p>
+<p class="file"><code>test/evo.test.ts</code></p>
+<pre><code>test(<span class="s">"ids that players' saves hold are never removed or renamed (adding is fine): …"</span>, () =&gt; {
+  <span class="k">const</span> was = JSON.parse(readFileSync(<span class="k">new</span> URL(<span class="s">"./save-ids.json"</span>, import.meta.url), <span class="s">"utf8"</span>));
+  <span class="k">const</span> now = { items: ITEMS, forms: FORM_IDS, tribes: TRIBES, tune: TUNE_STATS, keys: paths(newSave()) };
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> Object.keys(was))
+    assert.deepEqual(was[k].filter((id) =&gt; !now[k].includes(id)), [], `${k} gone from the game but still in saves`);
+});</code></pre>
+<h3>รหัส save</h3>
+<p><code>localStorage</code> ผูกกับ browser และเครื่อง ผู้เล่นล้างข้อมูล browser แล้ว save หาย และ Safari ล้างข้อมูลของเว็บที่ไม่ได้เปิดราวหนึ่งสัปดาห์ ปุ่ม 💾 SAVE จึงให้ save ออกมาเป็นข้อความที่คัดลอกได้: <code>MEVO.</code> ตามด้วย <a class="kw" href="#kw-base64">base64</a> ของ JSON รหัสที่โหลดกลับผ่าน <code>readSave</code> เหมือน save ปกติ</p>
+<pre><code><span class="k">export const</span> saveCode = (s: Save): string =&gt; <span class="s">"MEVO."</span> + btoa(JSON.stringify(s));
+<span class="k">export function</span> readCode(code: string): Save | null {
+  <span class="k">const</span> text = code.replace(/\s+/g, <span class="s">""</span>);          <span class="c">// แอปแชตมักตัดบรรทัดของข้อความยาว</span>
+  <span class="k">if</span> (!text.startsWith(<span class="s">"MEVO."</span>)) <span class="k">return</span> null;
+  <span class="k">try</span> {
+    <span class="k">const</span> json = atob(text.slice(5));
+    <span class="k">const</span> raw = JSON.parse(json);
+    <span class="k">if</span> (!raw || typeof raw !== <span class="s">"object"</span> || (raw.version !== 1 &amp;&amp; raw.version !== 2)) <span class="k">return</span> null;
+    <span class="k">return</span> readSave(json);                        <span class="c">// ไม่เชื่อรหัส เหมือนที่ไม่เชื่อไฟล์</span>
+  } <span class="k">catch</span> { <span class="k">return</span> null; }
+}</code></pre>
+<div class="box warn"><b>รหัส save ไม่ใช่การเข้ารหัส (<a class="kw" href="#kw-encoding-vs-encryption">Encoding vs Encryption</a>)</b>
+base64 แค่ทำให้คัดลอกง่าย ใครก็ถอดและแก้ได้ ตอนนี้ไม่เป็นปัญหาเพราะเกมเล่นคนเดียวและ save อยู่ในเครื่องผู้เล่นเอง ถ้าวันหนึ่งมีอันดับหรือการแข่ง ดูข้อ 17 และ 18</div>
+
+<h2 id="draw"><small>ข้อ 12</small>การวาดภาพ</h2>
+<p>ภาพมีสองชั้นซ้อนกัน ทั้งสองอยู่บน "กระดาน" ขนาด 1672 × 941 ที่ถูกย่อขยายให้พอดีหน้าต่าง (<a class="kw" href="#kw-virtual-resolution">Virtual resolution</a>) โค้ดทั้งเกมจึงคิดพิกัดในระบบเดียว ไม่ว่าจอจริงจะใหญ่แค่ไหน</p>
+<div class="scroll"><table>
+<tr><th>ชั้น</th><th>ใช้ทำ</th><th>เหตุผล</th></tr>
+<tr><td><a class="kw" href="#kw-canvas-2d">Canvas 2D</a> (<code>Stage</code> ใน <code>draw.ts</code>)</td><td>สนาม หุ่น มด effect battle</td><td>ของหลายร้อยชิ้นที่ขยับทุกภาพ วาดเองเร็วกว่าและคุมลำดับได้</td></tr>
+<tr><td><a class="kw" href="#kw-dom">DOM</a> (<code>index.html</code> + <code>main.ts</code>)</td><td>ปุ่ม แถบเลือด หน้าเลือกแผนที่ ต้นไม้วิวัฒน์ Workshop</td><td>ได้ข้อความ การกด focus และ <a class="kw" href="#kw-accessibility">accessibility</a> ของ browser มาโดยไม่ต้องเขียน</td></tr>
+</table></div>
+<p class="file"><code>main.ts</code> · ย่อขยายกระดาน</p>
+<pre><code><span class="k">function</span> resize(): void {
+  scale = Math.min(document.body.clientWidth / 1672, document.body.clientHeight / 941);
+  $(<span class="s">"board"</span>).style.transform = `scale(${scale}) translate(-50%, -50%)`;
+}</code></pre>
+<ul>
+<li><b>Stage อ่านอย่างเดียว:</b> หัวไฟล์ <code>draw.ts</code> เขียนว่า "Reads the game and never changes it" สิ่งที่ Stage เก็บเองมีแต่ของชั่วคราวของภาพ เช่น ประกาย ตัวเลขดาเมจ การสั่นของจอ</li>
+<li><b><a class="kw" href="#kw-sprite-sheet">Sprite sheet</a>:</b> ตัวละครทุกตัวเป็นแผ่นเดียว 6 ช่อง ช่องละ 256 px หันซ้าย (ยืน, เดิน A, เดิน B, โจมตี, เจ็บ, ตาย) วาดกลับด้านเมื่อหันขวา</li>
+<li><b>ลำดับลึก (<a class="kw" href="#kw-depth-sorting">Depth sorting</a>):</b> ทุกตัวถูกเรียงตาม <code>y</code> ก่อนวาด ตัวที่อยู่ล่างของจอจึงบังตัวที่อยู่บน</li>
+<li><b>Effect เป็นภาพเท่านั้น:</b> <code>fx.ts</code> บอกว่าร่างไหนเล่น effect อะไร ใหญ่แค่ไหน ดาเมจและจังหวะที่โดนยังอยู่ในกติกา การเปลี่ยนภาพจึงไม่เปลี่ยนสมดุล</li>
+<li><b>โหลดภาพเมื่อจำเป็น (<a class="kw" href="#kw-lazy-loading">Lazy loading</a>):</b> ภาพหลักโหลดก่อนเริ่ม ภาพของเกรดและ effect โหลดเมื่อถูกใช้ครั้งแรก</li>
+</ul>
+
+<h2 id="page"><small>ข้อ 13</small>หน้าจอและ state ของหน้า</h2>
+<p><code>main.ts</code> เป็นตัวประสานงาน มันถือตัวแปรระดับ module (<a class="kw" href="#kw-global-state">Global state</a>) ไม่กี่ตัวที่บอกว่าผู้เล่นอยู่ตรงไหน หน้าจอเปลี่ยนไปมาตามแผนภาพข้างล่างแบบ <a class="kw" href="#kw-state-machine">State machine</a>: <code>save</code>, <code>field</code>, <code>battle</code>, <code>paused</code> และ <code>held</code> (เวลาที่ป้ายขนาดใหญ่ยังบังเกม)</p>
+<svg viewBox="0 0 980 372" role="img" aria-label="ลำดับหน้าจอ: เลือกแผนที่ สนาม battle ผลลัพธ์ และวิวัฒน์">
+  <rect class="b" x="10" y="130" width="180" height="96" rx="14"/><text class="t" x="28" y="164">เลือกแผนที่</text><text class="d" x="28" y="188">field = null</text><text class="d" x="28" y="208">ปุ่ม EVOLUTION, WORKSHOP</text>
+  <rect class="b hot" x="280" y="130" width="180" height="96" rx="14"/><text class="t" x="298" y="164">สนาม</text><text class="d" x="298" y="188">field มี, battle = null</text><text class="d" x="298" y="208">ของอยู่ใน field.found</text>
+  <rect class="b hot" x="550" y="14" width="180" height="80" rx="14"/><text class="t" x="568" y="48">Battle</text><text class="d" x="568" y="72">field และ battle มี</text>
+  <rect class="b" x="550" y="256" width="180" height="80" rx="14"/><text class="t" x="568" y="290">ผลลัพธ์</text><text class="d" x="568" y="314">bank() แล้ว keep()</text>
+  <rect class="b cool" x="790" y="130" width="180" height="96" rx="14"/><text class="t" x="808" y="164">EVOLUTION</text><text class="d" x="808" y="188">และ WORKSHOP</text><text class="d" x="808" y="208">แก้ save แล้ว keep()</text>
+  <path class="a" d="M190 178H278"/><text class="d" x="212" y="168">ENTER</text>
+  <path class="a" d="M460 150 548 76" marker-start="url(#arrow)"/><text class="d" x="528" y="40" text-anchor="end">จับ carrier · มดกลายพันธุ์ · wave 3</text>
+  <path class="a" d="M460 206 548 280"/><text class="d" x="492" y="266" text-anchor="end">HP หมดในสนาม</text>
+  <path class="a" d="M640 94V254"/><text class="d" x="652" y="180">จบ battle กับราชินี</text>
+  <path class="a" d="M730 290 846 228"/><text class="d" x="800" y="282">EVOLVE</text>
+  <path class="a" d="M550 310C340 350 130 330 100 228"/><text class="d" x="270" y="362">เลือกแผนที่</text>
+</svg>
+<ul>
+<li><b>หน้าจอ:</b> มี 5 หน้า (<code>select, evo, shop, hud, fight</code>) ฟังก์ชัน <code>show()</code> ซ่อนทุกหน้ายกเว้นหน้าที่ต้องการ ป้ายที่ทับเกม (การ์ด, PAUSED, ผลลัพธ์, SAVE) เป็น <code>.cover</code> แยกต่างหาก</li>
+<li><b>Input:</b> คีย์บอร์ด นิ้ว (แตะค้างที่ไหนก็เป็นคันบังคับ) และปุ่มบนจอ ทั้งหมดจบที่คำสั่งเดียวกันของ <code>Field</code> หรือ <code>Battle</code> เช่น <code>f.walk(x, y)</code></li>
+<li><b>ประตูสำหรับทดสอบ (<a class="kw" href="#kw-test-hook">Test hook</a>):</b> <code>window.evo</code> เปิดให้ Playwright อ่าน <code>save()</code>, <code>field()</code>, <code>battle()</code> ได้ การทดสอบจึงจัดฉากได้โดยไม่ต้องเล่นถึงจุดนั้นจริง</li>
+</ul>
+
+<h2 id="bots"><small>ข้อ 14</small>AUTO และ bot: โค้ดเดียว สองงาน</h2>
+<p><code>auto.ts</code> มีฟังก์ชัน <code>steer(f)</code> ที่ตัดสินใจว่าหุ่นควรเดินทางไหน: ลอง 16 ทิศกับยืนนิ่ง ให้คะแนนแต่ละทางจากระยะถึงมด กรด ของบนพื้น และมดกลายพันธุ์ แล้วเลือกทางที่คะแนนดีที่สุด</p>
+<div class="scroll"><table>
+<tr><th>ผู้ใช้</th><th>ใช้อย่างไร</th><th>ได้อะไร</th></tr>
+<tr><td>ปุ่ม AUTO ในเกม</td><td><code>main.ts</code> เรียก <code>autopilot(f)</code> ทุก 5 ก้าวเมื่อผู้เล่นไม่ได้กดอะไร</td><td>ผู้เล่นฟาร์มของในระดับที่เคยชนะเองแล้ว</td></tr>
+<tr><td>Bot (<code>npm run evo-bots</code>)</td><td><code>bots.ts</code> เรียก <code>steer(f)</code> ในลูปที่ไม่มีหน้าจอ</td><td>อัตราชนะต่อร่าง และเวลาจนถึง tier 5</td></tr>
+</table></div>
+<p>เพราะ bot เล่นด้วยโค้ดเดียวกับปุ่ม AUTO ตัวเลขจาก bot จึงบอกสิ่งที่ผู้เล่นที่กด AUTO จะเจอจริง ฟังก์ชัน <code>road()</code> ใน <code>bots.ts</code> จำลองผู้เล่นทั้งเส้นทาง (<a class="kw" href="#kw-simulation">Simulation</a>): เล่น เก็บของ ประกอบ วิวัฒน์ ซ้ำจนถึง tier 5 แล้วรายงานเป็นนาที ตัวเลขนี้คือสิ่งที่เจ้าของใช้ตัดสินอัตราดรอปของราชินี (แบบ D: 2–10.5 ชั่วโมง)</p>
+<div class="box warn"><b>ขีดจำกัดของ bot</b>
+Bot ตอบสนองทันทีและไม่เบื่อ ตัวเลขของมันบอกทิศทางของการปรับสมดุลได้ดี แต่ค่าจริงของผู้เล่นคนต้องวัดจากคนจริง นี่คือเหตุผลที่ขั้นถัดไปของโปรเจกต์คือการให้ผู้ใช้จริงทดสอบ</div>
+
+<h2 id="tests"><small>ข้อ 15</small>การทดสอบ 4 ชั้น</h2>
+<p>ชั้นล่างเร็วและถูก จึงมีมากและรันบ่อย ชั้นบนช้าและแพง จึงมีน้อยและรันก่อนปล่อยเกม แนวคิดนี้เรียกว่า <a class="kw" href="#kw-test-pyramid">Test pyramid</a></p>
+<div class="scroll"><table>
+<tr><th>ชั้น</th><th>คำสั่ง (ใน <code>game/</code>)</th><th>ตรวจอะไร</th><th>เวลา</th></tr>
+<tr><td>1. Type check (<a class="kw" href="#kw-static-type-checking">Static type checking</a>)</td><td><code>npx tsc --noEmit -p .</code></td><td>ชนิดของข้อมูลตรงกันทั้งโปรเจกต์ เช่น ทุก <code>FormId</code> มีข้อมูลครบ</td><td>ไม่กี่วินาที</td></tr>
+<tr><td>2. <a class="kw" href="#kw-unit-test">Unit test</a></td><td><code>npx tsx --test test/*.test.ts</code></td><td>กติกา save สูตร และความสอดคล้องของข้อมูลกับไฟล์ภาพ · 77 tests (39 ของ Metal EVO)</td><td>~20 วินาที</td></tr>
+<tr><td>3. Bot</td><td><code>npm run evo-bots</code></td><td>สมดุล: อัตราชนะ เวลาถึง tier 5 และการเรียนรู้ของมดมีผลจริงไหม</td><td>นาที</td></tr>
+<tr><td>4. Playtest ใน browser (<a class="kw" href="#kw-end-to-end-test">End-to-end test</a>)</td><td><code>npm run evo-play</code></td><td>เกมจริงใน Edge: เล่น 5 แผนที่ด้วยคีย์ และข้อตรวจ 61 ข้อ พร้อมภาพหน้าจอ · ไม่มี error ใน console</td><td>~10 นาที</td></tr>
+</table></div>
+<p>Playtest แยกการตรวจเป็นสองแบบและรายงานบอกชัดว่าข้อไหนเป็นแบบไหน:</p>
+<ul>
+<li><b>Played:</b> กดคีย์เท่านั้น อ่านเกมได้แต่ไม่แก้อะไร พิสูจน์ว่าเกมเล่นจบได้จริง</li>
+<li><b>Staged:</b> จัดฉากผ่าน <code>window.evo</code> ก่อน (เช่น ตั้งเลือดมดเหลือ 1) แล้วใช้ปุ่มจริง พิสูจน์กรณีที่เล่นไปถึงได้ยาก</li>
+</ul>
+<p class="file"><code>playtest.ts</code> · ข้อตรวจของ save (ย่อ)</p>
+<pre><code><span class="k">await</span> check(G, <span class="s">"ของกลางด่านยังไม่เข้า save"</span>, <span class="s">"เก็บ Scrap 3 ในสนาม: save ยังไม่มี · ออกกลางด่าน: ไม่ได้ของ"</span>, <span class="k">true</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">await</span> enterQuiet(p);
+  <span class="k">await</span> ev(p, <span class="s">"evo.field().gain('scrap', 3); 0"</span>);            <span class="c">// จัดฉาก: เก็บของได้</span>
+  <span class="k">const</span> during = <span class="k">await</span> ev&lt;number&gt;(p, <span class="c">/* Scrap ใน save และใน localStorage */</span>);
+  <span class="k">const</span> why = <span class="k">await</span> quitRun(p);                              <span class="c">// ปุ่มจริง: พัก แล้วออกจากด่าน</span>
+  <span class="k">const</span> after = <span class="k">await</span> ev&lt;number&gt;(p, <span class="c">/* เหมือนกัน */</span>);
+  <span class="k">return</span> [!why &amp;&amp; during === 0 &amp;&amp; after === 0, <span class="c">/* ข้อความในรายงาน */</span>];
+});</code></pre>
+<div class="box key"><b>หลักที่ใช้เลือกชั้น</b>
+ตรวจในชั้นที่ถูกที่สุดที่จับ bug นั้นได้ กติกาตรวจด้วย unit test เพราะเร็วและชี้จุดผิดได้ตรง ส่วนสิ่งที่มีแต่ browser ทำได้ (ปุ่มถูกบัง, ขนาดจอ, localStorage, การ reload) ตรวจด้วย Playwright</div>
+
+<h2 id="build"><small>ข้อ 16</small>Build และ deploy</h2>
+<div class="scroll"><table>
+<tr><th>คำสั่ง (ใน <code>game/</code>)</th><th>ผล</th></tr>
+<tr><td><code>npm start</code></td><td>bundle แล้วเปิด server ในเครื่องที่ <code>http://localhost:8080</code></td></tr>
+<tr><td><code>npm run evo-site</code></td><td>ลบและสร้าง <code>docs/play</code> ใหม่: <code>index.html</code>, <code>evo.js</code> (<a class="kw" href="#kw-bundle">bundle</a> เดียว ย่อแล้ว (<a class="kw" href="#kw-minify">Minify</a>)) และภาพทั้งหมด</td></tr>
+<tr><td><code>npm run evo-wiki</code></td><td>เขียน <code>docs/wiki</code> 6 หน้าจากข้อมูลของเกม</td></tr>
+<tr><td><code>npm run evo-plans</code></td><td>คัดลอกตัวเลขจากแผนของเจ้าของลง <code>evo/config</code></td></tr>
+<tr><td><code>uv run --no-project --with pillow --with numpy python game/evo/art.py</code></td><td>สร้าง <code>evo/art</code> จาก <code>docs/GameConcept</code> (ราว 6 นาที)</td></tr>
+</table></div>
+<p><b><a class="kw" href="#kw-deploy">Deploy</a>:</b> GitHub Pages เสิร์ฟโฟลเดอร์ <code>docs/</code> ของ branch <code>master</code> การ push จึงเท่ากับการปล่อยเกม ไม่มี server (<a class="kw" href="#kw-static-hosting">Static hosting</a>) ไม่มีฐานข้อมูล ไม่มีค่าใช้จ่าย เพราะเกมทั้งหมดรันใน browser และ save อยู่ในเครื่องผู้เล่น</p>
+<p class="file"><code>site.ts</code> · ด่านตรวจเล็ก ๆ ที่กันความผิดพลาดจริงที่เคยเกิดได้</p>
+<pre><code><span class="k">if</span> (/(url\(|src=")\//.test(page))
+  <span class="k">throw new</span> Error(<span class="s">"index.html asks for a file from the root of the site: Pages serves it under /ant-kingdom/"</span>);</code></pre>
+<p>เกมถูกเสิร์ฟใต้ <code>/ant-kingdom/play/</code> ไม่ใช่ที่ราก path ที่ขึ้นต้นด้วย <code>/</code> จะใช้ได้ในเครื่องแต่พังบน Pages ตัว build จึงปฏิเสธตั้งแต่ต้น (<a class="kw" href="#kw-fail-fast">Fail fast</a>)</p>
+
+<h2 id="limits"><small>ข้อ 17</small>ข้อจำกัดที่ผู้ออกแบบระบบควรรู้</h2>
+<p>ทุกการออกแบบแลกบางอย่างมา (<a class="kw" href="#kw-trade-off">Trade-off</a>) ส่วนนี้บอกตรง ๆ ว่าตอนนี้แลกอะไรไว้ และเมื่อไรควรกลับมาแก้ ข้อที่ตั้งใจทิ้งไว้ก่อนเพื่อให้เสร็จเร็วเรียกว่า <a class="kw" href="#kw-technical-debt">Technical debt</a></p>
+<div class="scroll"><table>
+<tr><th>ข้อจำกัด</th><th>ผลตอนนี้</th><th>ควรแก้เมื่อ</th></tr>
+<tr><td><code>main.ts</code> ยาว 1,162 บรรทัด และถือ state เป็นตัวแปรระดับ module</td><td>ยังอ่านได้เพราะแบ่งเป็นตอนตามหน้าจอ แต่ทดสอบได้ผ่าน browser เท่านั้น</td><td>เพิ่มหน้าจอใหญ่อีก 1–2 หน้า หรือเริ่มทำ co-op: แยกเป็นไฟล์ต่อหน้าจอ (<a class="kw" href="#kw-refactoring">Refactoring</a>)</td></tr>
+<tr><td>UI สร้างด้วย DOM ตรง ๆ ไม่มี framework</td><td>bundle เล็ก (ราว 190 KB ก่อนย่อ) และไม่มี <a class="kw" href="#kw-dependency">dependency</a> ตอนรัน แต่ต้องอัปเดตหน้าจอเองทุกจุดที่ข้อมูลเปลี่ยน</td><td>หน้าจอที่ข้อมูลเดียวแสดงหลายที่เริ่มไม่ตรงกัน</td></tr>
+<tr><td>Client เป็นผู้ตัดสินทุกอย่าง (<a class="kw" href="#kw-client-side-trust">Client-side trust</a>)</td><td>ผู้เล่นแก้ save หรือเรียก <code>window.evo</code> ได้ ไม่เป็นปัญหาในเกมเล่นคนเดียว</td><td>ก่อนมีอันดับ รางวัล หรือ PvP: ต้องมี server ตัดสิน (<a class="kw" href="#kw-server-authoritative">Server-authoritative</a>) (seed + ปุ่มที่กด เล่นซ้ำบน server ได้ เพราะสนามเป็น deterministic)</td></tr>
+<tr><td>Save อยู่ใน localStorage เครื่องเดียว</td><td>ย้ายเครื่องด้วยรหัส save เท่านั้น · Safari อาจล้างหลังไม่ได้เปิดราวหนึ่งสัปดาห์</td><td>หลังผู้ใช้จริงทดสอบ ถ้ามีคนเล่นต่อเนื่อง: ดูข้อ 18</td></tr>
+<tr><td>Battle ในหน้าเกมไม่ผูกกับ seed</td><td>เล่นซ้ำ bug ของ battle จาก <code>?seed=</code> ไม่ได้</td><td>มี bug ของ battle ที่ทำซ้ำยาก: ให้ battle สร้าง Rng จาก seed ของสนามและลำดับของ battle</td></tr>
+<tr><td>ตัวเลขสมดุลมาจาก bot และการคาดเดาแรก</td><td>ยังไม่เคยเทียบกับผู้เล่นจริงหลายคน</td><td>รอบทดสอบกับผู้ใช้จริงที่กำลังจะเริ่ม</td></tr>
+<tr><td>ลำดับใน <code>ITEMS</code> คือลำดับช่องใน <code>items.webp</code></td><td>แทรกไอเทมกลางรายการจะทำให้ไอคอนเลื่อน</td><td>เพิ่มไอเทมใหม่ต่อท้ายเสมอ และรัน <code>art.py</code> ใหม่</td></tr>
+<tr><td>เสียงมาจาก <code>fort/sound.ts</code> ของเกมก่อนหน้า</td><td>ใช้ได้ แต่เป็นการพึ่งข้ามโฟลเดอร์เกม</td><td>ลบเกมเก่า หรือทำเสียงเฉพาะของ Metal EVO</td></tr>
+</table></div>
+
+<h2 id="cloud"><small>ข้อ 18 · ข้อเสนอ ยังไม่มีในเกม</small>ทางไป login และ cloud save</h2>
+<p>เจ้าของคิดไว้ว่าต่อไปอาจให้ login ด้วย ID แล้วบันทึกลง Firebase หรือ Google Sheet โครงสร้างตอนนี้เอื้อให้ทำได้โดยแตะโค้ดน้อย เพราะ save เข้าออกผ่านประตูแค่สองบาน ข้อเสนอข้างล่างเพิ่ม <a class="kw" href="#kw-interface">interface</a> ชื่อ <code>SaveStore</code> เพื่อให้สลับที่เก็บได้ (<a class="kw" href="#kw-abstraction">Abstraction</a>) และบันทึกในเครื่องก่อนเสมอ (<a class="kw" href="#kw-offline-first">Offline-first</a>): <code>readSave(text)</code> ตอนเปิดเกม และ <code>keep()</code> ตอนบันทึก</p>
+<pre><code><span class="c">// ข้อเสนอ: ที่เก็บ save แบบสลับได้ (ยังไม่มีในเกม)</span>
+<span class="k">interface</span> SaveStore {
+  load(): Promise&lt;string | null&gt;;      <span class="c">// คืน JSON ของ save หรือ null</span>
+  store(json: string): Promise&lt;void&gt;;
+}
+<span class="k">const</span> local: SaveStore = {
+  load: <span class="k">async</span> () =&gt; localStorage.getItem(<span class="s">"metal-evo"</span>),
+  store: <span class="k">async</span> (json) =&gt; localStorage.setItem(<span class="s">"metal-evo"</span>, json),
+};
+<span class="c">// cloud: SaveStore ที่เรียก Firebase หรือ API ของเรา โดยมี local เป็นสำเนาเสมอ</span>
+
+<span class="k">function</span> keep(): void {
+  <span class="k">const</span> json = JSON.stringify(save);
+  void local.store(json);              <span class="c">// เร็วและใช้ได้แม้ไม่มีเน็ต</span>
+  void cloud?.store(json);             <span class="c">// ตามไปทีหลัง ถ้า login อยู่</span>
+}</code></pre>
+<h3>เรื่องที่ต้องตัดสินใจก่อนลงมือ</h3>
+<div class="scroll"><table>
+<tr><th>คำถาม</th><th>ทำไมสำคัญ</th><th>แนวทางที่แนะนำ</th></tr>
+<tr><td>สอง save ไม่ตรงกัน ใครชนะ (เล่นบนมือถือแล้วมาเปิดบนคอม) (<a class="kw" href="#kw-conflict-resolution">Conflict resolution</a>)</td><td>เลือกผิดคือผู้เล่นเสียความคืบหน้า</td><td>เพิ่ม <code>savedAt</code> และ <code>runs</code> ใน save · ถ้าต่างกัน ให้ผู้เล่นเลือกเองพร้อมบอกจำนวนร่างและรอบของแต่ละฝั่ง เหมือนที่หน้า SAVE ทำตอนโหลดรหัส</td></tr>
+<tr><td>Firebase หรือ Google Sheet</td><td>Google Sheet ไม่ได้ออกแบบให้ผู้ใช้หลายคนเขียนพร้อมกัน และต้องมีตัวกลางถือกุญแจ ถ้าใส่กุญแจ (<a class="kw" href="#kw-api-key">API key</a>) ในหน้าเว็บ ใครก็แก้ข้อมูลของทุกคนได้</td><td>Firebase (Auth + Firestore) (<a class="kw" href="#kw-authentication">Authentication</a>) พร้อม security rule (<a class="kw" href="#kw-security-rules">Security rules</a>) ที่ให้แต่ละคนอ่านเขียนได้เฉพาะเอกสารของตัวเอง · Google Sheet เหมาะกับการเก็บแบบสอบถามของผู้ทดสอบมากกว่า</td></tr>
+<tr><td>เชื่อ save จาก client ไหม</td><td>ถ้ามีอันดับ คนจะแก้ save</td><td>ยังเชื่อได้ตราบที่เล่นคนเดียว · <code>readSave</code> ยังต้องรันกับทุก save ที่อ่านจาก cloud</td></tr>
+<tr><td>ข้อมูลส่วนตัว</td><td>login แปลว่าเราเก็บตัวตนของผู้เล่น</td><td>เก็บให้น้อยที่สุด (<a class="kw" href="#kw-data-minimization">Data minimization</a>): รหัสผู้ใช้ที่ระบบ login ให้ และ save เท่านั้น</td></tr>
+</table></div>
+<div class="box good"><b>สิ่งที่ทำไว้แล้วและใช้ต่อได้ทันที</b>
+<code>readSave</code> ที่ตรวจทุกค่า, <code>version</code> กับ migration, test ที่ล็อก id, และรหัส save ที่พิสูจน์แล้วว่า save ทั้งก้อนเดินทางเป็นข้อความได้ cloud save คือการส่งข้อความก้อนเดียวกันนี้ไปเก็บที่อื่น</div>
+
+<h2 id="howto"><small>ข้อ 19</small>วิธีเพิ่มของใหม่</h2>
+<h3>เพิ่มไอเทม</h3>
+<ol>
+<li>เพิ่ม id <b>ต่อท้าย</b> <code>ITEMS</code> ใน <code>data.ts</code> และชื่อที่แสดง</li>
+<li>เพิ่มภาพในต้นฉบับ แล้วรัน <code>art.py</code> ให้ <code>items.webp</code> มีช่องใหม่</li>
+<li>บอกว่าได้จากไหน (ตารางของตก หรือสูตรใน Workshop) และใช้ทำอะไร</li>
+<li>รัน test: test ของข้อมูลจะบอกถ้าภาพหรือสูตรไม่ครบ แล้วเพิ่ม id ใหม่ใน <code>test/save-ids.json</code></li>
+<li>รัน <code>npm run evo-wiki</code> หน้าไอเทมจะมีของใหม่เอง</li>
+</ol>
+<h3>เพิ่ม field ใน save</h3>
+<ol>
+<li>เพิ่มใน <code>interface Save</code> และค่าเริ่มต้นใน <code>newSave()</code></li>
+<li>เพิ่มการตรวจใน <code>readSave</code> ถ้าลืมขั้นนี้ ค่าจะหายทุกครั้งที่เปิดเกมใหม่ และ test "save อ่านกลับได้เหมือนเดิม" จะ fail</li>
+<li>เรียก <code>keep()</code> หลังจุดที่ค่าเปลี่ยน</li>
+<li>เพิ่ม key ใน <code>test/save-ids.json</code> · ไม่ต้องขึ้น version ถ้าเป็นการเพิ่มอย่างเดียว</li>
+</ol>
+<h3>เพิ่มกติกาที่มีความสุ่มในสนาม</h3>
+<ol>
+<li>ใช้ <code>this.rng</code> เท่านั้น ห้ามใช้ <code>Math.random()</code> หรือ <code>Date.now()</code></li>
+<li>ถ้าระบบใหม่ไม่ควรเปลี่ยนผลของ seed เดิม ให้สร้าง Rng แยกจาก seed เหมือน <code>rng2</code></li>
+<li>บอกหน้าจอด้วย event ใหม่ใน <code>Event</code> แล้วให้ <code>stage.event</code> และ <code>react</code> รับ</li>
+<li>เขียน unit test ที่ระบุ seed แล้วรัน bot เทียบก่อนและหลัง</li>
+</ol>
+<h3>ก่อน push ทุกครั้ง</h3>
+<pre><code>cd game
+npx tsc --noEmit -p .            <span class="c"># ชนิดข้อมูล</span>
+npx tsx --test test/*.test.ts    <span class="c"># กติกาและ save</span>
+npm run evo-play                 <span class="c"># เกมจริงใน Edge</span>
+npm run evo-site                 <span class="c"># สร้าง docs/play ใหม่</span>
+npm run evo-wiki                 <span class="c"># สร้าง docs/wiki ใหม่</span></code></pre>
+
+<h2 id="words"><small>ข้อ 20</small>Keyword ทางเทคนิค</h2>
+<p>คำเหล่านี้คือชื่อที่ทีมพัฒนาใช้เรียกแนวคิดในเอกสารนี้ รวม 101 คำ จัดตามเรื่อง ใช้ชื่อภาษาอังกฤษตามนี้เวลาคุยกับทีมได้เลย</p>
+<h3>โครงสร้างของโค้ด</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-separation-of-concerns"><td><b>Separation of concerns</b></td><td>แบ่งโค้ดเป็นส่วนที่แต่ละส่วนรับผิดชอบเรื่องเดียว เช่น กติกาไม่ปนกับการวาดภาพ</td></tr>
+<tr id="kw-layered-architecture"><td><b>Layered architecture</b></td><td>จัดโค้ดเป็นชั้น ชั้นบนเรียกใช้ชั้นล่างได้ แต่ชั้นล่างไม่รู้จักชั้นบน</td></tr>
+<tr id="kw-one-way-dependency"><td><b>One-way dependency</b></td><td>การพึ่งพาที่ไปทางเดียว A ใช้ B ได้ แต่ B ต้องไม่ใช้ A</td></tr>
+<tr id="kw-dependency"><td><b>Dependency</b></td><td>โค้ดหรือ library ที่โค้ดของเราต้องมีจึงจะทำงานได้</td></tr>
+<tr id="kw-decoupling"><td><b>Decoupling</b></td><td>ทำให้สองส่วนรู้จักกันน้อยที่สุด แก้ส่วนหนึ่งแล้วอีกส่วนไม่พัง</td></tr>
+<tr id="kw-headless"><td><b>Headless</b></td><td>รันโปรแกรมโดยไม่มีหน้าจอ เช่น รันกติกาของเกมใน Node เพื่อ test หรือให้ bot เล่น</td></tr>
+<tr id="kw-game-engine"><td><b>Game engine</b></td><td>ชุดเครื่องมือสำเร็จรูปสำหรับทำเกม เช่น Unity หรือ Godot เกมนี้ไม่ใช้</td></tr>
+<tr id="kw-framework"><td><b>Framework</b></td><td>โครงสำเร็จรูปที่กำหนดวิธีเขียนแอป เช่น React เกมนี้ไม่ใช้สำหรับ UI</td></tr>
+<tr id="kw-code-reuse"><td><b>Code reuse</b></td><td>ใช้โค้ดชุดเดียวในหลายที่ แทนการเขียนซ้ำ แก้ที่เดียวได้ผลทุกที่</td></tr>
+<tr id="kw-interface"><td><b>Interface</b></td><td>ข้อตกลงว่าส่วนหนึ่งมีคำสั่งอะไรให้เรียก โดยไม่บอกว่าข้างในทำอย่างไร</td></tr>
+<tr id="kw-abstraction"><td><b>Abstraction</b></td><td>ซ่อนรายละเอียดไว้หลัง interface เพื่อสลับของข้างในได้โดยผู้ใช้ไม่ต้องแก้โค้ด</td></tr>
+<tr id="kw-api"><td><b>API</b></td><td>ชุดคำสั่งที่ส่วนหนึ่งเปิดให้ส่วนอื่นเรียกใช้</td></tr>
+<tr id="kw-hard-code"><td><b>Hard-code</b></td><td>เขียนค่าหรือกรณีเฉพาะลงในโค้ดตรง ๆ แทนการอ่านจากข้อมูล ทำให้แก้ยาก</td></tr>
+</table></div>
+<h3>Game loop และเวลา</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-game-loop"><td><b>Game loop</b></td><td>วงที่เกมทำซ้ำตลอดเวลา: รับ input เดินกติกา แล้ววาดภาพ</td></tr>
+<tr id="kw-fixed-timestep"><td><b>Fixed timestep</b></td><td>กติกาเดินเป็นก้าวที่ยาวเท่ากันเสมอ (เกมนี้ 1/30 วินาที) ไม่ขึ้นกับความเร็วจอ</td></tr>
+<tr id="kw-delta-time"><td><b>Delta time</b></td><td>เวลาที่ผ่านไปจริงตั้งแต่ภาพที่แล้ว มักเขียนว่า dt</td></tr>
+<tr id="kw-accumulator"><td><b>Accumulator</b></td><td>ตัวแปรที่สะสมเวลาที่ยังไม่ได้จำลอง แล้วถูกหักทีละก้าว (ในเกมนี้ชื่อ late)</td></tr>
+<tr id="kw-interpolation"><td><b>Interpolation</b></td><td>วาดตำแหน่งที่อยู่ระหว่างก้าวก่อนกับก้าวนี้ เพื่อให้ภาพลื่น</td></tr>
+<tr id="kw-frame-rate"><td><b>Frame rate</b></td><td>จำนวนภาพที่วาดต่อวินาที (FPS) ขึ้นกับจอและเครื่องของผู้เล่น</td></tr>
+<tr id="kw-frame-time"><td><b>Frame time</b></td><td>เวลาที่ใช้ทำหนึ่งภาพ 16.7 ms เท่ากับ 60 FPS</td></tr>
+<tr id="kw-spiral-of-death"><td><b>Spiral of death</b></td><td>เกมตามเวลาไม่ทัน จึงต้องจำลองหลายก้าวต่อภาพ ซึ่งยิ่งช้าลงอีก กันด้วยการจำกัด dt</td></tr>
+<tr id="kw-turn-based"><td><b>Turn-based</b></td><td>เกมที่ผลัดกันเล่นเป็นตา ไม่เดินตามเวลาจริง</td></tr>
+</table></div>
+<h3>ความสุ่มและการเล่นซ้ำ</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-determinism"><td><b>Determinism</b></td><td>ข้อมูลเข้าเหมือนเดิม ได้ผลเหมือนเดิมทุกครั้ง</td></tr>
+<tr id="kw-seed"><td><b>Seed</b></td><td>เลขตั้งต้นของตัวสุ่ม seed เดียวกันให้ลำดับเลขสุ่มเดียวกัน</td></tr>
+<tr id="kw-prng"><td><b>PRNG</b></td><td>Pseudo-random number generator: ตัวสร้างเลขที่ดูสุ่ม แต่คำนวณจาก seed จึงทำซ้ำได้</td></tr>
+<tr id="kw-reproducibility"><td><b>Reproducibility</b></td><td>ทำให้ผลหรือ bug เกิดซ้ำได้ตามต้องการ ซึ่งจำเป็นต่อการแก้ bug</td></tr>
+<tr id="kw-rng-stream"><td><b>RNG stream</b></td><td>ลำดับเลขสุ่มหนึ่งสาย ระบบที่มีสายของตัวเองจะไม่รบกวนเลขสุ่มของระบบอื่น</td></tr>
+<tr id="kw-flaky-test"><td><b>Flaky test</b></td><td>test ที่บางครั้งผ่านบางครั้งตกโดยโค้ดไม่ได้เปลี่ยน มักเกิดจากความสุ่มหรือจังหวะเวลา</td></tr>
+</table></div>
+<h3>Event และข้อมูล</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-event-queue"><td><b>Event queue</b></td><td>รายการสิ่งที่เพิ่งเกิด ซึ่งฝั่งหนึ่งจดและอีกฝั่งมาอ่านทีหลัง</td></tr>
+<tr id="kw-callback"><td><b>Callback</b></td><td>ฟังก์ชันที่เราส่งให้โค้ดอื่นเรียกกลับเมื่อมีบางอย่างเกิดขึ้น</td></tr>
+<tr id="kw-game-state"><td><b>Game state</b></td><td>ข้อมูลทั้งหมดที่บอกว่าเกมอยู่ในสภาพไหนตอนนี้</td></tr>
+<tr id="kw-data-driven-design"><td><b>Data-driven design</b></td><td>พฤติกรรมของเกมกำหนดด้วยตารางข้อมูล โค้ดอ่านตาราง ไม่เขียนกรณีเฉพาะทีละตัว</td></tr>
+<tr id="kw-config"><td><b>Config</b></td><td>ไฟล์ตัวเลขและตัวเลือกที่แยกจากโค้ด แก้ได้โดยไม่แตะโค้ด</td></tr>
+<tr id="kw-single-source-of-truth"><td><b>Single source of truth</b></td><td>ข้อมูลหนึ่งอย่างเก็บที่เดียว ที่อื่นอ่านจากตรงนั้น จึงไม่มีสองที่ที่ขัดกัน</td></tr>
+<tr id="kw-asset-pipeline"><td><b>Asset pipeline</b></td><td>ขั้นตอนอัตโนมัติที่แปลงไฟล์ต้นฉบับ (ภาพ แผน) เป็นไฟล์ที่เกมใช้</td></tr>
+<tr id="kw-manifest"><td><b>Manifest</b></td><td>ไฟล์รายการที่บอกว่าชุดข้อมูลมีอะไรบ้างและแต่ละชิ้นมีค่าอะไร</td></tr>
+</table></div>
+<h3>AI ของมด</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-pathfinding"><td><b>Pathfinding</b></td><td>การหาเส้นทางจากจุดหนึ่งไปอีกจุดโดยหลบสิ่งกีดขวาง</td></tr>
+<tr id="kw-astar"><td><b>A*</b></td><td>อัลกอริทึมหาทางที่สั้นที่สุดจากจุดหนึ่งไปเป้าหมาย คิดแยกทีละตัว</td></tr>
+<tr id="kw-bfs"><td><b>BFS</b></td><td>Breadth-first search: ค้นออกจากจุดเริ่มทีละชั้น ช่องใกล้ก่อนช่องไกล</td></tr>
+<tr id="kw-flow-field"><td><b>Flow field</b></td><td>ตารางที่ทุกช่องรู้ระยะถึงเป้าหมาย มดทุกตัวใช้ตารางเดียวกันหาทาง</td></tr>
+<tr id="kw-exponential-moving-average"><td><b>Exponential moving average</b></td><td>ค่าเฉลี่ยที่ให้น้ำหนักกับสิ่งที่เพิ่งเกิดมากกว่าของเก่า</td></tr>
+<tr id="kw-softmax"><td><b>Softmax</b></td><td>วิธีแปลงคะแนนเป็นสัดส่วน คะแนนสูงกว่าได้ส่วนมากกว่าแบบทวีคูณ</td></tr>
+<tr id="kw-exploration-vs-exploitation"><td><b>Exploration vs exploitation</b></td><td>สมดุลระหว่างลองสิ่งที่ยังไม่แน่ใจ กับใช้สิ่งที่รู้ว่าได้ผล</td></tr>
+<tr id="kw-control-group"><td><b>Control group</b></td><td>กลุ่มที่ไม่ได้รับการเปลี่ยนแปลง ใช้เทียบว่าสิ่งที่เปลี่ยนมีผลจริงไหม</td></tr>
+<tr id="kw-payoff-matrix"><td><b>Payoff matrix</b></td><td>ตารางที่บอกผลของทุกคู่ตัวเลือกของสองฝ่าย</td></tr>
+<tr id="kw-simultaneous-move-game"><td><b>Simultaneous-move game</b></td><td>เกมที่สองฝ่ายเลือกพร้อมกันโดยไม่เห็นตัวเลือกของอีกฝ่าย เช่น เป่ายิ้งฉุบ</td></tr>
+<tr id="kw-online-learning"><td><b>Online learning</b></td><td>เรียนรู้ทีละนิดระหว่างใช้งานจริง ไม่ต้องฝึกล่วงหน้า</td></tr>
+<tr id="kw-prior"><td><b>Prior</b></td><td>ความเชื่อตั้งต้นก่อนเห็นข้อมูล</td></tr>
+<tr id="kw-smoothing"><td><b>Smoothing</b></td><td>ผสมความเชื่อตั้งต้นเข้ากับจำนวนที่นับได้ เพื่อไม่ให้ข้อมูลน้อยชี้นำเกินไป</td></tr>
+<tr id="kw-backoff"><td><b>Backoff</b></td><td>เมื่อข้อมูลของกรณีละเอียดมีน้อย ให้ถอยไปใช้สถิติของกรณีที่กว้างกว่า</td></tr>
+<tr id="kw-expected-value"><td><b>Expected value</b></td><td>ค่าเฉลี่ยของผลที่คาดว่าจะได้ ถ่วงด้วยโอกาสของแต่ละกรณี</td></tr>
+<tr id="kw-explainability"><td><b>Explainability</b></td><td>ความสามารถอธิบายได้ว่าทำไมระบบตัดสินใจแบบนั้น</td></tr>
+<tr id="kw-black-box"><td><b>Black box</b></td><td>ระบบที่เห็นแต่ข้อมูลเข้าและผลออก ไม่รู้ว่าข้างในตัดสินใจอย่างไร</td></tr>
+<tr id="kw-neural-network"><td><b>Neural network</b></td><td>โมเดล machine learning ที่เรียนจากข้อมูลจำนวนมาก มักอธิบายการตัดสินใจได้ยาก</td></tr>
+<tr id="kw-reinforcement-learning"><td><b>Reinforcement learning</b></td><td>การเรียนรู้จากรางวัลและบทลงโทษผ่านการลองผิดลองถูก (RL)</td></tr>
+<tr id="kw-bot"><td><b>Bot</b></td><td>โปรแกรมที่เล่นเกมแทนคน ใช้ทดสอบและวัดสมดุล</td></tr>
+<tr id="kw-simulation"><td><b>Simulation</b></td><td>การจำลองเหตุการณ์ด้วยโปรแกรม เพื่อดูผลโดยไม่ต้องให้คนเล่นจริง</td></tr>
+<tr id="kw-game-balance"><td><b>Game balance</b></td><td>ความพอดีของความยาก รางวัล และเวลาที่ใช้ในเกม</td></tr>
+</table></div>
+<h3>Save และความปลอดภัยของข้อมูล</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-persistence"><td><b>Persistence</b></td><td>การเก็บข้อมูลให้อยู่ต่อหลังปิดโปรแกรม</td></tr>
+<tr id="kw-localstorage"><td><b>localStorage</b></td><td>ที่เก็บข้อมูลของ browser แยกตามเว็บและเครื่อง อยู่จนกว่าจะถูกล้าง</td></tr>
+<tr id="kw-serialization"><td><b>Serialization</b></td><td>แปลง object ในหน่วยความจำเป็นข้อความ (เช่น JSON) เพื่อเก็บหรือส่ง</td></tr>
+<tr id="kw-schema"><td><b>Schema</b></td><td>รูปร่างของข้อมูล: มี field อะไร ชนิดอะไร</td></tr>
+<tr id="kw-schema-versioning"><td><b>Schema versioning</b></td><td>ใส่เลขรุ่นไว้ในข้อมูล เพื่อรู้ว่าต้องอ่านด้วยรูปแบบไหน</td></tr>
+<tr id="kw-migration"><td><b>Migration</b></td><td>โค้ดที่แปลงข้อมูลรุ่นเก่าให้เป็นรูปแบบรุ่นใหม่</td></tr>
+<tr id="kw-backward-compatibility"><td><b>Backward compatibility</b></td><td>โปรแกรมรุ่นใหม่ยังอ่านข้อมูลของรุ่นเก่าได้</td></tr>
+<tr id="kw-input-validation"><td><b>Input validation</b></td><td>ตรวจข้อมูลที่มาจากนอกโปรแกรมก่อนใช้ ไม่เชื่อว่ามันถูกต้อง</td></tr>
+<tr id="kw-allow-list"><td><b>Allow-list</b></td><td>รับเฉพาะสิ่งที่อยู่ในรายการที่รู้จัก ที่เหลือทิ้ง</td></tr>
+<tr id="kw-base64"><td><b>Base64</b></td><td>วิธีเขียนข้อมูลเป็นตัวอักษรที่คัดลอกและส่งได้ง่าย ไม่ได้ซ่อนเนื้อหา</td></tr>
+<tr id="kw-encoding-vs-encryption"><td><b>Encoding vs Encryption</b></td><td>Encoding เปลี่ยนรูปแบบให้ส่งง่าย ใครก็ถอดได้ ส่วน Encryption ต้องมีกุญแจจึงอ่านได้</td></tr>
+<tr id="kw-client-side-trust"><td><b>Client-side trust</b></td><td>เชื่อผลที่เครื่องของผู้เล่นคำนวณ ซึ่งผู้เล่นแก้ไขได้</td></tr>
+<tr id="kw-server-authoritative"><td><b>Server-authoritative</b></td><td>ให้ server เป็นผู้ตัดสินผลของเกม เครื่องผู้เล่นแค่ส่งคำสั่ง จึงโกงยาก</td></tr>
+</table></div>
+<h3>ภาพและหน้าจอ</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-canvas-2d"><td><b>Canvas 2D</b></td><td>พื้นที่วาดภาพของ browser ที่โค้ดวาดเองทีละ pixel ทุกภาพ</td></tr>
+<tr id="kw-dom"><td><b>DOM</b></td><td>โครงสร้างของหน้าเว็บ (ปุ่ม ข้อความ กล่อง) ที่ browser จัดการให้</td></tr>
+<tr id="kw-virtual-resolution"><td><b>Virtual resolution</b></td><td>ออกแบบทุกอย่างบนขนาดสมมติขนาดเดียว แล้วย่อขยายให้พอดีจอจริง</td></tr>
+<tr id="kw-sprite-sheet"><td><b>Sprite sheet</b></td><td>ภาพแผ่นเดียวที่รวมหลายท่าของตัวละคร วาดทีละช่อง</td></tr>
+<tr id="kw-depth-sorting"><td><b>Depth sorting</b></td><td>เรียงลำดับการวาด เพื่อให้ของที่อยู่ใกล้ผู้ชมบังของที่อยู่ไกล</td></tr>
+<tr id="kw-lazy-loading"><td><b>Lazy loading</b></td><td>โหลดไฟล์เมื่อจะใช้ครั้งแรก ไม่โหลดทั้งหมดตอนเริ่ม</td></tr>
+<tr id="kw-accessibility"><td><b>Accessibility</b></td><td>การทำให้ทุกคนใช้งานได้ รวมถึงผู้ใช้คีย์บอร์ดและโปรแกรมอ่านจอ</td></tr>
+<tr id="kw-state-machine"><td><b>State machine</b></td><td>ระบบที่อยู่ได้ทีละสถานะ และเปลี่ยนสถานะตามเหตุการณ์ที่กำหนด</td></tr>
+<tr id="kw-global-state"><td><b>Global state</b></td><td>ตัวแปรที่โค้ดหลายส่วนอ่านและแก้ได้ ใช้ง่ายแต่ตามหาที่มาของ bug ยาก</td></tr>
+<tr id="kw-test-hook"><td><b>Test hook</b></td><td>ช่องที่โปรแกรมเปิดไว้ให้การทดสอบเข้าไปอ่านหรือจัดฉาก</td></tr>
+</table></div>
+<h3>การทดสอบ</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-test-pyramid"><td><b>Test pyramid</b></td><td>แนวคิดว่าควรมี test เร็วและถูกจำนวนมากเป็นฐาน และ test ช้าและแพงจำนวนน้อยอยู่บนสุด</td></tr>
+<tr id="kw-static-type-checking"><td><b>Static type checking</b></td><td>ให้ compiler ตรวจชนิดของข้อมูลก่อนรัน จับความผิดได้โดยไม่ต้องรันโปรแกรม</td></tr>
+<tr id="kw-unit-test"><td><b>Unit test</b></td><td>test ของส่วนเล็ก ๆ หนึ่งส่วน รันเร็วและชี้จุดผิดได้ตรง</td></tr>
+<tr id="kw-end-to-end-test"><td><b>End-to-end test</b></td><td>test ที่ใช้โปรแกรมจริงทั้งระบบเหมือนผู้ใช้ เช่น กดปุ่มใน browser (E2E)</td></tr>
+<tr id="kw-regression-test"><td><b>Regression test</b></td><td>test ที่กันไม่ให้สิ่งที่เคยถูกกลับมาพังอีก</td></tr>
+<tr id="kw-snapshot"><td><b>Snapshot</b></td><td>ไฟล์ที่บันทึกสภาพที่ถูกต้องไว้ แล้วให้ test เทียบกับของปัจจุบัน</td></tr>
+</table></div>
+<h3>Build, deploy และการตัดสินใจเชิงระบบ</h3>
+<div class="scroll"><table class="words">
+<tr><th>Keyword</th><th>ความหมาย</th></tr>
+<tr id="kw-bundle"><td><b>Bundle</b></td><td>ไฟล์ JavaScript ไฟล์เดียวที่รวมทุก module (เกมนี้สร้างด้วย esbuild)</td></tr>
+<tr id="kw-minify"><td><b>Minify</b></td><td>ย่อโค้ดให้ไฟล์เล็กลงโดยไม่เปลี่ยนการทำงาน</td></tr>
+<tr id="kw-deploy"><td><b>Deploy</b></td><td>การนำโปรแกรมรุ่นใหม่ขึ้นไปให้ผู้ใช้จริงใช้</td></tr>
+<tr id="kw-static-hosting"><td><b>Static hosting</b></td><td>เสิร์ฟไฟล์สำเร็จรูปอย่างเดียว ไม่มีโปรแกรมฝั่ง server เช่น GitHub Pages</td></tr>
+<tr id="kw-fail-fast"><td><b>Fail fast</b></td><td>ให้โปรแกรมหยุดและบอกความผิดทันทีที่พบ ดีกว่าปล่อยให้ไปพังทีหลัง</td></tr>
+<tr id="kw-trade-off"><td><b>Trade-off</b></td><td>การได้อย่างหนึ่งโดยยอมเสียอีกอย่าง</td></tr>
+<tr id="kw-technical-debt"><td><b>Technical debt</b></td><td>ทางลัดในโค้ดที่ทำให้เสร็จเร็ววันนี้ แต่ต้องจ่ายคืนด้วยการแก้ที่ยากขึ้นในวันหน้า</td></tr>
+<tr id="kw-refactoring"><td><b>Refactoring</b></td><td>ปรับโครงสร้างโค้ดให้ดีขึ้นโดยไม่เปลี่ยนสิ่งที่โปรแกรมทำ</td></tr>
+<tr id="kw-offline-first"><td><b>Offline-first</b></td><td>ออกแบบให้ใช้งานได้โดยไม่มีเน็ต แล้วค่อยส่งข้อมูลขึ้น server เมื่อมีเน็ต</td></tr>
+<tr id="kw-conflict-resolution"><td><b>Conflict resolution</b></td><td>กติกาตัดสินว่าใช้ข้อมูลชุดไหน เมื่อสองที่แก้ข้อมูลเดียวกันไม่ตรงกัน</td></tr>
+<tr id="kw-authentication"><td><b>Authentication</b></td><td>การยืนยันว่าผู้ใช้เป็นใคร เช่น login</td></tr>
+<tr id="kw-security-rules"><td><b>Security rules</b></td><td>กฎฝั่ง server ที่กำหนดว่าใครอ่านหรือเขียนข้อมูลชุดไหนได้</td></tr>
+<tr id="kw-api-key"><td><b>API key</b></td><td>รหัสลับที่โปรแกรมใช้ยืนยันตัวกับบริการ ถ้าอยู่ในหน้าเว็บ ทุกคนเห็นได้</td></tr>
+<tr id="kw-data-minimization"><td><b>Data minimization</b></td><td>เก็บข้อมูลส่วนตัวเท่าที่จำเป็นต้องใช้เท่านั้น</td></tr>
+</table></div>
+
+<footer>
+เอกสารที่เกี่ยวข้อง: <a href="../Spec/GAME.md">GAME.md</a> (กติกาของเกม) · <a href="../../decisions/0033-metal-evo.md">ADR 0033</a> (เหตุผลของการตัดสินใจแต่ละข้อ) · <a href="../../wiki/">Wiki</a> · <a href="../../Project/results/evo-playtest/">ผลทดสอบใน browser</a> · <a href="../../play/">เล่นเกม</a><br>
+เอกสารนี้เขียนด้วยมือ ไม่ได้สร้างจากโค้ด เมื่อโครงสร้างเปลี่ยนต้องแก้ตาม
+</footer>
+</main>
+</div>
+<script>
+// A keyword shows its meaning from the list in section 20. Without this script the keyword is a link to its row.
+const tip = Object.assign(document.createElement("div"), { id: "tip", hidden: true });
+tip.setAttribute("role", "tooltip");
+document.body.append(tip);
+let pinned = null;
+function show(a) {
+  const row = document.querySelector(a.getAttribute("href"));
+  if (!row) return;
+  tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: row.cells[0].textContent }), row.cells[1].textContent);
+  tip.hidden = false;
+  const r = a.getBoundingClientRect();
+  const x = Math.min(Math.max(8, r.left), innerWidth - tip.offsetWidth - 8);
+  const y = r.top - tip.offsetHeight - 8;
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y < 8 ? r.bottom + 8 : y}px`;
+}
+function hide() { tip.hidden = true; pinned = null; }
+for (const a of document.querySelectorAll("a.kw")) {
+  a.setAttribute("aria-describedby", "tip");
+  a.addEventListener("mouseenter", () => show(a));
+  a.addEventListener("mouseleave", () => { if (pinned !== a) hide(); });
+  a.addEventListener("focus", () => show(a));
+  a.addEventListener("blur", hide);
+  a.addEventListener("click", (e) => { // a tap keeps it open; a second tap closes it
+    e.preventDefault();
+    e.stopPropagation();
+    if (pinned === a) return hide();
+    show(a);
+    pinned = a;
+  });
+}
+addEventListener("click", hide);
+addEventListener("scroll", hide, { passive: true });
+addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+</script>
+</body>
+</html>

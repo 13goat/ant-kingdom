@@ -7,7 +7,7 @@ import { Rng } from "../sim/rng.ts";
 import { Battle, emptyMemory, MOVES, PAY, type Memory, type Move } from "./battle.ts";
 import { FAMILY, FORM_IDS, FORMS, TRIBES, type FormId, type Item, type Tribe, type Tune } from "./data.ts";
 import { duelSetup, Field, HZ, QUEEN, type Opinion, type QueenParams } from "./field.ts";
-import { add, assemble, evolve, missing, newSave, queenLoot, soldierLoot, type Save } from "./meta.ts";
+import { assemble, bank, evolve, missing, newSave, queenLoot, soldierLoot, type Save } from "./meta.ts";
 import { CALLERS, steer, wantsSkill } from "./auto.ts";
 import { mutantLoot } from "./mutant.ts";
 
@@ -77,8 +77,7 @@ export const road = (seed: number, tribe: Tribe, most = 400): string => {
     const level = Math.min(save.open[tribe], FORMS[save.active].tier);
     const f = run(seed * 1000 + save.runs, tribe, level, save.active, { opinion: save.opinions[tribe], memory: save.memory });
     seconds += f.time + (f.duels ?? []).reduce((a, d) => a + 3 * Number(d.split(":")[2]), 0);
-    for (const [i, n] of Object.entries(f.found)) add(save.bag, i as Item, n);
-    for (const [i, n] of Object.entries(f.fragsFound)) add(save.frags, i as Item, n);
+    bank(save, f.found, f.fragsFound);
     for (const i of Object.keys(save.frags) as Item[]) while (assemble(save, i));
     if (f.result === "win") save.beat[tribe] = Math.max(save.beat[tribe], level);
     if (f.result === "win" && level === save.open[tribe]) save.open[tribe] = Math.min(5, level + 1);

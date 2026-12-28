@@ -23,6 +23,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | A / G / S ใน battle | ATTACK / GUARD / SKILL |
 | 1 2 3 หรือคลิก | เลือกการ์ด |
 | P / M | พัก / ปิดเสียง |
+| 💾 SAVE (หน้าเลือกแผนที่) | คัดลอกหรือโหลดรหัส save · เริ่มใหม่ทั้งหมด |
 
 เล่นออนไลน์ได้ที่ https://13goat.github.io/ant-kingdom/play/ (ไม่ต้องลงอะไร) ·
 เปิดแผนที่เดิมซ้ำได้ด้วย `http://localhost:8080/?seed=1004` · เปลี่ยน port ด้วย `$env:PORT = 9000`
@@ -34,7 +35,7 @@ npm start          # แล้วเปิด http://localhost:8080
 | ที่ | หน้าที่ |
 |---|---|
 | `evo/field.ts` `evo/battle.ts` | กติกาของสนามและ battle รวมถึงการเรียนรู้ของมด · ห้ามวาดภาพหรืออ่านนาฬิกา |
-| `evo/data.ts` `evo/meta.ts` | เผ่า ชิ้นส่วน ร่าง สูตร และ save |
+| `evo/data.ts` `evo/meta.ts` | เผ่า ชิ้นส่วน ร่าง สูตร และ save (รวมรหัส save และการรับของตอนจบด่าน) · `test/save-ids.json` ล็อก id ที่อยู่ใน save |
 | `evo/draw.ts` `evo/main.ts` `evo/text.ts` | ภาพ หน้าจอ และข้อความ (รวมหน้า Tune-up และเกรด) |
 | `evo/fx.ts` `evo/config/fx.json` | effect สกิลของแต่ละร่าง และชุด God ของร่าง tier 5 (ภาพอย่างเดียว ไม่แตะดาเมจ) · `fx.json` สร้างโดย `art.py` จากชุด Combat-FX และ God-Combat-FX |
 | `evo/art.py` | สร้าง `evo/art/` จาก `docs/GameConcept` |

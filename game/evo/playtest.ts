@@ -604,7 +604,7 @@ async function battleChecks(b: Browser): Promise<void> {
     await until(p, `evo.field().tick > ${t}`);
     return [more.startsWith("ได้"), more, [s]];
   });
-  await check(G, "แพ้ราชินีแล้วจบรอบ", "ขึ้น DEFEATED และชิ้นส่วนที่เก็บได้ยังอยู่", true, async () => {
+  await check(G, "แพ้ราชินีแล้วจบรอบ", "ขึ้น DEFEATED และของที่เก็บได้ในด่านเข้า save ตอนจบด่าน", true, async () => {
     await startFight(p, "queen");
     await settle(p);
     const s = await shot(p, "battle-queen");
@@ -613,8 +613,11 @@ async function battleChecks(b: Browser): Promise<void> {
     await p.waitForSelector("#result:not([hidden])");
     await settle(p);
     const title = (await p.textContent("#resultTitle"))!;
-    const kept = bag !== "{}" && bag === (await ev<string>(p, "JSON.stringify(evo.save().bag)"));
-    return [title === "DEFEATED" && kept, `${title} · ชิ้นส่วนยังอยู่: ${yes(kept)}`, [s, await shot(p, "battle-lost")]];
+    // The save is what it was before the run, plus everything the field found.
+    const kept = await ev<boolean>(p, `(() => { const want = ${bag}; const f = evo.field(); const now = evo.save().bag;
+      for (const [i, n] of Object.entries(f.found)) want[i] = (want[i] ?? 0) + n;
+      return Object.keys(f.found).length > 0 && Object.keys(want).length === Object.keys(now).length && Object.keys(want).every((i) => want[i] === now[i]); })()`);
+    return [title === "DEFEATED" && kept, `${title} · ของในด่านเข้า save ครบ: ${yes(kept)}`, [s, await shot(p, "battle-lost")]];
   });
   await p.context().close();
 }
@@ -682,6 +685,66 @@ async function evolutionChecks(b: Browser): Promise<void> {
     await q.context().close();
     return [forms === "sprout", `เริ่มใหม่ที่ ${forms.toUpperCase()}`];
   });
+}
+
+/** What is kept, and when: loot at the end of a run only, and the save as a code in the player's hands. */
+async function saveChecks(b: Browser): Promise<void> {
+  const G = "การบันทึก";
+  const p = await open(b);
+  const stored = "JSON.parse(localStorage.getItem('metal-evo') ?? '{}')";
+  await check(G, "ของกลางด่านยังไม่เข้า save", "เก็บ Scrap 3 ในสนาม: save ยังไม่มี · ออกกลางด่าน: ไม่ได้ของ", true, async () => {
+    await enterQuiet(p);
+    await ev(p, "evo.field().gain('scrap', 3); 0");
+    await until(p, "document.querySelectorAll('#gains .gain').length > 0 || evo.field().events.length === 0");
+    const during = await ev<number>(p, `(evo.save().bag.scrap ?? 0) + (${stored}.bag?.scrap ?? 0)`);
+    await p.keyboard.press("KeyP");
+    await p.waitForSelector("#paused:not([hidden])");
+    const s = await shot(p, "save-pause");
+    const why = await quitRun(p);
+    const after = await ev<number>(p, `(evo.save().bag.scrap ?? 0) + (${stored}.bag?.scrap ?? 0)`);
+    return [!why && during === 0 && after === 0, `${why || "ออกจากด่านแล้ว"} · Scrap ใน save ระหว่างเล่น ${during} หลังออก ${after}`, [s]];
+  });
+  await check(G, "จบด่านแล้วของเข้า save", "ชนะราชินี: Scrap 3 อยู่ใน save และยังอยู่หลังเปิดหน้าใหม่", true, async () => {
+    await enterQuiet(p);
+    await ev(p, "evo.field().gain('scrap', 3); 0");
+    await startFight(p, "queen");
+    await attackUntilOver(p, "evo.battle().ant.hp = 1; evo.battle().you.hp = 1000; 0");
+    await p.waitForSelector("#result:not([hidden])");
+    await settle(p);
+    const s = await shot(p, "save-result");
+    const [scrap, runs] = await ev<[number, number]>(p, `[${stored}.bag?.scrap ?? 0, ${stored}.runs]`);
+    await p.reload();
+    await p.waitForSelector("#loading", { state: "hidden" });
+    const back = await ev<number>(p, "evo.save().bag.scrap ?? 0");
+    return [scrap >= 3 && runs === 1 && back === scrap, `Scrap ใน save ${scrap} · รอบที่เล่น ${runs} · หลังเปิดหน้าใหม่ ${back}`, [s]];
+  });
+  await check(G, "รหัส save: เริ่มใหม่แล้วโหลดคืน", "กดครั้งเดียวไม่ลบ · กดสองครั้งลบ · วางรหัสเดิมแล้วได้ save เดิม · รหัสผิดไม่เปลี่ยนอะไร", false, async () => {
+    const state = "JSON.stringify(evo.save())";
+    const was = await ev<string>(p, state);
+    await p.click("#toSave");
+    await settle(p);
+    const s1 = await shot(p, "save-panel");
+    const code = await p.inputValue("#saveCode");
+    await p.click("#saveNew");
+    const once = was === (await ev<string>(p, state));
+    const s2 = await shot(p, "save-ask");
+    await p.click("#saveNew");
+    const wiped = await ev<boolean>(p, `evo.save().runs === 0 && !evo.save().bag.scrap && ${stored}.runs === 0`);
+    await p.fill("#saveCode", "MEVO.not-a-save");
+    await p.click("#saveLoad");
+    await p.click("#saveLoad");
+    const refused = await ev<boolean>(p, "evo.save().runs === 0");
+    await p.fill("#saveCode", `${code.slice(0, 30)}\n${code.slice(30)}`);
+    await p.click("#saveLoad");
+    const asked = await ev<boolean>(p, "evo.save().runs === 0");
+    await p.click("#saveLoad");
+    const same = was === (await ev<string>(p, state)) && was === (await ev<string>(p, `JSON.stringify(${stored})`));
+    await p.click("#saveBack");
+    const shut = await p.locator("#saves").isHidden();
+    return [code.startsWith("MEVO.") && once && wiped && refused && asked && same && shut,
+      `กดครั้งเดียวไม่ลบ: ${yes(once)} · กดสองครั้งลบ: ${yes(wiped)} · รหัสผิดถูกปฏิเสธ: ${yes(refused)} · โหลดต้องกดยืนยัน: ${yes(asked)} · ได้ save เดิมคืน: ${yes(same)}`, [s1, s2]];
+  });
+  await p.context().close();
 }
 
 /** Can every button be reached, on every screen? Something may lie over it. */
@@ -815,7 +878,7 @@ try {
   await Promise.all(Array.from({ length: at }, async () => {
     for (let t = maps.shift(); t; t = maps.shift()) await playMap(browser, t);
   }));
-  await Promise.all([fieldChecks, autoChecks, utilityChecks, battleChecks, evolutionChecks, reachChecks, screenChecks].map((go) => go(browser)));
+  await Promise.all([fieldChecks, autoChecks, utilityChecks, battleChecks, evolutionChecks, saveChecks, reachChecks, screenChecks].map((go) => go(browser)));
 
   runs.sort((a, b) => TRIBES.indexOf(a.tribe) - TRIBES.indexOf(b.tribe) || a.n - b.n);
   rmSync(`${OUT}videos/raw`, { recursive: true, force: true });

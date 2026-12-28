@@ -7,7 +7,7 @@ import { POUCH, pouchProblem, utility, UTILITIES } from "./utility.ts";
 import { load, Stage, TURN } from "./draw.ts";
 import { CARD_MAX, CARDS, duelSetup, Field, HZ, QUEEN, RULES, type Event } from "./field.ts";
 import { attackName, DANGER, MUTANT_CLASS, mutantLoot, type MutantKind } from "./mutant.ts";
-import { add, assemble, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readSave, soldierLoot, spareParts, tune, tuneCap, tuneCost, tuneOf, tuneProblem, gradeOf, gradeProblem, gradeUp, lookOf, wear, type Loot } from "./meta.ts";
+import { assemble, bank, craft, evolve, mayAuto, missing, newSave, pack, queenLoot, readCode, readSave, saveCode, soldierLoot, spareParts, tune, tuneCap, tuneCost, tuneOf, tuneProblem, gradeOf, gradeProblem, gradeUp, lookOf, wear, type Loot, type Save } from "./meta.ts";
 import { CALLERS, steer as autopilot, wantsSkill } from "./auto.ts";
 import { CARD, clock, ELEMENT, KIND, LINE, MOVE, RESULT, SIGN, TACTIC, ULTIMATE } from "./text.ts";
 
@@ -228,11 +228,7 @@ function toggleAuto(): void {
 function hear(): void {
   const f = field!;
   for (const e of f.events) {
-    if (e.t === "item") {
-      add(e.frag ? save.frags : save.bag, e.item, e.n);
-      keep();
-    }
-    stage.event(e, f);
+    stage.event(e, f); // what is found stays in the field until the run ends: see finish()
     react(e, f);
   }
   f.events = [];
@@ -532,6 +528,7 @@ function finish(): void {
     save.open[tribe]++;
     opened = true;
   }
+  bank(save, f.found, f.fragsFound);
   keep();
   sound(won ? "card" : "end");
   $("resultTitle").textContent = won ? "FIELD CLEAR" : "DEFEATED";
@@ -1000,6 +997,7 @@ function pause(on: boolean): void {
 // -------------------------------------------------------------------- input
 
 addEventListener("keydown", (e) => {
+  if (e.target instanceof HTMLTextAreaElement) return; // typing a save code
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   if (e.repeat) return;
   if (fuseTap && ["Space", "Enter", "Escape"].includes(e.code)) return fuseTap();
@@ -1091,7 +1089,64 @@ $("shopBack").onclick = showSelect;
 $("evoBack").onclick = showSelect;
 for (const b of document.querySelectorAll<HTMLButtonElement>(".move")) b.onclick = () => move(b.dataset.move as Move);
 // Buttons must not keep the focus, or Space would press them again.
-document.addEventListener("click", () => (document.activeElement as HTMLElement | null)?.blur());
+document.addEventListener("click", () => {
+  const e = document.activeElement as HTMLElement | null;
+  if (!(e instanceof HTMLTextAreaElement)) e?.blur();
+});
+
+// -------------------------------------------------------------------- the save, in the player's hands
+
+/** Replacing or wiping a save takes two presses of the same button. */
+let armed: "saveLoad" | "saveNew" | null = null;
+const SAVE_HELP = "เกมบันทึกเองในเบราว์เซอร์นี้ทุกครั้งที่จบด่าน, Tune-up และ Evolve · คัดลอกรหัสเก็บไว้กัน save หาย หรือเอาไปวางในเครื่องอื่น";
+function saveNote(text: string, bad = false): void {
+  $("savesMore").textContent = text;
+  $("savesMore").style.color = bad ? "#ff9a8a" : "";
+}
+function arm(which: typeof armed): void {
+  armed = which;
+  $("saveLoad").textContent = armed === "saveLoad" ? "กดอีกครั้ง: แทนที่ save นี้" : "โหลดรหัสนี้";
+  $("saveNew").textContent = armed === "saveNew" ? "กดอีกครั้ง: ลบทุกอย่าง" : "เริ่มใหม่ทั้งหมด";
+}
+function showSaves(note = SAVE_HELP): void {
+  $<HTMLTextAreaElement>("saveCode").value = saveCode(save);
+  arm(null);
+  saveNote(note);
+  $("saves").hidden = false;
+}
+function replaceSave(next: Save, note: string): void {
+  save = next;
+  keep();
+  danger = Math.min(save.open[tribe], FORMS[save.active].tier);
+  showSelect();
+  showSaves(note);
+}
+$("toSave").onclick = () => showSaves();
+$("saveBack").onclick = () => { $("saves").hidden = true; };
+$("saveCode").oninput = () => arm(null);
+$("saveCopy").onclick = async () => {
+  const box = $<HTMLTextAreaElement>("saveCode");
+  box.value = saveCode(save);
+  arm(null);
+  box.select();
+  try {
+    await navigator.clipboard.writeText(box.value);
+    saveNote("คัดลอกรหัสแล้ว · เก็บไว้ในโน้ตหรือส่งให้ตัวเอง");
+  } catch {
+    saveNote(document.execCommand("copy") ? "คัดลอกรหัสแล้ว · เก็บไว้ในโน้ตหรือส่งให้ตัวเอง" : "คัดลอกอัตโนมัติไม่ได้ · เลือกข้อความในกล่องแล้วคัดลอกเอง", false);
+  }
+};
+$("saveLoad").onclick = () => {
+  const next = readCode($<HTMLTextAreaElement>("saveCode").value);
+  if (!next) return arm(null), saveNote("รหัสนี้ใช้ไม่ได้ · ตรวจว่าวางครบทั้งรหัส เริ่มด้วย MEVO.", true);
+  if (JSON.stringify(next) === JSON.stringify(save)) return arm(null), saveNote("รหัสนี้คือ save ที่เล่นอยู่ตอนนี้แล้ว");
+  if (armed !== "saveLoad") return arm("saveLoad"), saveNote(`รหัสนี้มี ${next.forms.length} ร่าง เล่นมา ${next.runs} รอบ · save ที่เล่นอยู่ (${save.forms.length} ร่าง ${save.runs} รอบ) จะถูกแทนที่`, true);
+  replaceSave(next, "โหลด save จากรหัสแล้ว");
+};
+$("saveNew").onclick = () => {
+  if (armed !== "saveNew") return arm("saveNew"), saveNote("ร่าง ชิ้นส่วน และด่านที่เปิดไว้ทั้งหมดจะหายไป · คัดลอกรหัสเก็บไว้ก่อนถ้ายังอยากได้คืน", true);
+  replaceSave(newSave(), "เริ่มใหม่แล้ว");
+};
 
 // To look at a game from the console.
 (window as unknown as { evo: unknown }).evo = { save: () => save, field: () => field, battle: () => battle, keep, show: showSelect, stage: () => stage }; // for the Playwright checks
