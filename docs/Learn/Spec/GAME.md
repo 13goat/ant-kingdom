@@ -2,6 +2,7 @@
 
 > **สถานะ:** เกมหลักคือ Metal EVO (2026-12-20, [ADR 0033](../../decisions/0033-metal-evo.md)) · prototype 3 wave เล่นได้ รอเจ้าของเล่นและตัดสิน
 > **วิธีเล่นและโครงสร้างโค้ด:** [game/README.md](../../../game/README.md)
+> **2027-01-02:** เกมหลักกำลังเปลี่ยนเป็น Metal EVO: Tactics ([TACTICS.md](TACTICS.md), [ADR 0034](../../decisions/0034-metal-evo-tactics.md)) · เกมในเอกสารนี้จะเป็นโหมด Bonus กติกาไม่เปลี่ยน
 
 ## A. เกมปัจจุบัน: Metal EVO
 

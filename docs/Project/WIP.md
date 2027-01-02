@@ -1,8 +1,23 @@
 # WIP — กระดานสถานะ
 
-> อัปเดตล่าสุด: 2026-12-28 · **v1.5.0** (Python lab) · เกมเว็บ Metal EVO เล่นได้บน GitHub Pages (Tune-up, เกรด, effect สกิล, มดกลายพันธุ์, รหัส save) **ขั้นถัดไป: ให้ผู้ใช้จริงทดสอบ** · Phase 5 และ 4b พักไว้
+> อัปเดตล่าสุด: 2027-01-02 · **v1.5.0** (Python lab) · **เกมหลักเปลี่ยนทิศทางเป็น Metal EVO: Tactics** ([ADR 0034](../decisions/0034-metal-evo-tactics.md)) วางแผนแล้ว ยังไม่เริ่มเขียนโค้ด · เกมเดิม Metal EVO ยังเล่นได้บน GitHub Pages และจะเป็นโหมด Bonus · Phase 5 และ 4b พักไว้
 
 ## ▶ งานถัดไป (เริ่มที่นี่ใน chat ใหม่)
+
+**Metal EVO: Tactics (เจ้าของตัดสิน 2027-01-02).** เกมหลักใหม่: กองทัพหุ่น 6 ตัวรบกับกองทัพมด real-time ไม่เกิน 60 วินาที · แม่ทัพมดเป็น ML ฝึกด้วย self-play · เกมเดิมเป็นโหมด Bonus
+spec สำหรับออกแบบ UI: [TACTICS.md](../Learn/Spec/TACTICS.md) · [ADR 0034](../decisions/0034-metal-evo-tactics.md) · แผน T0–T7: [PLAN.md](PLAN.md)
+
+| Milestone | สถานะ |
+|---|---|
+| T0 เอกสาร (ADR 0034, TACTICS.md, แผน) | 🟡 เขียนแล้ว **รอเจ้าของอ่านและเห็นชอบ** |
+| T1 กติกาใน `game/tactics/` + บทบาทมด + แม่ทัพกฎ | ⬜ ขั้นถัดไป |
+| T2 ภาพ R35 · T3 หน้าจอ · T4 สมดุล (**เจ้าของเล่นและตัดสิน**) | ⬜ |
+| T5 แม่ทัพมด ML · T6 การพัฒนาและ save รุ่น 3 · T7 รวมและปล่อย | ⬜ เริ่มเมื่อผ่าน T4 |
+
+**รอเจ้าของ:** ข้อที่ติดป้าย "เสนอ" ใน TACTICS.md โดยเฉพาะข้อ 8 (บทบาทมด 6 แบบ) ซึ่งต้องตัดสินก่อนเริ่ม T1
+**ข้อตกลงจากการสัมภาษณ์:** มดล้วน · กลไกพัฒนาเดิมกับหุ่นใหม่ ไม่มี tier · รบ ≤ 60 วินาที · save เดิมใช้ในโหมด Bonus · Bonus ให้ของเสริมเท่านั้น · คอมพิวเตอร์ก่อน · หุ่นรุ่นแรก 10 แบบ
+
+### เกมเดิม: Metal EVO (จะเป็นโหมด Bonus)
 
 **Metal EVO: prototype 3 wave เล่นได้แล้ว (2026-12-20).** spec: [GAME.md](../Learn/Spec/GAME.md) · [ADR 0033](../decisions/0033-metal-evo.md) · [ผล bot](results/game-evo-bots.md) · ผลทดสอบใน browser: [รายงาน](results/evo-playtest/index.html) · เล่น: https://13goat.github.io/ant-kingdom/play/ · รันซ้ำ `npm run evo-play`
 59 tests ของเกมผ่าน · เล่นครบวงจรใน Edge ไม่มี error · **รอเจ้าของ:** ลองเล่น และตัดสินว่าจะ commit `docs/GameConcept` (121 MB) หรือไม่
