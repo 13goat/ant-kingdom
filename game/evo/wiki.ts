@@ -6,6 +6,7 @@
  *   docs/wiki/ants.html     the ants of all five maps: worker, carrier, soldier, queen
  *   docs/wiki/items.html    seeds, evolution parts and utility items
  *   docs/wiki/effects.html  every skill and ultimate effect
+ *   docs/wiki/robots.html   the 50 new robots of Metal EVO: Tactics (ADR 0034), sheet by sheet; pictures from robots_art.py
  * Pictures come from docs/play/evo/, so run `npm run evo-site` first when the art changes.
  *   npm run evo-wiki
  */
@@ -16,6 +17,7 @@ import { FAMILY, FORMS, GRADE_NAME, GRADES, ITEMS, TRIBE, TRIBES, TUNE, TUNE_CAP
 import { KINDS, RULES, TACTICS } from "./field.ts";
 import { DANGER, MUTANT_CLASS, MUTANT_FRAME_MS, MUTANT_PIVOT, MUTANTS, attackName, mutantBattle, mutantLoot } from "./mutant.ts";
 import { EFFECTS, GOD, RARITY, frameMs, profile } from "./fx.ts";
+import { PACK, ROBOT_GRADE_NAME, ROBOTS, ROLES } from "./robots.ts";
 import { ELEMENT, KIND, LINE, TACTIC, ULTIMATE } from "./text.ts";
 
 const out = fileURLToPath(new URL("../../docs/wiki/", import.meta.url));
@@ -53,7 +55,7 @@ const item = (i: Item, n: string): string => {
 const formLink = (id: FormId): string => `<a class="chip" href="forms.html#${id}">${bot(id)}${FORMS[id].name}</a>`;
 
 function page(file: string, title: string, body: string, script = ""): void {
-  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["mutants.html", "มดกลายพันธุ์"], ["items.html", "ไอเทม"], ["effects.html", "Effect โจมตี"]]
+  const nav = [["index.html", "หน้าแรก"], ["forms.html", "ร่างทั้ง 20"], ["ants.html", "มดทุกตัว"], ["mutants.html", "มดกลายพันธุ์"], ["items.html", "ไอเทม"], ["effects.html", "Effect โจมตี"], ["robots.html", "ตัวละครใหม่"]]
     .map(([href, name]) => `<a href="${href}"${href === file ? ' class="on"' : ""}>${name}</a>`).join("");
   writeFileSync(`${out}${file}`, `<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -591,6 +593,7 @@ page("index.html", "หน้าแรก", `<h1>Metal EVO Wiki</h1>
 <a class="card" href="mutants.html"><b>⚠ มดกลายพันธุ์</b><p>Danger Event: มด 20 ตัวที่ไล่จับหุ่น ค่าพลังแต่ละระดับ วิธีรับมือ และของรางวัล</p></a>
 <a class="card" href="items.html"><b>ไอเทม</b><p>Seed ชิ้นส่วนวิวัฒน์ทุกชิ้น และ Utility ทั้ง 16 ชนิด ได้จากไหน ใช้กับอะไร</p></a>
 <a class="card" href="effects.html"><b>Effect โจมตี</b><p>สกิล 6 สาย และท่าไม้ตาย 5 ร่าง ตกที่ไหน ยาวเท่าไร ร่างไหนใช้</p></a>
+<a class="card" href="robots.html"><b>ตัวละครใหม่ (Tactics)</b><p>Spritesheet ของหุ่นใหม่ ${ROBOTS.length} แบบ ทุกเกรด ท่าละ 6 ท่า สำหรับเกมหลักใหม่ที่กำลังพัฒนา ยังไม่อยู่ในเกมที่เล่นได้ตอนนี้</p></a>
 <a class="card" href="../play/"><b>▶ เล่นเกม</b><p>เล่นใน browser ได้ทั้งคอมและมือถือ (แนวนอน)</p></a>
 </div>
 <h2>ต้นไม้วิวัฒนาการ</h2>
@@ -710,3 +713,97 @@ ${gradeRows}
 </tbody></table>`, flipbook + strikeScript);
 
 console.log(`docs/wiki: index.html, forms.html (${ids.length} forms), ants.html (${TRIBES.length * 4} ants), mutants.html (${TRIBES.length * MUTANTS.length} mutants), items.html (${ITEMS.length} items), effects.html (${LINES.length} skills, ${Object.keys(ULTIMATE).length} ultimates, ${Object.keys(GOD).length} God sets, ${MUTANTS.length} mutant strikes)`);
+
+// ---------- robots.html: the new robots of Metal EVO: Tactics ----------
+const RPOSE: Record<string, string> = { Idle: "ยืน", "Move-A": "เดิน A", "Move-B": "เดิน B", Attack: "โจมตี", Damaged: "โดนตี", Die: "ล้ม" };
+const poseName = (p: string): string => { if (!RPOSE[p]) throw new Error(`unknown pose ${p}`); return RPOSE[p]; };
+const sheets = ROBOTS.reduce((n, r) => n + r.grades.length, 0);
+const gods = ROBOTS.filter((r) => r.grades.includes("god"));
+
+function robotCard({ id, grades }: (typeof ROBOTS)[number]): string {
+  const r = ROLES[id];
+  return `<article class="robot" id="r${id}" data-id="${id}"${r ? " data-first" : ""}${grades.includes("god") ? " data-god" : ""}>
+  <h2>${id}${r ? ` ${r.role}` : ""} <small>${r ? "รุ่นแรก" : "ยังไม่กำหนดบทบาท"}</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น ${id} เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl">${grades.map((g) => `<button type="button" data-grade="${g}"${g === "normal" ? ' class="on"' : ""}>${ROBOT_GRADE_NAME[g]}</button>`).join("")}</div>
+  ${r ? `<dl><dt>เกราะ</dt><dd>${r.armor}</dd><dt>โจมตี</dt><dd>${r.attack}</dd><dt>HP · ATK</dt><dd>${r.hp} · ${r.atk}</dd><dt>ระยะ</dt><dd>${r.range}</dd><dt>ยิงทุก</dt><dd>${r.every} วินาที</dd><dt>ความเร็ว</dt><dd>${r.speed}</dd><dt>Supply</dt><dd>${r.supply}</dd><dt>จุดเด่น</dt><dd>${r.note}</dd></dl>` : ""}</div></div>
+  <a class="rsheet" href="robots/${id}-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/${id}-normal.webp" alt="Spritesheet ของหุ่น ${id}"></a>
+  <div class="rposes">${PACK.poses.map((p) => `<span>${poseName(p)}</span>`).join("")}</div>
+</article>`;
+}
+
+const robotScript = `<script>
+const POSES = ${JSON.stringify(PACK.poses.map(poseName))}, CELL = ${PACK.cell};
+// idle, walk, attack, hurt, fall: 160 ms a beat
+const SEQ = [0,0,0,1,2,1,2,1,2,3,3,3,0,0,4,4,0,0,5,5,5,5,5];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let pose = still ? 0 : -1, right = false;
+const bots = [...document.querySelectorAll(".robot")].map((el) => {
+  const c = el.querySelector("canvas");
+  return { el, c, g: c.getContext("2d"), im: el.querySelector(".rsheet img"), link: el.querySelector(".rsheet"), label: el.querySelector(".pose"), last: "" };
+});
+function wear(b, grade) {
+  const has = b.el.querySelector('[data-grade="' + grade + '"]');
+  if (!has) return;
+  for (const x of b.el.querySelectorAll("[data-grade]")) x.classList.toggle("on", x === has);
+  b.im.src = b.link.href = "robots/" + b.el.dataset.id + "-" + grade + ".webp";
+  b.last = "";
+}
+for (const b of bots) b.el.addEventListener("click", (e) => { const g = e.target.dataset.grade; if (g) wear(b, g); });
+const choose = (row, pick) => document.getElementById(row).addEventListener("click", (e) => {
+  const x = e.target.closest("button"); if (!x) return;
+  for (const o of e.currentTarget.children) if (o.tagName === "BUTTON") o.classList.toggle("on", o === x);
+  pick(x.dataset.v);
+});
+choose("show", (v) => {
+  for (const b of bots) b.el.hidden = v !== "all" && !(v in b.el.dataset);
+  document.getElementById("count").textContent = bots.filter((b) => !b.el.hidden).length;
+});
+choose("grade", (v) => { for (const b of bots) wear(b, v); });
+choose("pose", (v) => { pose = +v; });
+choose("face", (v) => { right = v === "right"; });
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const b of bots) io.observe(b.c);
+(function frame(now) {
+  const k = pose < 0 ? SEQ[Math.floor(now / 160) % SEQ.length] : pose;
+  for (const b of bots) {
+    const key = k + "|" + right + "|" + b.im.src;
+    if (b.last === key || !seen.has(b.c) || !b.im.complete || !b.im.naturalWidth) continue;
+    b.last = key;
+    b.g.setTransform(1, 0, 0, 1, 0, 0);
+    b.g.clearRect(0, 0, CELL, CELL);
+    if (right) b.g.setTransform(-1, 0, 0, 1, CELL, 0);
+    b.g.drawImage(b.im, k * CELL, 0, CELL, CELL, 0, 0, CELL, CELL);
+    b.label.textContent = POSES[k];
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
+</script>`;
+
+const pick = (v: string, name: string, on = false): string => `<button type="button" data-v="${v}"${on ? ' class="on"' : ""}>${name}</button>`;
+page("robots.html", "ตัวละครใหม่", `<style>
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ctl>span{color:#9da7b3;min-width:64px}
+.ctl button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}.ctl button.on{background:#1f6feb;border-color:#1f6feb}
+.rbar{display:grid;gap:8px;margin:16px 0}
+.robots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:16px}
+.robot{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;scroll-margin-top:60px;min-width:0}.robot[hidden]{display:none}
+.robot h2{margin:0 0 8px;border:0;padding:0;font-size:1.25em}.robot h2 small{color:#9da7b3;font-weight:400;font-size:.65em}
+.rtop{display:flex;gap:14px;flex-wrap:wrap}.rstage{text-align:center}.rstage canvas{display:block;width:200px;height:200px;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%)}.rstage .pose{color:#9da7b3}
+.rtop>div:last-child{flex:1;min-width:200px}.robot dl{grid-template-columns:76px 1fr;gap:0 10px;font-size:.92em}
+.rsheet{display:block;margin-top:10px;border-radius:8px;background:#2a3240}.rsheet img{display:block;width:100%;height:auto}
+.rposes{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;color:#9da7b3;font-size:.8em}
+</style>
+<h1>ตัวละครใหม่</h1>
+<p class="lead">หุ่น ${ROBOTS.length} แบบ รวม ${sheets} spritesheet จากชุดภาพ ${PACK.pack} · คลิกที่แถบภาพเพื่อเปิดไฟล์เต็ม</p>
+<p class="note">หุ่นชุดนี้เป็นของเกมหลักใหม่ Metal EVO: Tactics ที่กำลังพัฒนา ยังไม่อยู่ในเกมที่เล่นได้ตอนนี้ (หุ่นของเกมปัจจุบันอยู่ที่ <a href="forms.html">ร่างทั้ง 20</a>) · ${Object.keys(ROLES).length} แบบเป็นหุ่นรุ่นแรกและมีค่าพลังจาก Prototype V3 ซึ่งจะปรับอีก ที่เหลือยังไม่มีบทบาท · เกรด God มี ${gods.length} แบบ: ${gods.map((r) => `<a href="#r${r.id}">${r.id}</a>`).join(", ")}</p>
+<div class="rbar">
+<div class="ctl" id="show"><span>แสดง</span>${pick("all", "ทั้งหมด", true)}${pick("first", "หุ่นรุ่นแรก")}${pick("god", "มีเกรด God")}</div>
+<div class="ctl" id="grade"><span>เกรด</span>${pick("normal", "Normal", true)}${pick("high", "High")}${pick("premium", "Premium")}${pick("god", "God")}</div>
+<div class="ctl" id="pose"><span>ท่า</span>${pick("-1", "เล่นวน", true)}${PACK.poses.map((p, i) => pick(`${i}`, poseName(p))).join("")}</div>
+<div class="ctl" id="face"><span>หันหน้า</span>${pick("left", "ซ้าย (ต้นฉบับ)", true)}${pick("right", "ขวา (ฝ่ายผู้เล่น)")}</div>
+</div>
+<p class="lead">แสดง <span id="count">${ROBOTS.length}</span> แบบ</p>
+<div class="robots">
+${ROBOTS.map(robotCard).join("\n")}
+</div>`, robotScript);

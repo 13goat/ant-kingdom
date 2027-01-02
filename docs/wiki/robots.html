@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metal EVO Wiki · ตัวละครใหม่</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+a{color:#79c0ff}h1{margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid #30363d;padding-bottom:.3em}
+header{position:sticky;top:0;z-index:5;background:#0d1117ee;border-bottom:1px solid #30363d}
+header div{max-width:1100px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{padding:4px 12px;border-radius:6px;text-decoration:none}header a.on{background:#1f6feb;color:#fff}
+header b{margin-right:12px}
+.lead{color:#9da7b3}
+.note{background:#1c2430;border-left:4px solid #d29922;padding:10px 14px;border-radius:6px}
+.bot{display:inline-block;width:44px;height:44px;background-size:600% 100%;background-position:0 0;vertical-align:middle}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:0 8px 0 0;margin:2px;text-decoration:none;color:#e6edf3}
+.item{display:inline-block;width:30px;height:30px;background:url(../play/evo/items.webp);background-size:700% 1100%;vertical-align:middle}
+.part{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #30363d;padding:4px 8px;text-align:left;vertical-align:middle}th{color:#9da7b3;font-weight:600}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:.5em 0 0}dt{color:#9da7b3}dd{margin:0}
+.effect,.form{background:#161b22;border:1px solid #30363d;border-left:4px solid var(--c);border-radius:10px;padding:16px;margin:16px 0}
+.effect{display:flex;gap:20px}
+.show{flex:0 0 220px;height:220px;border-radius:8px;background:radial-gradient(circle,#2a3240,#10151c);display:grid;place-items:center}
+.fx{background-repeat:no-repeat}
+.text{flex:1}h3{margin:0 0 .3em;display:flex;align-items:center;gap:10px;color:var(--c)}
+h3 img{width:44px;height:44px}
+.users{display:flex;flex-wrap:wrap;gap:4px}
+.grades{display:flex;gap:16px;flex-wrap:wrap}.grades figure{margin:0;text-align:center;background:#161b22;border-radius:8px;padding:8px}.grades .bot{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:block;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;text-decoration:none;color:#e6edf3}
+.card b{font-size:1.2em;color:#79c0ff}
+.tree td{text-align:center}.tree .chip{flex-direction:column;padding:4px 8px}.tree .bot{width:64px;height:64px}
+.form{display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;scroll-margin-top:60px}
+.form h2{grid-column:1/-1;margin:0;border:0;display:flex;align-items:center;gap:12px;color:var(--c)}
+.form h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.stage canvas{width:100%;aspect-ratio:2/1;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);display:block}
+.stage .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.stage button.on{background:#1f6feb;border-color:#1f6feb}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stats div{background:#0d1117;border-radius:6px;padding:4px 8px}.stats small{display:block;color:#9da7b3}
+.tribe{scroll-margin-top:60px}.tribe h2{color:var(--c)}.tribe h2 small{color:#9da7b3;font-weight:400;font-size:.6em}
+.ants{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:12px}
+.ant{display:flex;gap:14px;background:#161b22;border:1px solid #30363d;border-top:3px solid var(--c);border-radius:10px;padding:12px}
+.ant h3{color:var(--c)}.ant p{margin:.2em 0 .5em;color:#c9d1d9}.ant table{font-size:.9em;margin-bottom:6px}.ant th,.ant td{white-space:nowrap;padding:3px 6px}
+.antstage{flex:0 0 auto;text-align:center}.antstage canvas{display:block;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%);width:180px}
+.antstage .pose{color:#9da7b3}
+.godrow{display:flex;gap:18px;flex-wrap:wrap}.godform{margin:14px 0;padding:10px 14px;border:1px solid #ffd94a55;border-radius:10px;background:#ffd94a0c}.godform h4{margin:0 0 8px;color:#ffd94a}.godform .godrow{gap:10px}.godform .godrow figure{width:118px}.godrow figure{margin:0;width:220px;text-align:center}.godrow .fxbox{width:max-content;margin:auto;background:#0b1018;border-radius:10px}
+.mutants td{text-align:center;vertical-align:top}.mutsrc{color:#ff4d6d;white-space:nowrap}.mstrike{border-radius:10px;display:block;margin:auto}.mutants .mstrike{margin-bottom:4px}.mcard{border-left:4px solid var(--c);padding:4px 0 8px 16px;margin:22px 0}.mrow{display:grid;grid-template-columns:300px 1fr 230px;gap:18px;align-items:start}@media(max-width:900px){.mrow{grid-template-columns:1fr}}.mstats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}.mstats dt{color:#9da7b3}.mstats dd{margin:0}.steps li{margin:4px 0}.shots{display:flex;gap:12px;flex-wrap:wrap}.shots figure{margin:0;flex:1;min-width:260px}.shots img{width:100%;border-radius:8px}.shots figcaption{color:#9da7b3;font-size:13px}.mutants .antstage canvas{width:150px;margin:auto}
+.items td .item{width:36px;height:36px}
+.utils{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.util{background:#161b22;border:1px solid #30363d;border-top:3px solid #3fb950;border-radius:10px;padding:12px}
+.util.later{border-top-color:#6e7681;opacity:.8}.util h3{color:#e6edf3;flex-wrap:wrap}.util h3 .item{width:40px;height:40px}
+.util p{margin:.2em 0}.tag{font-size:.65em;padding:1px 8px;border-radius:10px;background:#30363d;color:#c9d1d9;font-weight:400}.tag.on{background:#238636;color:#fff}
+@media (max-width:800px){.ant{flex-direction:column}.ants{grid-template-columns:1fr}}
+@media (max-width:800px){.effect{flex-direction:column}.show{flex-basis:auto;width:100%}.form{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><b>Metal EVO Wiki</b><a href="index.html">หน้าแรก</a><a href="forms.html">ร่างทั้ง 20</a><a href="ants.html">มดทุกตัว</a><a href="mutants.html">มดกลายพันธุ์</a><a href="items.html">ไอเทม</a><a href="effects.html">Effect โจมตี</a><a href="robots.html" class="on">ตัวละครใหม่</a><a href="../play/">▶ เล่นเกม</a><a href="../">ant-kingdom</a></div></header>
+<main>
+<style>
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ctl>span{color:#9da7b3;min-width:64px}
+.ctl button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}.ctl button.on{background:#1f6feb;border-color:#1f6feb}
+.rbar{display:grid;gap:8px;margin:16px 0}
+.robots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:16px}
+.robot{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;scroll-margin-top:60px;min-width:0}.robot[hidden]{display:none}
+.robot h2{margin:0 0 8px;border:0;padding:0;font-size:1.25em}.robot h2 small{color:#9da7b3;font-weight:400;font-size:.65em}
+.rtop{display:flex;gap:14px;flex-wrap:wrap}.rstage{text-align:center}.rstage canvas{display:block;width:200px;height:200px;border-radius:8px;background:radial-gradient(ellipse at 50% 85%,#2c3646,#0f141b 70%)}.rstage .pose{color:#9da7b3}
+.rtop>div:last-child{flex:1;min-width:200px}.robot dl{grid-template-columns:76px 1fr;gap:0 10px;font-size:.92em}
+.rsheet{display:block;margin-top:10px;border-radius:8px;background:#2a3240}.rsheet img{display:block;width:100%;height:auto}
+.rposes{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;color:#9da7b3;font-size:.8em}
+</style>
+<h1>ตัวละครใหม่</h1>
+<p class="lead">หุ่น 50 แบบ รวม 155 spritesheet จากชุดภาพ R35 · คลิกที่แถบภาพเพื่อเปิดไฟล์เต็ม</p>
+<p class="note">หุ่นชุดนี้เป็นของเกมหลักใหม่ Metal EVO: Tactics ที่กำลังพัฒนา ยังไม่อยู่ในเกมที่เล่นได้ตอนนี้ (หุ่นของเกมปัจจุบันอยู่ที่ <a href="forms.html">ร่างทั้ง 20</a>) · 10 แบบเป็นหุ่นรุ่นแรกและมีค่าพลังจาก Prototype V3 ซึ่งจะปรับอีก ที่เหลือยังไม่มีบทบาท · เกรด God มี 5 แบบ: <a href="#r05">05</a>, <a href="#r13">13</a>, <a href="#r34">34</a>, <a href="#r38">38</a>, <a href="#r44">44</a></p>
+<div class="rbar">
+<div class="ctl" id="show"><span>แสดง</span><button type="button" data-v="all" class="on">ทั้งหมด</button><button type="button" data-v="first">หุ่นรุ่นแรก</button><button type="button" data-v="god">มีเกรด God</button></div>
+<div class="ctl" id="grade"><span>เกรด</span><button type="button" data-v="normal" class="on">Normal</button><button type="button" data-v="high">High</button><button type="button" data-v="premium">Premium</button><button type="button" data-v="god">God</button></div>
+<div class="ctl" id="pose"><span>ท่า</span><button type="button" data-v="-1" class="on">เล่นวน</button><button type="button" data-v="0">ยืน</button><button type="button" data-v="1">เดิน A</button><button type="button" data-v="2">เดิน B</button><button type="button" data-v="3">โจมตี</button><button type="button" data-v="4">โดนตี</button><button type="button" data-v="5">ล้ม</button></div>
+<div class="ctl" id="face"><span>หันหน้า</span><button type="button" data-v="left" class="on">ซ้าย (ต้นฉบับ)</button><button type="button" data-v="right">ขวา (ฝ่ายผู้เล่น)</button></div>
+</div>
+<p class="lead">แสดง <span id="count">50</span> แบบ</p>
+<div class="robots">
+<article class="robot" id="r01" data-id="01">
+  <h2>01 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 01 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/01-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/01-normal.webp" alt="Spritesheet ของหุ่น 01"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r02" data-id="02">
+  <h2>02 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 02 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/02-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/02-normal.webp" alt="Spritesheet ของหุ่น 02"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r03" data-id="03" data-first>
+  <h2>03 Assault <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 03 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  <dl><dt>เกราะ</dt><dd>Medium</dd><dt>โจมตี</dt><dd>Kinetic</dd><dt>HP · ATK</dt><dd>125 · 18</dd><dt>ระยะ</dt><dd>105</dd><dt>ยิงทุก</dt><dd>1 วินาที</dd><dt>ความเร็ว</dt><dd>49</dd><dt>Supply</dt><dd>3</dd><dt>จุดเด่น</dt><dd>แนวหน้า</dd></dl></div></div>
+  <a class="rsheet" href="robots/03-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/03-normal.webp" alt="Spritesheet ของหุ่น 03"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r04" data-id="04">
+  <h2>04 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 04 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/04-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/04-normal.webp" alt="Spritesheet ของหุ่น 04"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r05" data-id="05" data-first data-god>
+  <h2>05 Blaster <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 05 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button><button type="button" data-grade="god">God</button></div>
+  <dl><dt>เกราะ</dt><dd>Medium</dd><dt>โจมตี</dt><dd>Energy</dd><dt>HP · ATK</dt><dd>108 · 23</dd><dt>ระยะ</dt><dd>205</dd><dt>ยิงทุก</dt><dd>1.15 วินาที</dd><dt>ความเร็ว</dt><dd>37</dd><dt>Supply</dt><dd>3</dd><dt>จุดเด่น</dt><dd>ยิงกลาง</dd></dl></div></div>
+  <a class="rsheet" href="robots/05-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/05-normal.webp" alt="Spritesheet ของหุ่น 05"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r06" data-id="06">
+  <h2>06 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 06 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/06-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/06-normal.webp" alt="Spritesheet ของหุ่น 06"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r07" data-id="07">
+  <h2>07 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 07 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/07-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/07-normal.webp" alt="Spritesheet ของหุ่น 07"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r08" data-id="08">
+  <h2>08 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 08 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/08-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/08-normal.webp" alt="Spritesheet ของหุ่น 08"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r09" data-id="09">
+  <h2>09 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 09 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/09-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/09-normal.webp" alt="Spritesheet ของหุ่น 09"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r10" data-id="10">
+  <h2>10 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 10 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/10-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/10-normal.webp" alt="Spritesheet ของหุ่น 10"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r11" data-id="11" data-first>
+  <h2>11 Scout <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 11 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  <dl><dt>เกราะ</dt><dd>Light</dd><dt>โจมตี</dt><dd>Kinetic</dd><dt>HP · ATK</dt><dd>79 · 13</dd><dt>ระยะ</dt><dd>105</dd><dt>ยิงทุก</dt><dd>0.65 วินาที</dd><dt>ความเร็ว</dt><dd>83</dd><dt>Supply</dt><dd>2</dd><dt>จุดเด่น</dt><dd>Dodge 28%</dd></dl></div></div>
+  <a class="rsheet" href="robots/11-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/11-normal.webp" alt="Spritesheet ของหุ่น 11"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r12" data-id="12">
+  <h2>12 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 12 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/12-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/12-normal.webp" alt="Spritesheet ของหุ่น 12"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r13" data-id="13" data-first data-god>
+  <h2>13 Aerial <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 13 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button><button type="button" data-grade="god">God</button></div>
+  <dl><dt>เกราะ</dt><dd>Light</dd><dt>โจมตี</dt><dd>Missile</dd><dt>HP · ATK</dt><dd>90 · 19</dd><dt>ระยะ</dt><dd>180</dd><dt>ยิงทุก</dt><dd>1 วินาที</dd><dt>ความเร็ว</dt><dd>60</dd><dt>Supply</dt><dd>3</dd><dt>จุดเด่น</dt><dd>Air · Dodge 14%</dd></dl></div></div>
+  <a class="rsheet" href="robots/13-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/13-normal.webp" alt="Spritesheet ของหุ่น 13"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r14" data-id="14">
+  <h2>14 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 14 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/14-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/14-normal.webp" alt="Spritesheet ของหุ่น 14"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r15" data-id="15">
+  <h2>15 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 15 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/15-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/15-normal.webp" alt="Spritesheet ของหุ่น 15"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r16" data-id="16">
+  <h2>16 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 16 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/16-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/16-normal.webp" alt="Spritesheet ของหุ่น 16"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r17" data-id="17" data-first>
+  <h2>17 Missile <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 17 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  <dl><dt>เกราะ</dt><dd>Medium</dd><dt>โจมตี</dt><dd>Missile</dd><dt>HP · ATK</dt><dd>115 · 28</dd><dt>ระยะ</dt><dd>280</dd><dt>ยิงทุก</dt><dd>1.8 วินาที</dd><dt>ความเร็ว</dt><dd>28</dd><dt>Supply</dt><dd>4</dd><dt>จุดเด่น</dt><dd>Air · ดาเมจกระจาย</dd></dl></div></div>
+  <a class="rsheet" href="robots/17-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/17-normal.webp" alt="Spritesheet ของหุ่น 17"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r18" data-id="18" data-first>
+  <h2>18 Bulwark <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 18 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  <dl><dt>เกราะ</dt><dd>Heavy</dd><dt>โจมตี</dt><dd>Kinetic</dd><dt>HP · ATK</dt><dd>218 · 14</dd><dt>ระยะ</dt><dd>115</dd><dt>ยิงทุก</dt><dd>1.15 วินาที</dd><dt>ความเร็ว</dt><dd>25</dd><dt>Supply</dt><dd>4</dd><dt>จุดเด่น</dt><dd>แนวรับ</dd></dl></div></div>
+  <a class="rsheet" href="robots/18-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/18-normal.webp" alt="Spritesheet ของหุ่น 18"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r19" data-id="19">
+  <h2>19 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 19 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/19-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/19-normal.webp" alt="Spritesheet ของหุ่น 19"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r20" data-id="20">
+  <h2>20 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 20 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/20-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/20-normal.webp" alt="Spritesheet ของหุ่น 20"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r21" data-id="21">
+  <h2>21 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 21 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/21-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/21-normal.webp" alt="Spritesheet ของหุ่น 21"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r22" data-id="22">
+  <h2>22 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 22 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/22-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/22-normal.webp" alt="Spritesheet ของหุ่น 22"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r23" data-id="23">
+  <h2>23 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 23 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/23-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/23-normal.webp" alt="Spritesheet ของหุ่น 23"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r24" data-id="24">
+  <h2>24 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 24 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/24-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/24-normal.webp" alt="Spritesheet ของหุ่น 24"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r25" data-id="25">
+  <h2>25 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 25 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/25-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/25-normal.webp" alt="Spritesheet ของหุ่น 25"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r26" data-id="26">
+  <h2>26 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 26 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/26-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/26-normal.webp" alt="Spritesheet ของหุ่น 26"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r27" data-id="27">
+  <h2>27 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 27 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/27-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/27-normal.webp" alt="Spritesheet ของหุ่น 27"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r28" data-id="28" data-first>
+  <h2>28 Striker <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 28 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  <dl><dt>เกราะ</dt><dd>Medium</dd><dt>โจมตี</dt><dd>Energy</dd><dt>HP · ATK</dt><dd>132 · 21</dd><dt>ระยะ</dt><dd>170</dd><dt>ยิงทุก</dt><dd>0.9 วินาที</dd><dt>ความเร็ว</dt><dd>42</dd><dt>Supply</dt><dd>3</dd><dt>จุดเด่น</dt><dd>ยิงกลาง</dd></dl></div></div>
+  <a class="rsheet" href="robots/28-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/28-normal.webp" alt="Spritesheet ของหุ่น 28"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r29" data-id="29">
+  <h2>29 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 29 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/29-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/29-normal.webp" alt="Spritesheet ของหุ่น 29"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r30" data-id="30">
+  <h2>30 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 30 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/30-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/30-normal.webp" alt="Spritesheet ของหุ่น 30"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r31" data-id="31">
+  <h2>31 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 31 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/31-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/31-normal.webp" alt="Spritesheet ของหุ่น 31"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r32" data-id="32">
+  <h2>32 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 32 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/32-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/32-normal.webp" alt="Spritesheet ของหุ่น 32"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r33" data-id="33">
+  <h2>33 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 33 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/33-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/33-normal.webp" alt="Spritesheet ของหุ่น 33"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r34" data-id="34" data-first data-god>
+  <h2>34 Siege <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 34 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button><button type="button" data-grade="god">God</button></div>
+  <dl><dt>เกราะ</dt><dd>Heavy</dd><dt>โจมตี</dt><dd>Missile</dd><dt>HP · ATK</dt><dd>173 · 38</dd><dt>ระยะ</dt><dd>290</dd><dt>ยิงทุก</dt><dd>2 วินาที</dd><dt>ความเร็ว</dt><dd>22</dd><dt>Supply</dt><dd>5</dd><dt>จุดเด่น</dt><dd>ดาเมจกระจาย</dd></dl></div></div>
+  <a class="rsheet" href="robots/34-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/34-normal.webp" alt="Spritesheet ของหุ่น 34"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r35" data-id="35">
+  <h2>35 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 35 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/35-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/35-normal.webp" alt="Spritesheet ของหุ่น 35"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r36" data-id="36">
+  <h2>36 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 36 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/36-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/36-normal.webp" alt="Spritesheet ของหุ่น 36"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r37" data-id="37">
+  <h2>37 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 37 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/37-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/37-normal.webp" alt="Spritesheet ของหุ่น 37"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r38" data-id="38" data-first data-god>
+  <h2>38 Artillery <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 38 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button><button type="button" data-grade="god">God</button></div>
+  <dl><dt>เกราะ</dt><dd>Heavy</dd><dt>โจมตี</dt><dd>Artillery</dd><dt>HP · ATK</dt><dd>153 · 34</dd><dt>ระยะ</dt><dd>315</dd><dt>ยิงทุก</dt><dd>1.75 วินาที</dd><dt>ความเร็ว</dt><dd>26</dd><dt>Supply</dt><dd>5</dd><dt>จุดเด่น</dt><dd>ยิงไกล</dd></dl></div></div>
+  <a class="rsheet" href="robots/38-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/38-normal.webp" alt="Spritesheet ของหุ่น 38"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r39" data-id="39">
+  <h2>39 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 39 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/39-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/39-normal.webp" alt="Spritesheet ของหุ่น 39"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r40" data-id="40">
+  <h2>40 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 40 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/40-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/40-normal.webp" alt="Spritesheet ของหุ่น 40"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r41" data-id="41">
+  <h2>41 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 41 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/41-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/41-normal.webp" alt="Spritesheet ของหุ่น 41"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r42" data-id="42">
+  <h2>42 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 42 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/42-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/42-normal.webp" alt="Spritesheet ของหุ่น 42"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r43" data-id="43">
+  <h2>43 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 43 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/43-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/43-normal.webp" alt="Spritesheet ของหุ่น 43"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r44" data-id="44" data-first data-god>
+  <h2>44 Support <small>รุ่นแรก</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 44 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button><button type="button" data-grade="god">God</button></div>
+  <dl><dt>เกราะ</dt><dd>Light</dd><dt>โจมตี</dt><dd>Energy</dd><dt>HP · ATK</dt><dd>95 · 14</dd><dt>ระยะ</dt><dd>200</dd><dt>ยิงทุก</dt><dd>1.3 วินาที</dd><dt>ความเร็ว</dt><dd>40</dd><dt>Supply</dt><dd>3</dd><dt>จุดเด่น</dt><dd>Air · ซ่อมเพื่อน</dd></dl></div></div>
+  <a class="rsheet" href="robots/44-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/44-normal.webp" alt="Spritesheet ของหุ่น 44"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r45" data-id="45">
+  <h2>45 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 45 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/45-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/45-normal.webp" alt="Spritesheet ของหุ่น 45"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r46" data-id="46">
+  <h2>46 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 46 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/46-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/46-normal.webp" alt="Spritesheet ของหุ่น 46"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r47" data-id="47">
+  <h2>47 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 47 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/47-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/47-normal.webp" alt="Spritesheet ของหุ่น 47"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r48" data-id="48">
+  <h2>48 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 48 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/48-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/48-normal.webp" alt="Spritesheet ของหุ่น 48"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r49" data-id="49">
+  <h2>49 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 49 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/49-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/49-normal.webp" alt="Spritesheet ของหุ่น 49"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+<article class="robot" id="r50" data-id="50">
+  <h2>50 <small>ยังไม่กำหนดบทบาท</small></h2>
+  <div class="rtop"><div class="rstage"><canvas width="256" height="256" role="img" aria-label="หุ่น 50 เคลื่อนไหว"></canvas><small class="pose"></small></div>
+  <div><div class="ctl"><button type="button" data-grade="normal" class="on">Normal</button><button type="button" data-grade="high">High</button><button type="button" data-grade="premium">Premium</button></div>
+  </div></div>
+  <a class="rsheet" href="robots/50-normal.webp" title="เปิดไฟล์ spritesheet"><img loading="lazy" width="1536" height="256" src="robots/50-normal.webp" alt="Spritesheet ของหุ่น 50"></a>
+  <div class="rposes"><span>ยืน</span><span>เดิน A</span><span>เดิน B</span><span>โจมตี</span><span>โดนตี</span><span>ล้ม</span></div>
+</article>
+</div>
+<p class="lead">สร้างจากข้อมูลของเกมด้วย <code>npm run evo-wiki</code> · ภาพจากงานศิลป์ของเจ้าของเกม</p>
+</main><script>
+const POSES = ["ยืน","เดิน A","เดิน B","โจมตี","โดนตี","ล้ม"], CELL = 256;
+// idle, walk, attack, hurt, fall: 160 ms a beat
+const SEQ = [0,0,0,1,2,1,2,1,2,3,3,3,0,0,4,4,0,0,5,5,5,5,5];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let pose = still ? 0 : -1, right = false;
+const bots = [...document.querySelectorAll(".robot")].map((el) => {
+  const c = el.querySelector("canvas");
+  return { el, c, g: c.getContext("2d"), im: el.querySelector(".rsheet img"), link: el.querySelector(".rsheet"), label: el.querySelector(".pose"), last: "" };
+});
+function wear(b, grade) {
+  const has = b.el.querySelector('[data-grade="' + grade + '"]');
+  if (!has) return;
+  for (const x of b.el.querySelectorAll("[data-grade]")) x.classList.toggle("on", x === has);
+  b.im.src = b.link.href = "robots/" + b.el.dataset.id + "-" + grade + ".webp";
+  b.last = "";
+}
+for (const b of bots) b.el.addEventListener("click", (e) => { const g = e.target.dataset.grade; if (g) wear(b, g); });
+const choose = (row, pick) => document.getElementById(row).addEventListener("click", (e) => {
+  const x = e.target.closest("button"); if (!x) return;
+  for (const o of e.currentTarget.children) if (o.tagName === "BUTTON") o.classList.toggle("on", o === x);
+  pick(x.dataset.v);
+});
+choose("show", (v) => {
+  for (const b of bots) b.el.hidden = v !== "all" && !(v in b.el.dataset);
+  document.getElementById("count").textContent = bots.filter((b) => !b.el.hidden).length;
+});
+choose("grade", (v) => { for (const b of bots) wear(b, v); });
+choose("pose", (v) => { pose = +v; });
+choose("face", (v) => { right = v === "right"; });
+const seen = new Set();
+const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+for (const b of bots) io.observe(b.c);
+(function frame(now) {
+  const k = pose < 0 ? SEQ[Math.floor(now / 160) % SEQ.length] : pose;
+  for (const b of bots) {
+    const key = k + "|" + right + "|" + b.im.src;
+    if (b.last === key || !seen.has(b.c) || !b.im.complete || !b.im.naturalWidth) continue;
+    b.last = key;
+    b.g.setTransform(1, 0, 0, 1, 0, 0);
+    b.g.clearRect(0, 0, CELL, CELL);
+    if (right) b.g.setTransform(-1, 0, 0, 1, CELL, 0);
+    b.g.drawImage(b.im, k * CELL, 0, CELL, CELL, 0, 0, CELL, CELL);
+    b.label.textContent = POSES[k];
+  }
+  requestAnimationFrame(frame);
+})(performance.now());
+</script></body></html>

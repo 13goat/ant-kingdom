@@ -1,0 +1,275 @@
+{
+ "source": "docs/GameConcept/5Metal-Character",
+ "pack": "R35",
+ "cell": 256,
+ "poses": [
+  "Idle",
+  "Move-A",
+  "Move-B",
+  "Attack",
+  "Damaged",
+  "Die"
+ ],
+ "feet": [
+  128,
+  248
+ ],
+ "facing": "left",
+ "robots": {
+  "01": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "02": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "03": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "04": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "05": [
+   "normal",
+   "high",
+   "premium",
+   "god"
+  ],
+  "06": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "07": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "08": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "09": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "10": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "11": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "12": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "13": [
+   "normal",
+   "high",
+   "premium",
+   "god"
+  ],
+  "14": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "15": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "16": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "17": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "18": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "19": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "20": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "21": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "22": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "23": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "24": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "25": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "26": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "27": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "28": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "29": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "30": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "31": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "32": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "33": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "34": [
+   "normal",
+   "high",
+   "premium",
+   "god"
+  ],
+  "35": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "36": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "37": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "38": [
+   "normal",
+   "high",
+   "premium",
+   "god"
+  ],
+  "39": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "40": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "41": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "42": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "43": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "44": [
+   "normal",
+   "high",
+   "premium",
+   "god"
+  ],
+  "45": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "46": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "47": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "48": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "49": [
+   "normal",
+   "high",
+   "premium"
+  ],
+  "50": [
+   "normal",
+   "high",
+   "premium"
+  ]
+ }
+}
